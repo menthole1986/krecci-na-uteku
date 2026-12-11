@@ -1,5 +1,7 @@
 // Klávesnice a dotyková tlačítka. `keys` drží stav, `consume` vrací jednorázový stisk.
-export const keys = { left: false, right: false, up: false, down: false, jump: false, shoot: false, spin: false };
+export const keys = { left: false, right: false, up: false, down: false, jump: false, shoot: false, spin: false, camL: false, camR: false };
+// tah prstem nebo myší, kterým se otáčí kamera
+export const look = { dx: 0 };
 // páčka na dotykové obrazovce: x doprava, y dolů, obojí od -1 do 1
 export const axis = { x: 0, y: 0 };
 const pressed = { up: false, jump: false, shoot: false, spin: false };
@@ -9,6 +11,7 @@ const MAP = {
   ArrowRight: 'right', KeyD: 'right',
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'jump',
   KeyX: 'shoot', KeyJ: 'shoot', KeyF: 'shoot',
+  KeyQ: 'camL', KeyE: 'camR',
   KeyC: 'spin', KeyK: 'spin', ShiftLeft: 'spin', ShiftRight: 'spin',
 };
 
@@ -102,4 +105,22 @@ export function bindJoystick(zone, base, knob) {
   zone.addEventListener('pointerup', end);
   zone.addEventListener('pointercancel', end);
   zone.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
+// Otáčení kamery tahem: prstem po pravé půlce obrazovky, na počítači myší se stisknutým tlačítkem.
+export function bindLook(el) {
+  let id = null, lastX = 0;
+  el.addEventListener('pointerdown', (e) => {
+    if (id !== null) return;
+    id = e.pointerId; lastX = e.clientX;
+    try { el.setPointerCapture(id); } catch {}
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== id) return;
+    if (enabled) look.dx += e.clientX - lastX;
+    lastX = e.clientX;
+  });
+  const end = (e) => { if (e.pointerId === id) id = null; };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
 }

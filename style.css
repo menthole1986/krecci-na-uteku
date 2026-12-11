@@ -86,3 +86,6 @@ body.mode3d .pad.left button { width: 64px; height: 64px; }
 #joy-base.on #joy-knob { background: #ff7fb0; }
 
 button.link { display: block; margin: 10px auto 0; background: none; border: 0; color: inherit; font: inherit; font-size: 15px; text-decoration: underline; opacity: .75; cursor: pointer; }
+#look-zone { position: absolute; right: 0; top: 60px; bottom: 0; width: 50%; pointer-events: auto; touch-action: none; }
+body:not(.mode3d) #look-zone { display: none; }
+.pad { z-index: 2; }

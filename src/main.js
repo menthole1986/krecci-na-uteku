@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { keys, axis, consume, bindTouch, bindJoystick, setInputEnabled } from './input.js';
+import { keys, axis, look, consume, bindTouch, bindJoystick, bindLook, setInputEnabled } from './input.js';
 import { sfx, initAudio, toggleMute } from './audio.js';
 import * as M from './models.js';
 import * as A from './assets.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildLevel1 } from './level1.js';
+import { buildWorld1 } from './world1.js';
 import { titleArt, portrait, introPanels, playComic } from './comic.js';
 
 // Jména na jednom místě, ať se dají snadno opravit.
@@ -34,7 +35,8 @@ renderer.toneMappingExposure = 0.95;
 // měkké světlo z okolí, aby materiály nebyly ploché
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.3;
-scene.add(new THREE.HemisphereLight(0xfff4e6, 0x8d8078, 0.55));
+const hemi = new THREE.HemisphereLight(0xfff4e6, 0x8d8078, 0.55);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffe9cc, 1.9);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -122,6 +124,40 @@ function surface(kind, hex) {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return t;
+}
+
+// Stejný povrch se kreslí jen jednou, další kusy si ho půjčí s vlastním opakováním.
+const texCache = new Map();
+function tex(kind, hex, rx, ry) {
+  const key = kind + hex;
+  if (!texCache.has(key)) texCache.set(key, surface(kind, hex));
+  const t = texCache.get(key).clone();
+  t.repeat.set(rx, ry);
+  t.needsUpdate = true;
+  return t;
+}
+
+// Kartáčovaný nerez na výtah.
+let brushed = null;
+function steel(rough = 0.34, color = 0xd3d8dc) {
+  if (!brushed) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 1400; i++) {
+      const v = 190 + Math.floor(Math.random() * 65);
+      g.fillStyle = `rgba(${v},${v},${v},0.5)`;
+      g.fillRect(Math.random() * 256, Math.random() * 256, 1, 30 + Math.random() * 120);
+    }
+    brushed = new THREE.CanvasTexture(c);
+    brushed.wrapS = brushed.wrapT = THREE.RepeatWrapping;
+    brushed.colorSpace = THREE.SRGBColorSpace;
+  }
+  return new THREE.MeshStandardMaterial({ color, metalness: 0.9, roughness: rough, map: brushed, envMap: scene.environment, envMapIntensity: 1.6 });
+}
+function glass(opacity = 0.2) {
+  return new THREE.MeshStandardMaterial({ color: 0xbfe6ff, transparent: true, opacity, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide, envMap: scene.environment, envMapIntensity: 1.4 });
 }
 
 // Obrázky na zdi, kreslené jako dětské malůvky.
@@ -237,21 +273,23 @@ function startLevel(kind) {
   const cfg = DIFF[kind];
   const is3d = MODE === '3d';
   G = {
-    kind, cfg, is3d, state: 'play', time: 0,
+    kind, cfg, is3d, free: is3d, state: 'play', time: 0,
+    spinners: [], autoDoors: [], lift: null, ride: null, finishBox: null,
     solids: [], faders: [], enemies: [], feet: [], pickups: [], shots: [], bits: [],
     checkpoints: [], hints: [], elevator: null, finishX: Infinity, minY: -100,
     hearts: cfg.hearts, seeds: 0, seedsTotal: 0, hits: 0,
     cp: { x: 0, y: 0 },
     player: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, w: 0.8, h: 0.8, d: 0.8, face: 1, hx: 1, hz: 0, onGround: false, inv: 0, spin: 0, spinCd: 0, shootCd: 0, coyote: 0, jumpBuf: 0 },
-    cam: { x: 0, y: 0, z: 0, lift: 0 },
+    cam: { x: 0, y: 0, z: 0, lift: 0, yaw: 0, k: 1, blend: 0 },
   };
-  const bg = is3d ? 0xcfd9e6 : 0x2c2430;
-  scene.background = new THREE.Color(bg);
-  scene.fog = is3d ? new THREE.Fog(bg, 45, 120) : null;
+  scene.background = new THREE.Color(is3d ? 0xa9d4f2 : 0x2c2430);
+  scene.fog = null;
+  hemi.intensity = is3d ? 1.0 : 0.55;   // uvnitř místností je potřeba víc rozptýleného světla
   resize();
   document.body.classList.toggle('mode3d', is3d);
 
-  buildLevel1(makeApi(G));
+  // 3D je volný svět podle půdorysu, 2D zůstává cesta zleva doprava
+  (G.free ? buildWorld1 : buildLevel1)(makeApi(G));
   // křeček vymodelovaný v Blenderu; kdyby soubor chyběl, poskládá se z koulí
   const body = A.instance(kind);
   if (body) {
@@ -268,8 +306,10 @@ function startLevel(kind) {
   G.blob.rotation.x = -Math.PI / 2;
   levelRoot.add(G.blob);
   const p = G.player;
-  p.x = G.cp.x; p.y = G.cp.y;
-  G.cam.x = p.x; G.cam.y = p.y + (is3d ? 0 : 2); G.cam.lift = p.y + 2.8;
+  p.x = G.cp.x; p.y = G.cp.y; p.z = G.cp.z || 0;
+  G.cam.x = p.x; G.cam.y = p.y + (is3d ? 0 : 2); G.cam.z = p.z; G.cam.lift = p.y + 2.8;
+  G.cam.yaw = G.cp.yaw || 0;
+  p.hx = Math.cos(G.cam.yaw); p.hz = Math.sin(G.cam.yaw);
   $('hud-name').textContent = NAMES[kind];
   drawHud();
   setInputEnabled(false);
@@ -304,7 +344,7 @@ function makeApi(G) {
     return mesh;
   };
   const L = {
-    THREE, M, hard: G.kind === 'faflik', touch: TOUCH, is3d: G.is3d,
+    THREE, M, hard: G.kind === 'faflik', touch: TOUCH, is3d: G.is3d && !G.free,
     solid(x0, y0, x1, y1, color, o = {}) {
       const d = o.d ?? 3, z = o.z ?? 0;
       const s = { x0, y0, x1, y1, z0: z - d / 2, z1: z + d / 2, bouncy: !!o.bouncy };
@@ -380,8 +420,8 @@ function makeApi(G) {
     hint(x0, x1, text) { G.hints.push({ x0, x1, text }); },
     finish(x) { G.finishX = x; },
     bounds(minY) { G.minY = minY; },
-    seed(x, y) { G.seedsTotal++; G.pickups.push({ type: 'seed', x, y, mesh: add(M.makeSeed(), x, y, 0) }); },
-    carrot(x, y) {
+    seed(x, y, z = 0) { G.seedsTotal++; G.pickups.push({ type: 'seed', x, y, z, mesh: add(M.makeSeed(), x, y, z) }); },
+    carrot(x, y, z = 0) {
       let mesh = M.makeCarrot();
       const src = A.instance('carrot');
       if (src) {
@@ -390,7 +430,7 @@ function makeApi(G) {
         fit.rotation.z = 0.5;
         mesh.add(fit);
       }
-      G.pickups.push({ type: 'carrot', x, y, mesh: add(mesh, x, y, 0) });
+      G.pickups.push({ type: 'carrot', x, y, z, mesh: add(mesh, x, y, z) });
     },
     spider(x, y, minX, maxX, big = false) {
       const mesh = add(spiderMesh(big), x, y, 0);
@@ -432,6 +472,58 @@ function makeApi(G) {
       G.elevator = { x0, x1, y, to, open: false, anim: 0, half, mid, d1, d2, button, box: [buttonX - 0.6, y + buttonY - 0.7, -3.2, buttonX + 0.6, y + buttonY + 0.7, 1.8] };
     },
   };
+  // ---- volný 3D svět: kvádry se zadávají všemi šesti souřadnicemi
+  Object.assign(L, {
+    A, art, glowTexture, steel, glass, tex,
+    put: add,
+    raw(obj) { levelRoot.add(obj); return obj; },
+    block(x0, y0, z0, x1, y1, z1, color, o = {}) {
+      let s = null;
+      if (!o.ghost) { s = { x0, y0, x1, y1, z0, z1, bouncy: !!o.bouncy }; G.solids.push(s); }
+      if (o.hide) return s;
+      const w = x1 - x0, h = y1 - y0, d = z1 - z0;
+      const m = o.mat ? new THREE.Mesh(new THREE.BoxGeometry(w, h, d), o.mat) : M.box(w, h, d, o.tex ? 0xffffff : color);
+      if (o.tex) {
+        // vzor se opakuje podle největší plochy kvádru
+        const r = h <= w && h <= d ? [w, d] : d <= w ? [w, h] : [d, h];
+        m.material.map = tex(o.tex, color, r[0] / 8, r[1] / 8);
+      }
+      add(m, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, o.cast !== false);
+      m.receiveShadow = true;
+      if (s) s.mesh = m;
+      return s || m;
+    },
+    item(name, x0, y0, z0, x1, y1, z1, o = {}) {
+      if (o.solid !== false) G.solids.push({ x0, y0, x1, y1, z0, z1, bouncy: !!o.bouncy });
+      const src = A.instance(name);
+      if (!src) return add(M.box(x1 - x0, y1 - y0, z1 - z0, o.tint ?? 0xd8d2c8), (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+      if (o.tint !== undefined) A.tint(src, o.tint);
+      const g = A.fitTo(src, x0, y0, z0, x1, y1, z1, o.rot ?? 0, !!o.uniform);
+      g.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+      levelRoot.add(g);
+      return g;
+    },
+    spawn(x, y, z, yaw) { G.cp = { x, y, z, yaw }; },
+    // pavouk, který hlídá kus podlahy a jde po křečkovi, když se přiblíží
+    roamer(x, y, z, area, big = false) {
+      const mesh = add(spiderMesh(big), x, y, z);
+      G.enemies.push({ type: 'roam', x, y, z, area, ax: x, az: z, big, hp: big ? 2 : 1, w: big ? 1.5 : 1, h: big ? 1.2 : 0.8, mesh, t: Math.random() * 6 });
+    },
+    // noha na chodbě, která vede podél osy z; míří podle x křečka
+    stomp(x, y, z, phase, min, max) {
+      L.foot(x, y, phase);
+      const f = G.feet[G.feet.length - 1];
+      Object.assign(f, { z, track: 'x', min, max });
+      f.mesh.rotation.y = -Math.PI / 2;
+      f.shadow.rotation.z = Math.PI / 2;
+    },
+    zone(x, y, z, r, yaw) { G.checkpoints.push({ x, y, z, r, yaw, done: false }); },
+    tip(x0, z0, x1, z1, y, text) { G.hints.push({ x0, x1, z0, z1, y, text }); },
+    goal(box) { G.finishBox = box; },
+    spinner(mesh, axis, speed) { G.spinners.push({ mesh, axis, speed }); },
+    autoDoor(d) { d.k = 0; G.autoDoors.push(d); },
+    lift(d) { d.open = false; G.lift = d; },
+  });
   return L;
 }
 
@@ -479,6 +571,20 @@ function segmentHits(a, b, box) {
   return true;
 }
 
+// Kde úsečka a→b vstoupí do kvádru (0 až 1); 1 znamená, že ho mine nebo v něm začíná.
+function segmentEntry(a, b, box) {
+  let t0 = 0, t1 = 1;
+  for (let i = 0; i < 3; i++) {
+    const d = b[i] - a[i];
+    if (Math.abs(d) < 1e-6) { if (a[i] < box[i] || a[i] > box[i + 3]) return 1; continue; }
+    let n = (box[i] - a[i]) / d, f = (box[i + 3] - a[i]) / d;
+    if (n > f) [n, f] = [f, n];
+    t0 = Math.max(t0, n); t1 = Math.min(t1, f);
+    if (t0 > t1) return 1;
+  }
+  return t0 > 0 ? t0 : 1;
+}
+
 // nízký schod křeček vyběhne sám
 function stepUp(p, s) {
   if (!p.onGround || s.y1 - p.y > 0.8) return false;
@@ -493,9 +599,15 @@ function movePlayer(dt) {
   const p = G.player, cfg = G.cfg;
   // klávesy a páčka se sčítají; páčka umí i pomalou chůzi
   let ix, iz = 0;
-  if (G.is3d) {
-    ix = (keys.up ? 1 : 0) - (keys.down ? 1 : 0) - axis.y;
-    iz = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + axis.x;
+  if (G.free) {
+    // směr se bere od kamery; zatáčením do strany se kamera stáčí za křečkem
+    const f = (keys.up ? 1 : 0) - (keys.down ? 1 : 0) - axis.y;
+    const side = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + axis.x;
+    const c = G.cam;
+    c.yaw += (side * 1.35 + ((keys.camR ? 1 : 0) - (keys.camL ? 1 : 0)) * 2.2) * dt;
+    const fx = Math.cos(c.yaw), fz = Math.sin(c.yaw);
+    ix = fx * f - fz * side;
+    iz = fz * f + fx * side;
   } else ix = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + axis.x;
   const len = Math.hypot(ix, iz);
   if (len > 0.01) {
@@ -524,7 +636,7 @@ function movePlayer(dt) {
   }
   if (G.is3d) {
     p.z += p.vz * dt;
-    if (Math.abs(p.z) > HALF_WIDTH) { p.z = Math.sign(p.z) * HALF_WIDTH; p.vz = 0; }
+    if (!G.free && Math.abs(p.z) > HALF_WIDTH) { p.z = Math.sign(p.z) * HALF_WIDTH; p.vz = 0; }
     for (const s of G.solids) {
       if (!overlap(p, s) || stepUp(p, s)) continue;
       p.z = p.vz > 0 ? s.z0 - p.d / 2 : s.z1 + p.d / 2;
@@ -563,7 +675,8 @@ function die() {
   setTimeout(() => {
     if (!G || G.state !== 'dead') return;
     const p = G.player;
-    p.x = G.cp.x; p.y = G.cp.y; p.z = 0; p.vx = p.vy = p.vz = 0; p.inv = 2;
+    p.x = G.cp.x; p.y = G.cp.y; p.z = G.cp.z || 0; p.vx = p.vy = p.vz = 0; p.inv = 2;
+    if (G.cp.yaw !== undefined) G.cam.yaw = G.cp.yaw;
     G.hearts = G.cfg.hearts;
     drawHud();
     G.state = 'play';
@@ -610,7 +723,7 @@ function update(dt) {
     s.x += s.vx * dt; s.z += s.vz * dt; s.life -= dt;
     s.m.position.set(s.x, s.y, s.z);
     const sb = [s.x - 0.2, s.y - 0.15, s.z - 0.25, s.x + 0.2, s.y + 0.15, s.z + 0.25];
-    let gone = s.life <= 0 || Math.abs(s.z) > 4;
+    let gone = s.life <= 0 || (!G.free && Math.abs(s.z) > 4);
     if (!gone) for (const e of G.enemies) {
       if (e.dead || !hit(sb, enemyBox(e))) continue;
       gone = true;
@@ -620,6 +733,10 @@ function update(dt) {
     const el = G.elevator;
     if (!gone && el && !el.open && hit(sb, el.box)) {
       gone = true; el.open = true; el.button.material.color.set(0x2f9e44); sfx.ding();
+    }
+    const lf = G.lift;
+    if (!gone && lf && !lf.open && hit(sb, lf.box)) {
+      gone = true; lf.open = true; lf.button.material.color.set(0x2f9e44); lf.button.material.emissive.set(0x1b6b2c); sfx.ding();
     }
     if (!gone && G.solids.some((o) => s.x > o.x0 && s.x < o.x1 && s.y > o.y0 && s.y < o.y1 && s.z > o.z0 && s.z < o.z1)) gone = true;
     if (gone) { s.dead = true; levelRoot.remove(s.m); burst(s.x, s.y, s.z, 0xf0dfa6, 3); }
@@ -639,6 +756,18 @@ function update(dt) {
       if (G.is3d && Math.abs(e.x - p.x) < 14 && Math.abs(e.y - p.y) < 3) {
         const dz = THREE.MathUtils.clamp(p.z, -3, 3) - e.z;
         e.z += Math.sign(dz) * Math.min(Math.abs(dz), G.cfg.enemySpeed * 0.55 * dt);
+      }
+    } else if (e.type === 'roam') {
+      const [ax0, az0, ax1, az1] = e.area;
+      const sees = Math.abs(e.y - p.y) < 3 && p.x > ax0 - 1 && p.x < ax1 + 1 && p.z > az0 - 1 && p.z < az1 + 1 && Math.hypot(p.x - e.x, p.z - e.z) < 13;
+      // bez křečka na dohled obchází svoje místo dokola
+      const tx = sees ? p.x : e.ax + Math.cos(e.t * 0.5) * 3, tz = sees ? p.z : e.az + Math.sin(e.t * 0.5) * 3;
+      const dx = tx - e.x, dz = tz - e.z, d = Math.hypot(dx, dz);
+      if (d > 0.05) {
+        const sp = Math.min(d, G.cfg.enemySpeed * (e.big ? 0.75 : 1) * (sees ? 1 : 0.6) * dt);
+        e.x = THREE.MathUtils.clamp(e.x + dx / d * sp, ax0, ax1);
+        e.z = THREE.MathUtils.clamp(e.z + dz / d * sp, az0, az1);
+        e.mesh.rotation.y = Math.atan2(dx, dz);
       }
     } else {
       const k = (Math.sin(e.t * G.cfg.enemySpeed * 0.6) + 1) / 2;
@@ -666,32 +795,48 @@ function update(dt) {
     if (ph < 0.4) {
       f.slammed = false;
       // ve 3D noha míří tam, kde křeček zrovna je; jakmile se objeví stín, už se nehne
-      if (G.is3d) f.z += (THREE.MathUtils.clamp(p.z, -2.6, 2.6) - f.z) * Math.min(1, dt * 3);
+      if (f.track === 'x') f.x += (THREE.MathUtils.clamp(p.x, f.min, f.max) - f.x) * Math.min(1, dt * 3);
+      else if (G.is3d) f.z += (THREE.MathUtils.clamp(p.z, -2.6, 2.6) - f.z) * Math.min(1, dt * 3);
     }
     else if (ph < 0.68) { sh = (ph - 0.4) / 0.28; fy = H - sh * 2; }
     else if (ph < 0.74) { sh = 1; fy = (H - 2) * (1 - (ph - 0.68) / 0.06); }
-    else if (ph < 0.9) { sh = 1; fy = 0; if (!f.slammed) { f.slammed = true; if (Math.abs(f.x - p.x) < 16) sfx.stomp(); } }
+    else if (ph < 0.9) { sh = 1; fy = 0; if (!f.slammed) { f.slammed = true; if (Math.hypot(f.x - p.x, f.z - p.z) < 16 && Math.abs(f.y - p.y) < 6) sfx.stomp(); } }
     else { fy = H * (ph - 0.9) / 0.1; }
     f.fy = fy;
     f.mesh.position.set(f.x, f.y + fy, f.z);
-    f.shadow.position.z = f.z;
+    f.shadow.position.z = f.z + (f.track ? 0.3 : 0);
+    if (f.track) f.shadow.position.x = f.x;
     f.shadow.material.opacity = sh * 0.4;
     f.shadow.scale.set(1.5 + sh * 1.7, 0.7 + sh * 0.7, 1);
-    if (ph >= 0.68 && ph < 0.9 && hit(pb, [f.x - 2.4, f.y + fy, f.z - 1.2, f.x + 3.2, f.y + fy + 1.5, f.z + 1.2])) hurt();
+    const fb = f.track ? [f.x - 1.2, f.y + fy, f.z - 2.4, f.x + 1.2, f.y + fy + 1.5, f.z + 3.2] : [f.x - 2.4, f.y + fy, f.z - 1.2, f.x + 3.2, f.y + fy + 1.5, f.z + 1.2];
+    if (ph >= 0.68 && ph < 0.9 && hit(pb, fb)) hurt();
   }
 
   // sbírání
   for (const k of G.pickups) {
-    if (k.got || Math.abs(k.x - p.x) > 0.75 || Math.abs(k.y - (p.y + 0.4)) > 0.8 || Math.abs(p.z) > 0.95) continue;
+    if (k.got || Math.abs(k.x - p.x) > 0.75 || Math.abs(k.y - (p.y + 0.4)) > 0.8 || Math.abs(p.z - (k.z || 0)) > (G.free ? 0.75 : 0.95)) continue;
     k.got = true;
     levelRoot.remove(k.mesh);
     if (k.type === 'seed') { G.seeds++; sfx.seed(); }
-    else { G.hearts = Math.min(G.cfg.hearts, G.hearts + 1); sfx.heal(); burst(k.x, k.y, 0, 0xff4f7b, 6); }
+    else { G.hearts = Math.min(G.cfg.hearts, G.hearts + 1); sfx.heal(); burst(k.x, k.y, k.z || 0, 0xff4f7b, 6); }
     drawHud();
   }
   G.pickups = G.pickups.filter((k) => !k.got);
 
-  for (const c of G.checkpoints) if (!c.done && p.x >= c.x && Math.abs(p.y - c.y) < 4) { c.done = true; G.cp = { x: c.x, y: c.y }; }
+  for (const c of G.checkpoints) {
+    if (c.done || Math.abs(p.y - c.y) >= 4) continue;
+    if (c.r ? Math.hypot(p.x - c.x, p.z - c.z) < c.r : p.x >= c.x) { c.done = true; G.cp = { x: c.x, y: c.y, z: c.z, yaw: c.yaw }; }
+  }
+
+  // výtah ve volném světě: po zásahu tlačítka se dveře rozjedou a křeček může dovnitř
+  const lf = G.lift;
+  if (lf && !lf.used) {
+    const lv = lf.top;
+    if (lf.open && lv.anim < 1) lv.anim = Math.min(1, lv.anim + dt * 1.6);
+    if (lv.anim >= 0.8 && lv.solid) { G.solids.splice(G.solids.indexOf(lv.solid), 1); lv.solid = null; }
+    liftDoors();
+    if (lv.anim >= 0.8 && p.onGround && Math.abs(p.x - lf.mid) < lf.half - 0.7 && p.z < lf.zFront + 1.4 && Math.abs(p.y - lv.y) < 0.5) startRide();
+  }
 
   // výtah
   const el = G.elevator;
@@ -703,13 +848,75 @@ function update(dt) {
   }
 
   if (p.y < G.minY) { G.hearts = 0; die(); }
-  if (p.x >= G.finishX) win();
+  if (G.finishBox ? hit(pb, G.finishBox) : p.x >= G.finishX) win();
 
-  const hint = G.hints.find((h) => p.x >= h.x0 && p.x <= h.x1);
+  const hint = G.hints.find((h) => p.x >= h.x0 && p.x <= h.x1 && (h.z0 === undefined || (p.z >= h.z0 && p.z <= h.z1 && Math.abs(p.y - h.y) < 5)));
   $('hint').classList.toggle('hidden', !hint);
   if (hint && $('hint').textContent !== hint.text) $('hint').textContent = hint.text;
   const mins = 7 * 60 + 40 + Math.floor(G.time / 3);
   $('hud-clock').textContent = `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`;
+}
+
+// ---- jízda výtahem ve volném světě: křeček vejde, dveře se zavřou, dole zase vyjde
+function liftDoors() {
+  const lf = G.lift;
+  for (const lv of [lf.top, lf.bottom]) {
+    lv.d1.position.x = lf.mid - lf.half / 2 - lv.anim * lf.half * 0.96;
+    lv.d2.position.x = lf.mid + lf.half / 2 + lv.anim * lf.half * 0.96;
+  }
+}
+function startRide() {
+  const p = G.player;
+  G.state = 'ride';
+  setInputEnabled(false);
+  $('hint').classList.add('hidden');
+  p.vx = p.vy = p.vz = 0;
+  G.ride = { phase: 'in', t: 0, lv: G.lift.top };
+}
+function walkTo(tx, tz, dt, speed = 4.2) {
+  const p = G.player, dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
+  if (d < 0.08) { p.x = tx; p.z = tz; return true; }
+  p.hx = dx / d; p.hz = dz / d;
+  const step = Math.min(d, speed * dt);
+  p.x += p.hx * step; p.z += p.hz * step;
+  p.walking = true;
+  return false;
+}
+function updateRide(dt) {
+  const r = G.ride, lf = G.lift, p = G.player;
+  r.t += dt;
+  p.walking = false;
+  $('hint').classList.add('hidden');
+  if (r.phase === 'in') {
+    if (walkTo(lf.mid, lf.zIn, dt)) { r.phase = 'close'; p.hx = 0; p.hz = 1; }
+  } else if (r.phase === 'close') {
+    r.lv.anim = Math.max(0, r.lv.anim - dt * 1.5);
+    if (r.lv.anim === 0) { r.phase = 'travel'; r.t = 0; $('fade').classList.remove('hidden'); }
+  } else if (r.phase === 'travel') {
+    $('fade-text').textContent = r.t < 0.6 ? 'Výtah jede... 2. patro' : r.t < 1.2 ? 'Výtah jede... 1. patro' : 'Přízemí. Cink!';
+    if (r.t > 1.9) {
+      r.lv = lf.bottom;
+      p.y = r.lv.y;
+      G.cam.y = p.y;
+      sfx.ding();
+      $('fade').classList.add('hidden');
+      r.phase = 'open';
+    }
+  } else if (r.phase === 'open') {
+    r.lv.anim = Math.min(1, r.lv.anim + dt * 1.5);
+    if (r.lv.anim === 1) {
+      if (r.lv.solid) { G.solids.splice(G.solids.indexOf(r.lv.solid), 1); r.lv.solid = null; }
+      r.phase = 'out';
+    }
+  } else if (walkTo(lf.mid, lf.zFront + 4, dt)) {
+    p.walking = false;
+    lf.used = true;
+    G.cp = { x: p.x, y: p.y, z: p.z, yaw: Math.PI / 2 };
+    G.cam.yaw = Math.PI / 2;
+    G.state = 'play';
+    setInputEnabled(true);
+  }
+  liftDoors();
 }
 
 function rideElevator() {
@@ -750,12 +957,13 @@ function updateVisuals(dt) {
   m.position.set(p.x, p.y, p.z);
   // model se dívá k +z; ve 2D ho natočíme tři čtvrtě k divákovi, ve 3D přesně po směru běhu
   const target = G.is3d ? Math.atan2(p.hx, p.hz) : p.face * 1.05;
+  if (G.state !== 'ride') p.walking = false;
   let diff = target - m.rotation.y;
   diff = Math.atan2(Math.sin(diff), Math.cos(diff));
   m.rotation.y += diff * Math.min(1, dt * 14);
   inner.rotation.y = p.spin > 0 ? inner.rotation.y + dt * 32 : 0;
   m.visible = !(p.inv > 0 && Math.floor(p.inv * 12) % 2 === 0) || G.state !== 'play';
-  const run = p.onGround && Math.hypot(p.vx, p.vz) > 1;
+  const run = (p.onGround && Math.hypot(p.vx, p.vz) > 1) || p.walking;
   inner.position.y = run ? Math.abs(Math.sin(G.time * 18)) * 0.07 : 0;
   m.userData.feet.forEach((f, i) => { f.position.y = 0.07 + (run ? Math.max(0, Math.sin(G.time * 22 + i * 1.6)) * 0.1 : 0); });
   const s = p.onGround ? 1 : 1 + Math.min(0.18, Math.abs(p.vy) * 0.012);
@@ -773,42 +981,46 @@ function updateVisuals(dt) {
   const bs = Math.max(0.4, 1 - (p.y - gy) * 0.12);
   G.blob.scale.set(bs, bs, 1);
 
+  for (const sp of G.spinners) sp.mesh.rotation[sp.axis] += sp.speed * dt;
+  // dveře, které se samy rozjedou, když je křeček blízko
+  for (const d of G.autoDoors) {
+    const near = Math.abs(p.y - d.y) < 4 && Math.hypot(p.x - d.x, p.z - d.z) < d.r;
+    d.k = THREE.MathUtils.clamp(d.k + (near ? 2.4 : -1.6) * dt, 0, 1);
+    for (const l of d.leaves) l.mesh.position[l.axis] = l.from + l.by * d.k;
+  }
   for (const k of G.pickups) { k.mesh.rotation.y += dt * 3; k.mesh.position.y = k.y + Math.sin(G.time * 3 + k.x) * 0.08; }
   for (const b of G.bits) { b.life -= dt; b.vy -= 18 * dt; b.m.position.x += b.vx * dt; b.m.position.y += b.vy * dt; b.m.position.z += b.vz * dt; if (b.life <= 0) levelRoot.remove(b.m); }
   G.bits = G.bits.filter((b) => b.life > 0);
 
   const c = G.cam;
   if (G.is3d) {
-    // kamera za křečkem, dívá se po směru cesty
-    c.x += (p.x - c.x) * Math.min(1, dt * 7);
-    c.y += (p.y - c.y) * Math.min(1, dt * 5);
-    c.z += (p.z * 0.65 - c.z) * Math.min(1, dt * 5);
+    // kamera za křečkem; otáčí se s ním a před zdí si přisedne blíž
+    c.yaw += look.dx * 0.007; look.dx = 0;
+    c.x += (p.x - c.x) * Math.min(1, dt * 10);
+    c.y += (p.y - c.y) * Math.min(1, dt * 6);
+    c.z += (p.z - c.z) * Math.min(1, dt * 10);
+    const fx = Math.cos(c.yaw), fz = Math.sin(c.yaw);
     const back = 5.6 * Math.min(1.35, Math.max(1, 1.25 / camera.aspect));
-    const cx = c.x - back;
-    // ať kamera nevjede do schodů nebo nábytku za zády
-    const under = topAt(cx, c.z, c.y + 8);
-    const lift = Math.max(c.y + 2.8, under + 1.5);
-    c.lift += (lift - c.lift) * Math.min(1, dt * 6);
-    camera.position.set(cx, c.lift, c.z);
-    camera.lookAt(c.x + 4, c.y + 0.9, p.z * 0.85);
-    // co stojí mezi kamerou a křečkem, zprůhlední
-    const from = [cx, c.lift, c.z], to = [p.x - 0.5, p.y + 0.6, p.z];
-    for (const f of G.faders) {
-      const blocks = f.box[3] > cx - 1 && f.box[0] < p.x && f.box[4] > p.y + 0.5 && segmentHits(from, to, f.box);
-      const want = blocks ? 0.18 : 1;
-      if ((f.now ?? 1) === want) continue;
-      f.now = (f.now ?? 1) + (want - (f.now ?? 1)) * Math.min(1, dt * 10);
-      if (Math.abs(f.now - want) < 0.02) f.now = want;
-      for (const mesh of f.meshes) {
-        mesh.castShadow = want === 1;
-        for (const mat of [].concat(mesh.material)) {
-          const wasTransparent = mat.transparent;
-          mat.transparent = f.now < 1;
-          mat.opacity = f.now;
-          if (wasTransparent !== mat.transparent) mat.needsUpdate = true;
-        }
-      }
+    const T = [c.x, c.y + 1.1, c.z], D = [c.x - fx * back, c.y + 2.8, c.z - fz * back];
+    let t = 1;
+    for (const o of G.solids) {
+      if (o.y1 < c.y + 2) continue;   // přes nízké věci se kamera dívá, nemusí se jim vyhýbat
+      const q = segmentEntry(T, D, [o.x0 - 0.3, o.y0, o.z0 - 0.3, o.x1 + 0.3, o.y1 + 0.3, o.z1 + 0.3]);
+      if (q < t) t = q;
     }
+    const want = t < 1 ? Math.max(0.3, t * 0.94) : 1;
+    c.k = want < c.k ? want : c.k + (want - c.k) * Math.min(1, dt * 4);
+    camPos.set(T[0] + (D[0] - T[0]) * c.k, T[1] + (D[1] - T[1]) * c.k, T[2] + (D[2] - T[2]) * c.k);
+    camLook.set(c.x + fx * 4, c.y + 0.9, c.z + fz * 4);
+    // při jízdě výtahem se kamera postaví před dveře
+    c.blend = THREE.MathUtils.clamp(c.blend + (G.state === 'ride' ? 1.8 : -1.8) * dt, 0, 1);
+    if (c.blend > 0 && G.lift) {
+      const lf = G.lift, y = G.ride ? G.ride.lv.y : p.y, e = c.blend * c.blend * (3 - 2 * c.blend);
+      camPos.lerp(tmpV.set(lf.mid, y + 3.4, lf.zFront + 10), e);
+      camLook.lerp(tmpV.set(lf.mid, y + 2.4, lf.zFront - 4), e);
+    }
+    camera.position.copy(camPos);
+    camera.lookAt(camLook);
   } else {
     const dist = 12.5 * Math.max(1, 1.5 / camera.aspect);
     c.x += (p.x + p.face * 1.8 - c.x) * Math.min(1, dt * 4);
@@ -816,9 +1028,12 @@ function updateVisuals(dt) {
     camera.position.set(c.x, c.y + 1.6, dist);
     camera.lookAt(c.x, c.y, 0);
   }
-  sun.position.set(p.x - 9, p.y + 24, 13);
-  sun.target.position.set(p.x + (G.is3d ? 8 : 0), p.y, 0);
+  if (G.debugView) { camera.position.set(...G.debugView.slice(0, 3)); camera.lookAt(...G.debugView.slice(3)); }
+  sun.position.set(p.x - 9, p.y + 24, p.z + 13);
+  sun.target.position.set(p.x, p.y, p.z);
 }
+
+const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmpV = new THREE.Vector3();
 
 let last = performance.now();
 function frame(now) {
@@ -827,6 +1042,7 @@ function frame(now) {
   last = now;
   if (G) {
     for (let left = dt; left > 0.0001 && G.state === 'play'; left -= 1 / 60) update(Math.min(left, 1 / 60));
+    if (G.state === 'ride' && G.ride) updateRide(dt);
     if (G.state !== 'pause') updateVisuals(dt);
   }
   renderer.render(scene, camera);
@@ -843,6 +1059,8 @@ $('portrait-faflik').innerHTML = portrait('faflik');
 $('name-faflik').textContent = NAMES.faflik;
 bindTouch($('touch'));
 bindJoystick($('joy-zone'), $('joy-base'), $('joy-knob'));
+bindLook($('look-zone'));
+bindLook(canvas);
 $('rotate').onclick = () => document.body.classList.add('portrait-ok');
 
 function setMode(mode) {
@@ -894,6 +1112,9 @@ addEventListener('keydown', (e) => {
 // pro ladění v konzoli
 window.__game = {
   get state() { return G; },
+  input: { keys, axis },
+  view: (...v) => { G.debugView = v.length ? v : null; },
+  hide: (y) => levelRoot.traverse((o) => { if (o.isMesh && o.geometry.type === 'BoxGeometry' && Math.abs(o.position.y - y) < 0.3 && o.geometry.parameters.height < 0.5) o.visible = false; }),
   tick: (dt) => { if (G && G.state === 'play') update(dt); },
   start: (kind = 'lili', mode = MODE) => { setMode(mode); chosen = kind; startLevel(kind); show(null); },
 };
