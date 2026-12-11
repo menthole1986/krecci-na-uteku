@@ -58,7 +58,7 @@ export function buildLevel1(L) {
   L.decorBox(26.85, 7, 27.15, 12.5, 0.3, 0xffffff, -3.8);
   door(L, 58.5, 0, 0xffffff, 'Natálka a Terezka');
 
-  L.hint(2, 13, touch ? 'Šipkami běž, tlačítkem ↟ skoč.' : 'Šipkami běž, mezerníkem skoč.');
+  L.hint(2, 13, touch ? 'Páčkou vlevo běž, tlačítkem ↟ skoč.' : 'Šipkami běž, mezerníkem skoč.');
   L.hint(22, 31, touch ? 'Pavouk! Tlačítkem ● po něm střílej semínka.' : 'Pavouk! Klávesou X po něm střílej semínka.');
   L.hint(33, 45, 'Na posteli se skáče moc vysoko. Zkus doskočit na poličku!');
 

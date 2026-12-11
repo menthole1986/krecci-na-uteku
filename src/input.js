@@ -1,5 +1,7 @@
 // Klávesnice a dotyková tlačítka. `keys` drží stav, `consume` vrací jednorázový stisk.
 export const keys = { left: false, right: false, up: false, down: false, jump: false, shoot: false, spin: false };
+// páčka na dotykové obrazovce: x doprava, y dolů, obojí od -1 do 1
+export const axis = { x: 0, y: 0 };
 const pressed = { up: false, jump: false, shoot: false, spin: false };
 
 const MAP = {
@@ -24,6 +26,7 @@ export function consume(name) {
 export function resetInput() {
   for (const k in keys) keys[k] = false;
   for (const k in pressed) pressed[k] = false;
+  axis.x = axis.y = 0;
 }
 
 let enabled = false;
@@ -60,4 +63,43 @@ export function bindTouch(root) {
     b.addEventListener('pointercancel', up);
     b.addEventListener('contextmenu', (e) => e.preventDefault());
   });
+}
+
+// Plovoucí páčka: kam hráč v zóně položí prst, tam se objeví, a tahem určuje směr i rychlost.
+export function bindJoystick(zone, base, knob) {
+  const R = 52;
+  let id = null, ox = 0, oy = 0;
+  const move = (e) => {
+    let dx = e.clientX - ox, dy = e.clientY - oy;
+    const len = Math.hypot(dx, dy);
+    if (len > R) { dx *= R / len; dy *= R / len; }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    const dead = len < R * 0.16;
+    axis.x = dead ? 0 : dx / R;
+    axis.y = dead ? 0 : dy / R;
+  };
+  const end = (e) => {
+    if (e.pointerId !== id) return;
+    id = null;
+    axis.x = axis.y = 0;
+    knob.style.transform = '';
+    base.classList.remove('on');
+    base.style.left = base.style.top = '';
+  };
+  zone.addEventListener('pointerdown', (e) => {
+    if (id !== null) return;
+    e.preventDefault();
+    id = e.pointerId;
+    try { zone.setPointerCapture(id); } catch {}
+    const r = zone.getBoundingClientRect();
+    ox = e.clientX; oy = e.clientY;
+    base.style.left = (ox - r.left) + 'px';
+    base.style.top = (oy - r.top) + 'px';
+    base.classList.add('on');
+    move(e);
+  });
+  zone.addEventListener('pointermove', (e) => { if (e.pointerId === id) { e.preventDefault(); move(e); } });
+  zone.addEventListener('pointerup', end);
+  zone.addEventListener('pointercancel', end);
+  zone.addEventListener('contextmenu', (e) => e.preventDefault());
 }

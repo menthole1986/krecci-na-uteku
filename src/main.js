@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { keys, consume, bindTouch, setInputEnabled } from './input.js';
+import { keys, axis, consume, bindTouch, bindJoystick, setInputEnabled } from './input.js';
 import { sfx, initAudio, toggleMute } from './audio.js';
 import * as M from './models.js';
 import * as A from './assets.js';
@@ -491,13 +491,19 @@ function stepUp(p, s) {
 
 function movePlayer(dt) {
   const p = G.player, cfg = G.cfg;
+  // klávesy a páčka se sčítají; páčka umí i pomalou chůzi
   let ix, iz = 0;
   if (G.is3d) {
-    ix = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
-    iz = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-  } else ix = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    ix = (keys.up ? 1 : 0) - (keys.down ? 1 : 0) - axis.y;
+    iz = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + axis.x;
+  } else ix = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + axis.x;
   const len = Math.hypot(ix, iz);
-  if (len > 0) { ix /= len; iz /= len; p.hx = ix; p.hz = iz; if (ix) p.face = Math.sign(ix); }
+  if (len > 0.01) {
+    const mag = Math.min(1, len);
+    p.hx = ix / len; p.hz = iz / len;
+    if (Math.abs(ix) > 0.2) p.face = Math.sign(ix);
+    ix = p.hx * mag; iz = p.hz * mag;
+  } else ix = iz = 0;
   const k = Math.min(1, dt * (p.onGround ? 14 : 8));
   p.vx += (ix * cfg.speed - p.vx) * k;
   p.vz += (iz * cfg.speed - p.vz) * k;
@@ -836,6 +842,7 @@ $('portrait-lili').innerHTML = portrait('lili');
 $('portrait-faflik').innerHTML = portrait('faflik');
 $('name-faflik').textContent = NAMES.faflik;
 bindTouch($('touch'));
+bindJoystick($('joy-zone'), $('joy-base'), $('joy-knob'));
 $('rotate').onclick = () => document.body.classList.add('portrait-ok');
 
 function setMode(mode) {
