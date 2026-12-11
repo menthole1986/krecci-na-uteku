@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#ffb3d1">
+<title>Křečci na útěku</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="hud-left">
+    <span id="hud-name"></span>
+    <span id="hud-hearts"></span>
+  </div>
+  <div class="hud-mid"><span id="hud-clock">7:40</span></div>
+  <div class="hud-right">
+    <span class="seedicon"></span><span id="hud-seeds">0</span>
+    <button id="btn-mute" class="mini" aria-label="Zvuk">♪</button>
+    <button id="btn-pause" class="mini" aria-label="Pauza">II</button>
+  </div>
+</div>
+<div id="hint" class="hidden"></div>
+<div id="toast" class="hidden"></div>
+<div id="fade" class="hidden"><div id="fade-text"></div></div>
+
+<div id="touch" class="hidden">
+  <div class="pad left">
+    <button data-key="left" aria-label="Doleva">◀</button>
+    <button data-key="right" aria-label="Doprava">▶</button>
+  </div>
+  <div class="pad right">
+    <button data-key="spin" class="small" aria-label="Otočka">⟳</button>
+    <button data-key="shoot" class="small" aria-label="Semínko">●</button>
+    <button data-key="jump" aria-label="Skok">▲</button>
+  </div>
+</div>
+
+<div id="screen-title" class="screen">
+  <div class="card">
+    <h1>Křečci na útěku</h1>
+    <p class="sub">Jeden den, dva křečci a velké dobrodružství</p>
+    <div id="title-art"></div>
+    <button id="btn-play" class="big">Hrát</button>
+    <p class="credit">Hru vyrobil táta Marcel pro Natálku a Terezku</p>
+  </div>
+</div>
+
+<div id="screen-select" class="screen hidden">
+  <div class="card wide">
+    <h2>Za koho budeš hrát?</h2>
+    <div class="choices">
+      <button class="choice" data-kind="lili">
+        <div class="portrait" id="portrait-lili"></div>
+        <strong>Lili</strong>
+        <span>lehčí hra, 5 srdíček</span>
+      </button>
+      <button class="choice" data-kind="faflik">
+        <div class="portrait" id="portrait-faflik"></div>
+        <strong id="name-faflik">Fáflík</strong>
+        <span>těžší hra, 3 srdíčka</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="screen-comic" class="screen hidden">
+  <div class="card wide comic">
+    <div id="comic-art"></div>
+    <p id="comic-text"></p>
+    <button id="comic-next" class="big">Dál</button>
+  </div>
+</div>
+
+<div id="screen-pause" class="screen hidden">
+  <div class="card">
+    <h2>Pauza</h2>
+    <button id="btn-resume" class="big">Pokračovat</button>
+    <button id="btn-quit">Vybrat jiného křečka</button>
+  </div>
+</div>
+
+<div id="screen-win" class="screen hidden">
+  <div class="card">
+    <h2>Level 1 hotový!</h2>
+    <p id="win-text"></p>
+    <p id="win-stats"></p>
+    <button id="btn-again" class="big">Hrát znovu</button>
+    <button id="btn-other">Vybrat jiného křečka</button>
+  </div>
+</div>
+
+<div id="rotate">Otoč telefon na šířku</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
