@@ -269,7 +269,7 @@ function startLevel(kind) {
   levelRoot.add(G.blob);
   const p = G.player;
   p.x = G.cp.x; p.y = G.cp.y;
-  G.cam.x = p.x; G.cam.y = p.y + (is3d ? 0 : 2); G.cam.lift = p.y + 3.6;
+  G.cam.x = p.x; G.cam.y = p.y + (is3d ? 0 : 2); G.cam.lift = p.y + 2.8;
   $('hud-name').textContent = NAMES[kind];
   drawHud();
   setInputEnabled(false);
@@ -724,7 +724,7 @@ function rideElevator() {
     const p = G.player, to = G.elevator.to;
     p.x = to.x; p.y = to.y; p.z = 0; p.vx = p.vy = p.vz = 0;
     G.cp = { x: to.x, y: to.y };
-    G.cam.x = p.x; G.cam.y = p.y + (G.is3d ? 0 : 2); G.cam.z = 0; G.cam.lift = p.y + 3.6;
+    G.cam.x = p.x; G.cam.y = p.y + (G.is3d ? 0 : 2); G.cam.z = 0; G.cam.lift = p.y + 2.8;
     G.elevator = null;
     sfx.ding();
     $('fade').classList.add('hidden');
@@ -783,14 +783,14 @@ function updateVisuals(dt) {
     c.x += (p.x - c.x) * Math.min(1, dt * 7);
     c.y += (p.y - c.y) * Math.min(1, dt * 5);
     c.z += (p.z * 0.65 - c.z) * Math.min(1, dt * 5);
-    const back = 7.5 * Math.min(1.35, Math.max(1, 1.25 / camera.aspect));
+    const back = 5.6 * Math.min(1.35, Math.max(1, 1.25 / camera.aspect));
     const cx = c.x - back;
     // ať kamera nevjede do schodů nebo nábytku za zády
     const under = topAt(cx, c.z, c.y + 8);
-    const lift = Math.max(c.y + 3.6, under + 1.6);
+    const lift = Math.max(c.y + 2.8, under + 1.5);
     c.lift += (lift - c.lift) * Math.min(1, dt * 6);
     camera.position.set(cx, c.lift, c.z);
-    camera.lookAt(c.x + 5, c.y + 1.1, p.z * 0.85);
+    camera.lookAt(c.x + 4, c.y + 0.9, p.z * 0.85);
     // co stojí mezi kamerou a křečkem, zprůhlední
     const from = [cx, c.lift, c.z], to = [p.x - 0.5, p.y + 0.6, p.z];
     for (const f of G.faders) {
@@ -810,7 +810,7 @@ function updateVisuals(dt) {
       }
     }
   } else {
-    const dist = 15.5 * Math.max(1, 1.5 / camera.aspect);
+    const dist = 12.5 * Math.max(1, 1.5 / camera.aspect);
     c.x += (p.x + p.face * 1.8 - c.x) * Math.min(1, dt * 4);
     c.y += (p.y + 2.1 - c.y) * Math.min(1, dt * 5);
     camera.position.set(c.x, c.y + 1.6, dist);
@@ -869,6 +869,20 @@ $('btn-resume').onclick = () => { G.state = 'play'; setInputEnabled(true); show(
 $('btn-quit').onclick = () => { G.state = 'over'; show('select'); };
 $('btn-again').onclick = () => { startLevel(chosen); show(null); };
 $('btn-other').onclick = () => show('select');
+// celá obrazovka: iPhone ji webové stránce nedovolí, tam tlačítko zmizí
+const fsRoot = document.documentElement;
+const fsOn = fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen;
+const fsOff = document.exitFullscreen || document.webkitExitFullscreen;
+const fsNow = () => document.fullscreenElement || document.webkitFullscreenElement;
+if (!fsOn || document.fullscreenEnabled === false) document.querySelectorAll('.fs').forEach((b) => b.remove());
+document.querySelectorAll('.fs').forEach((b) => {
+  b.onclick = () => {
+    try {
+      const r = fsNow() ? fsOff.call(document) : fsOn.call(fsRoot);
+      if (r && r.catch) r.catch(() => {});
+    } catch { /* prohlížeč odmítl, hraje se dál v okně */ }
+  };
+});
 $('btn-mute').onclick = () => $('btn-mute').classList.toggle('off', toggleMute());
 addEventListener('keydown', (e) => {
   if (e.code === 'Escape' || e.code === 'KeyP') {

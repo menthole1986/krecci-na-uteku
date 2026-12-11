@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#ffb3d1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Křečci">
 <title>Křečci na útěku</title>
 <meta name="claude:search" content="Křečci na útěku je 3D skákačka v prohlížeči. Hráč si vybere jednoho ze dvou křečků a pohled z boku nebo zezadu, běhá, skáče, střílí semínka po pavoucích a uhýbá dupajícím nohám na cestě z pokojíčku ven z domu. Plošinovka, hopsačka, dětská hra s ovládáním klávesnicí i dotykem.">
 <link rel="stylesheet" href="style.css">
@@ -25,6 +29,7 @@
   <div class="hud-mid"><span id="hud-clock">7:40</span></div>
   <div class="hud-right">
     <span class="seedicon"></span><span id="hud-seeds">0</span>
+    <button class="mini fs" aria-label="Celá obrazovka">⛶</button>
     <button id="btn-mute" class="mini" aria-label="Zvuk">♪</button>
     <button id="btn-pause" class="mini" aria-label="Pauza">II</button>
   </div>
@@ -48,6 +53,7 @@
     <p class="sub">Jeden den, dva křečci a velké dobrodružství</p>
     <div id="title-art"></div>
     <button id="btn-play" class="big" disabled>Načítám...</button>
+    <button class="fs link">Na celou obrazovku</button>
     <p class="credit">Hru vyrobil táta Marcel pro Natálku a Terezku</p>
   </div>
 </div>
