@@ -24,8 +24,9 @@ export function hamsterSvg(kind, cx, cy, s = 1, mood = 'happy') {
   </g>`;
 }
 
-// Dvě holky podle obrázků: kudrnaté tmavé vlasy a růžové šaty, dlouhé zrzavé vlasy a šedá sukně.
-function girlSvg(x, y, type) {
+// Natálka: dlouhé zrzavé vlasy, o hlavu vyšší. Terezka: tmavé kudrnaté vlasy a růžové šaty.
+function girlSvg(x, groundY, type, scale = 1) {
+  const y = groundY - 105 * scale;
   const skin = type === 'curly' ? '#d9a074' : '#fbd9c5';
   const hair = type === 'curly'
     ? [[-16, -8], [16, -8], [-20, 6], [20, 6], [-12, -18], [12, -18], [0, -22], [-22, 20], [22, 20]]
@@ -35,7 +36,7 @@ function girlSvg(x, y, type) {
   const clothes = type === 'curly'
     ? '<path d="M-14 22 L14 22 L24 78 L-24 78 Z" fill="#f08cc4"/><rect x="-14" y="20" width="28" height="14" rx="5" fill="#fff"/>'
     : '<rect x="-14" y="20" width="28" height="34" rx="6" fill="#ffc9d6"/><path d="M-15 52 L15 52 L19 76 L-19 76 Z" fill="#b9b3ad"/>';
-  return `<g transform="translate(${x},${y})">
+  return `<g transform="translate(${x},${y}) scale(${scale})">
     <rect x="-22" y="24" width="14" height="34" rx="6" fill="#ffb347"/>
     ${hair}
     ${clothes}
@@ -84,7 +85,7 @@ export function introPanels(kind, name) {
         `<rect x="0" y="200" width="400" height="40" fill="#e8c9a0"/>
          <rect x="270" y="40" width="90" height="162" rx="4" fill="#b98556"/><circle cx="284" cy="124" r="5" fill="#f4d35e"/>
          <text x="40" y="52" font-size="26" font-weight="800" fill="#d6336c" font-family="sans-serif">7:40</text>
-         ${girlSvg(130, 96, 'curly')}${girlSvg(205, 96, 'straight')}`),
+         ${girlSvg(125, 202, 'straight', 1.2)}${girlSvg(205, 202, 'curly', 0.92)}`),
       text: 'Ráno. Natálka a Terezka spěchají do školy.',
     },
     {

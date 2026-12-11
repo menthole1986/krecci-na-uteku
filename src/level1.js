@@ -1,25 +1,25 @@
 // Level 1: z pokojíčku přes předsíň na chodbu, pak výtahem nebo po schodech do přízemí.
 // Souřadnice: x doprava, y nahoru. Podlaha třetího patra je y = 0, přízemí y = -36.
 export function buildLevel1(L) {
-  const { M, hard, touch } = L;
+  const { M, hard, touch, is3d } = L;
   const WOOD = 0xd9b382, PINK = 0xff9fc4, CREAM = 0xfff1d6;
 
   // ---- stěny v pozadí
-  L.wall(-8, 60, 0, 16, 0xffdcea);       // pokojíček
+  L.wall(-8, 60, 0, 16, 0xffdcea, 'dots');       // pokojíček
   L.wall(60, 110, 0, 16, 0xfff0cf);      // předsíň
   L.wall(110, 200, 0, 16, 0xdde6ec);     // chodba domu
   L.wall(200, 360, -48, 16, 0xcdd6dc);   // schodiště
   L.wall(140, 200, -48, -1, 0xaab4bb);
 
   // ---- podlahy
-  L.solid(-8, -1, 60, 0, WOOD, { d: 8 });
-  L.solid(60, -1, 110, 0, 0xc9a26b, { d: 8 });
-  L.solid(110, -1, 200, 0, 0xb8bec4, { d: 8 });
+  L.solid(-8, -1, 60, 0, WOOD, { d: 8, tex: 'wood' });
+  L.solid(60, -1, 110, 0, 0xc9a26b, { d: 8, tex: 'wood' });
+  L.solid(110, -1, 200, 0, 0xb8bec4, { d: 8, tex: 'tile' });
   L.solid(-9, 0, -8, 20, 0xffdcea, { d: 8 });
 
   // ---- pokojíček
   L.start(7.5, 6);
-  L.solid(0, 5.6, 12, 6, 0xf4f0ea);                       // deska stolu
+  L.solid(0, 5.6, 12, 6, 0xf4f0ea, is3d ? { d: 7.6 } : {}); // deska stolu
   L.decorBox(0.4, 0, 1, 5.6, 2.6, 0xe6ded3);
   L.decorBox(11, 0, 11.6, 5.6, 2.6, 0xe6ded3);
   cage(L, 1, 6);
@@ -43,7 +43,7 @@ export function buildLevel1(L) {
   L.decorBox(26.85, 7, 27.15, 12.5, 0.3, 0xffffff, -3.8);
   door(L, 58.5, 0, 0xffffff, 'Natálka a Terezka');
 
-  L.hint(2, 13, touch ? 'Šipkami běž, tlačítkem ▲ skoč.' : 'Šipkami běž, mezerníkem skoč.');
+  L.hint(2, 13, touch ? 'Šipkami běž, tlačítkem ↟ skoč.' : 'Šipkami běž, mezerníkem skoč.');
   L.hint(22, 31, touch ? 'Pavouk! Tlačítkem ● po něm střílej semínka.' : 'Pavouk! Klávesou X po něm střílej semínka.');
   L.hint(33, 45, 'Na posteli se skáče moc vysoko. Zkus doskočit na poličku!');
 
@@ -99,7 +99,7 @@ export function buildLevel1(L) {
     }
     base += 24; top -= 12;
     const end = floor === 0 ? 360 : base + 20;
-    L.solid(base, top - 1, end, top, 0xb8bec4, { d: 8 });
+    L.solid(base, top - 1, end, top, 0xb8bec4, { d: 8, tex: 'tile' });
     if (floor > 0) {
       L.label(`${floor}. patro`, base + 15.5, top + 7, -3.85, { size: 1.3, color: '#5b6b78' });
       L.checkpoint(base + 2, top);
@@ -128,18 +128,26 @@ export function buildLevel1(L) {
   L.decorBox(348.4, -27, 356.6, -26.4, 0.6, 0x6b4a2f, -3.7);
   L.label('VEN', 352.5, -25.4, -3.6, { size: 1, color: '#fff', bg: '#2f9e44' });
   L.solid(360, -36, 361, -16, 0xcdd6dc, { d: 8 });
-  L.finish(352);
+  if (is3d) {
+    // při pohledu zezadu jsou dveře ven přímo před křečkem
+    L.decorBox(359.7, -36, 359.95, -27.5, 5, 0xfff6c9);
+    L.decorBox(359.6, -27.5, 359.95, -26.9, 6, 0x6b4a2f);
+    L.label('VEN', 359.5, -25.6, 0, { size: 1.2, color: '#fff', bg: '#2f9e44' }).rotation.y = -Math.PI / 2;
+    L.finish(357.5);
+  } else L.finish(352);
   L.bounds(-36 - 12);
 }
 
 function cage(L, x, y) {
   const { M } = L;
-  L.decorBox(x, y, x + 5.4, y + 0.25, 2.4, 0xff8fb8, -0.2);
-  for (let i = 0; i <= 9; i++) L.decorBox(x + i * 0.6 - 0.03, y + 0.25, x + i * 0.6 + 0.03, y + 3.6, 0.06, 0x9aa7b5, 0.95);
-  L.decorBox(x, y + 3.6, x + 5.4, y + 3.72, 2.4, 0x9aa7b5, -0.2);
+  // při pohledu zezadu stojí klec u stěny, aby nebyla mezi kamerou a křečkem
+  const o = L.is3d ? -2.3 : 0;
+  L.decorBox(x, y, x + 5.4, y + 0.25, 2.4, 0xff8fb8, o - 0.2);
+  for (let i = 0; i <= 9; i++) L.decorBox(x + i * 0.6 - 0.03, y + 0.25, x + i * 0.6 + 0.03, y + 3.6, 0.06, 0x9aa7b5, o + 0.95);
+  L.decorBox(x, y + 3.6, x + 5.4, y + 3.72, 2.4, 0x9aa7b5, o - 0.2);
   const wheel = new L.THREE.Mesh(new L.THREE.TorusGeometry(1, 0.12, 8, 24), new L.THREE.MeshLambertMaterial({ color: 0xffd166 }));
-  L.decor(wheel, x + 1.6, y + 1.5, -0.6);
-  L.decor(M.sph(0.5, 0x74c0fc, 1, 0.6, 1), x + 4.2, y + 0.5, -0.4);
+  L.decor(wheel, x + 1.6, y + 1.5, o - 0.6);
+  L.decor(M.sph(0.5, 0x74c0fc, 1, 0.6, 1), x + 4.2, y + 0.5, o - 0.4);
 }
 
 function shoe(L, x, y, color) {

@@ -54,3 +54,17 @@ button.big:active { transform: translateY(3px); box-shadow: 0 2px 0 #c7336a; }
   .pad button { width: 66px; height: 66px; }
   .pad button.small { width: 54px; height: 54px; }
 }
+
+.modes { display: flex; gap: 10px; justify-content: center; margin-bottom: 14px; }
+.mode { padding: 8px 18px; border-radius: 30px; border: 3px solid #ffd0e1; background: #fff; font-size: 16px; font-weight: 700; color: #8a5a74; }
+.mode strong { color: #d6336c; font-size: 19px; }
+.mode.on { background: #ff5c93; border-color: #c7336a; color: #fff; }
+.mode.on strong { color: #fff; }
+.only3d { display: none; }
+body.mode3d .pad.left { display: grid; grid-template-columns: repeat(3, auto); grid-template-areas: ". up ." "left down right"; gap: 8px; }
+body.mode3d .only3d { display: block; }
+body.mode3d [data-key="up"] { grid-area: up; }
+body.mode3d [data-key="down"] { grid-area: down; }
+body.mode3d [data-key="left"] { grid-area: left; }
+body.mode3d [data-key="right"] { grid-area: right; }
+body.mode3d .pad.left button { width: 64px; height: 64px; }

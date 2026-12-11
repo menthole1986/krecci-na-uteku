@@ -1,11 +1,11 @@
 // Klávesnice a dotyková tlačítka. `keys` drží stav, `consume` vrací jednorázový stisk.
-export const keys = { left: false, right: false, jump: false, shoot: false, spin: false };
-const pressed = { jump: false, shoot: false, spin: false };
+export const keys = { left: false, right: false, up: false, down: false, jump: false, shoot: false, spin: false };
+const pressed = { up: false, jump: false, shoot: false, spin: false };
 
 const MAP = {
   ArrowLeft: 'left', KeyA: 'left',
   ArrowRight: 'right', KeyD: 'right',
-  ArrowUp: 'jump', KeyW: 'jump', Space: 'jump',
+  ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'jump',
   KeyX: 'shoot', KeyJ: 'shoot', KeyF: 'shoot',
   KeyC: 'spin', KeyK: 'spin', ShiftLeft: 'spin', ShiftRight: 'spin',
 };
