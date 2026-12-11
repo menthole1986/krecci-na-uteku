@@ -1096,7 +1096,20 @@ const fsRoot = document.documentElement;
 const fsOn = fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen;
 const fsOff = document.exitFullscreen || document.webkitExitFullscreen;
 const fsNow = () => document.fullscreenElement || document.webkitFullscreenElement;
-if (!fsOn || document.fullscreenEnabled === false) document.querySelectorAll('.fs').forEach((b) => b.remove());
+if (!fsOn || document.fullscreenEnabled === false) {
+  // z ikony na ploše už hra běží bez lišt; jinak na úvodu poradíme, jak si ikonu udělat
+  const alone = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  document.querySelectorAll('.fs').forEach((b) => {
+    if (alone || !b.classList.contains('link')) { b.remove(); return; }
+    b.classList.remove('fs');
+    b.onclick = () => {
+      const tip = document.createElement('p');
+      tip.className = 'fs-tip';
+      tip.textContent = 'Na iPhonu otevři hru v Safari, dole klepni na Sdílet a vyber Přidat na plochu. Z ikony na ploše pak hra běží přes celý displej.';
+      b.replaceWith(tip);
+    };
+  });
+}
 document.querySelectorAll('.fs').forEach((b) => {
   b.onclick = () => {
     try {
