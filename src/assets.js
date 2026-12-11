@@ -6,6 +6,7 @@ export const MODEL_NAMES = [
   'desk', 'chairDesk', 'books', 'bedSingle', 'bear', 'cardboardBoxClosed', 'rugDoormat', 'rugRound',
   'pottedPlant', 'coatRackStanding', 'doorway', 'sideTable', 'lampRoundFloor', 'bookcaseOpen',
   'carrot', 'burger', 'lili', 'faflik', 'spider', 'tarantula', 'sneaker', 'skate',
+  'rugRectangle', 'lampWall', 'lampSquareCeiling', 'plantSmall1', 'trashcan',
 ];
 const cache = new Map();
 

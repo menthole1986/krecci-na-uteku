@@ -1,7 +1,7 @@
 // Postavy a předměty poskládané z jednoduchých tvarů, žádné stahované modely.
 import * as THREE from 'three';
 
-const mat = (color) => new THREE.MeshLambertMaterial({ color });
+const mat = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0 });
 const SPHERE = new THREE.SphereGeometry(1, 20, 14);
 
 export function sph(r, color, sx = 1, sy = 1, sz = 1) {

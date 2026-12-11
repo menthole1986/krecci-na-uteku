@@ -6,9 +6,9 @@ export function buildLevel1(L) {
 
   // ---- stěny v pozadí
   L.wall(-8, 60, 0, 16, 0xffdcea, 'dots');       // pokojíček
-  L.wall(60, 110, 0, 16, 0xfff0cf);      // předsíň
-  L.wall(110, 200, 0, 16, 0xdde6ec);     // chodba domu
-  L.wall(200, 360, -48, 16, 0xcdd6dc);   // schodiště
+  L.wall(60, 110, 0, 16, 0xfff0cf, 'plaster'); // předsíň
+  L.wall(110, 200, 0, 16, 0xdde6ec, 'plaster'); // chodba domu
+  L.wall(200, 360, -48, 16, 0xcdd6dc, 'plaster'); // schodiště
   L.wall(140, 200, -48, -1, 0xaab4bb);
 
   // ---- podlahy
@@ -18,6 +18,22 @@ export function buildLevel1(L) {
   L.solid(-9, 0, -8, 20, 0xffdcea, { d: 8 });
 
   // ---- pokojíček
+  L.baseboard(-8, 60, 0);
+  L.ceiling(-8, 110, 16);
+  L.picture(17, 10.5, 3.4, 3.4, 'hamster');
+  L.picture(36.5, 10, 4.4, 3.4, 'kids');
+  L.picture(42.6, 10.4, 3, 3, 'dog');
+  L.picture(52, 11.6, 3, 3, 'skates');
+  L.model('bookcaseOpen', -7.6, 0, -3.2, 10, { z: -3, d: 1.8 });
+  L.decorBox(23, 6.4, 24.1, 13.3, 0.35, 0xff9fc4, -3.6);  // závěsy
+  L.decorBox(29.9, 6.4, 31, 13.3, 0.35, 0xff9fc4, -3.6);
+  L.decorBox(22.6, 13.2, 31.4, 13.45, 0.3, 0xf7f1e8, -3.6);
+  L.decorBox(29.6, 0, 30.8, 1.2, 1.2, 0x74c0fc, -2.9);    // kostky
+  L.decorBox(30.9, 0, 32, 1.1, 1.1, 0xffd43b, -3.1);
+  L.decorBox(30.2, 1.2, 31.3, 2.3, 1.1, 0xff6b6b, -3);
+  L.decor(M.sph(0.75, 0xff8787), 47.6, 0.75, -2.9);       // míč
+  L.glow(57, 8.4, 7);
+  L.model('lampSquareCeiling', 18.5, 13.4, 21.5, 16, { z: 0, d: 3 });
   L.start(7.5, 6);
   const deskD = is3d ? 7.6 : 3;
   L.solid(0, 5.6, 12, 6, 0xf4f0ea, { d: deskD, hide: true }); // deska stolu
@@ -55,6 +71,12 @@ export function buildLevel1(L) {
   if (hard) L.spider(55, 0, 53.2, 58);
 
   // ---- předsíň
+  L.baseboard(60, 110, 0);
+  L.picture(73, 9.6, 3.4, 3.4, 'heart');
+  L.model('rugRectangle', 64, 0, 81, 0.07, { d: 5, flat: true });
+  L.model('lampWall', 80.4, 8.4, 81.6, 9.2, { z: -3.7, d: 0.6 });
+  L.glow(81, 9.4, 6);
+  L.model('plantSmall1', 95.6, 3.4, 96.8, 5.2, { z: -1, d: 1 });
   L.checkpoint(62, 0);
   shoe(L, 66, 0, 0xff6b6b);
   shoe(L, 76, 0, 0x4dabf7);
@@ -74,6 +96,11 @@ export function buildLevel1(L) {
   if (hard) L.dangler(95.5, 12, 4.4);
 
   // ---- chodba domu, tady chodí lidé
+  L.baseboard(110, 200, 0, 0x8d99a3);
+  L.ceiling(110, 200, 16, 0xe6ebef);
+  for (const x of [116, 134, 158, 178]) { L.model('lampWall', x - 0.6, 10.4, x + 0.6, 11.2, { z: -3.7, d: 0.6 }); L.glow(x, 11.2, 7); }
+  L.model('trashcan', 131.4, 0, 132.8, 2.6, { z: -3.2, d: 1.3 });
+  for (const x of [127, 151, 173]) L.model('pottedPlant', x - 0.9, 0, x + 0.9, 4.6, { z: -3.1, d: 1.6 });
   L.checkpoint(113, 0);
   L.hint(114, 124, 'Pozor na nohy! Když se na zemi objeví stín, uteč.');
   const feet = hard ? [127, 141, 155, 169] : [130, 150, 170];
@@ -98,10 +125,15 @@ export function buildLevel1(L) {
       L.solid(x0, y1 - 1.6, x0 + 1.5, y1, i % 2 ? 0xbfc6cc : 0xb3bac1, { d: 6 });
       if (i % 3 === 1) L.seed(x0 + 0.75, y1 + 1.1);
     }
+    L.rail(base, top + 2.6, base + 24, top - 12 + 2.6);
+    for (let i = 0; i <= 4; i++) L.rail(base + i * 6, top - i * 3, base + i * 6, top - i * 3 + 2.6);
     base += 24; top -= 12;
     const end = floor === 0 ? 360 : base + 20;
     L.solid(base, top - 1, end, top, 0xb8bec4, { d: 8, tex: 'tile' });
     if (floor > 0) {
+      L.baseboard(base, end, top, 0x8d99a3);
+      L.model('lampWall', base + 2.4, top + 9.4, base + 3.6, top + 10.2, { z: -3.7, d: 0.6 });
+      L.glow(base + 3, top + 10.2, 7);
       L.label(`${floor}. patro`, base + 15.5, top + 7, -3.85, { size: 1.3, color: '#5b6b78' });
       L.checkpoint(base + 2, top);
       L.spider(base + 10, top, base + 5, base + 18, hard && floor === 1);
@@ -114,6 +146,10 @@ export function buildLevel1(L) {
   if (hard) { L.dangler(236, 0, -10.6); L.dangler(280, -12, -22.6); }
 
   // ---- přízemí
+  L.baseboard(312, 360, -36, 0x8d99a3);
+  L.model('pottedPlant', 345, -36, 347, -31, { z: -3.1, d: 1.6 });
+  L.model('lampWall', 333.4, -26.6, 334.6, -25.8, { z: -3.7, d: 0.6 });
+  L.glow(334, -25.8, 7);
   L.checkpoint(314, -36);
   L.label('Přízemí', 326, -29, -3.85, { size: 1.3, color: '#5b6b78' });
   L.decorBox(316, -36, 322, -29, 0.3, 0x8fa3b8, -3.85);   // dveře výtahu dole

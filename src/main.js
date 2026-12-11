@@ -3,6 +3,7 @@ import { keys, consume, bindTouch, setInputEnabled } from './input.js';
 import { sfx, initAudio, toggleMute } from './audio.js';
 import * as M from './models.js';
 import * as A from './assets.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildLevel1 } from './level1.js';
 import { titleArt, portrait, introPanels, playComic } from './comic.js';
 
@@ -28,14 +29,23 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 300);
-scene.add(new THREE.HemisphereLight(0xfff4e6, 0x9a8f88, 1.7));
-const sun = new THREE.DirectionalLight(0xfff1dd, 2.1);
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 0.95;
+// měkké světlo z okolí, aby materiály nebyly ploché
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.3;
+scene.add(new THREE.HemisphereLight(0xfff4e6, 0x8d8078, 0.55));
+const sun = new THREE.DirectionalLight(0xffe9cc, 1.9);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 80 });
 sun.shadow.bias = -0.0006;
 sun.shadow.normalBias = 0.04;
 scene.add(sun, sun.target);
+// slabé světlo z druhé strany, aby protější stěna ve 3D nebyla černá
+const fill = new THREE.DirectionalLight(0xdde8ff, 0.7);
+fill.position.set(-3, 6, -9);
+scene.add(fill);
 let levelRoot = new THREE.Group();
 scene.add(levelRoot);
 
@@ -48,39 +58,170 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
-// Povrchy kreslené do plátna: prkna, dlaždice, puntíkatá tapeta.
+// Povrchy kreslené do plátna: prkna, dlaždice, tapeta, omítka.
 function surface(kind, hex) {
+  const S = 512;
   const c = document.createElement('canvas');
-  c.width = c.height = 256;
+  c.width = c.height = S;
   const g = c.getContext('2d');
   const base = new THREE.Color(hex);
   const shade = (k) => '#' + base.clone().multiplyScalar(k).getHexString();
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   g.fillStyle = shade(1);
-  g.fillRect(0, 0, 256, 256);
+  g.fillRect(0, 0, S, S);
   if (kind === 'wood') {
     for (let r = 0; r < 4; r++) {
-      g.fillStyle = shade(0.92 + (r * 37 % 5) * 0.03);
-      g.fillRect(0, r * 64, 256, 64);
-      g.fillStyle = shade(0.72);
-      g.fillRect(0, r * 64, 256, 3);
-      g.fillRect((r * 97) % 256, r * 64, 3, 64);
-      g.strokeStyle = shade(0.86);
-      for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(0, r * 64 + 14 + i * 17); g.bezierCurveTo(80, r * 64 + 8 + i * 17, 170, r * 64 + 24 + i * 17, 256, r * 64 + 14 + i * 17); g.stroke(); }
+      const y = r * 128;
+      g.fillStyle = shade(0.9 + rnd() * 0.14);
+      g.fillRect(0, y, S, 128);
+      // léta dřeva
+      for (let i = 0; i < 26; i++) {
+        g.strokeStyle = shade(0.8 + rnd() * 0.12);
+        g.globalAlpha = 0.5;
+        g.lineWidth = 1 + rnd() * 1.5;
+        const yy = y + 6 + rnd() * 116, bend = (rnd() - 0.5) * 16;
+        g.beginPath(); g.moveTo(0, yy); g.bezierCurveTo(S * 0.3, yy + bend, S * 0.7, yy - bend, S, yy); g.stroke();
+      }
+      g.globalAlpha = 1;
+      g.fillStyle = shade(0.6);
+      g.fillRect(0, y, S, 4);
+      g.fillRect(Math.floor(rnd() * S), y, 4, 128);
     }
   } else if (kind === 'tile') {
-    g.fillStyle = shade(1.06);
-    g.fillRect(4, 4, 120, 120); g.fillRect(132, 132, 120, 120);
-    g.fillStyle = shade(0.8);
-    for (const v of [0, 128]) { g.fillRect(v, 0, 4, 256); g.fillRect(0, v, 256, 4); }
+    for (let ty = 0; ty < 2; ty++) for (let tx = 0; tx < 2; tx++) {
+      g.fillStyle = shade((tx + ty) % 2 ? 1.05 : 0.95);
+      g.fillRect(tx * 256 + 4, ty * 256 + 4, 248, 248);
+    }
+    for (let i = 0; i < 2600; i++) { g.fillStyle = shade(0.82 + rnd() * 0.3); g.globalAlpha = 0.35; g.fillRect(rnd() * S, rnd() * S, 2, 2); }
+    g.globalAlpha = 1;
+    g.fillStyle = shade(0.7);
+    for (const v of [0, 256]) { g.fillRect(v - 3, 0, 6, S); g.fillRect(0, v - 3, S, 6); }
+    g.fillRect(S - 3, 0, 3, S); g.fillRect(0, S - 3, S, 3);
+  } else if (kind === 'dots') {
+    // tapeta: jemné svislé proužky a kytičky
+    for (let x = 0; x < S; x += 64) { g.fillStyle = shade(1.045); g.fillRect(x, 0, 32, S); }
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+      const cx = x * 128 + (y % 2 ? 96 : 32), cy = y * 128 + 64;
+      g.fillStyle = shade(0.86);
+      for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(cx + Math.cos(k * 1.257) * 9, cy + Math.sin(k * 1.257) * 9, 6, 0, 7); g.fill(); }
+      g.fillStyle = '#fff6d8'; g.beginPath(); g.arc(cx, cy, 5, 0, 7); g.fill();
+    }
   } else {
-    g.fillStyle = shade(1.07);
-    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.beginPath(); g.arc(x * 64 + (y % 2 ? 48 : 16), y * 64 + 32, 7, 0, 7); g.fill(); }
+    // omítka: jemné zrno a skvrny
+    for (let i = 0; i < 9000; i++) { g.fillStyle = shade(0.9 + rnd() * 0.18); g.globalAlpha = 0.25; g.fillRect(rnd() * S, rnd() * S, 3, 3); }
+    for (let i = 0; i < 40; i++) { g.fillStyle = shade(0.93 + rnd() * 0.1); g.globalAlpha = 0.12; g.beginPath(); g.arc(rnd() * S, rnd() * S, 30 + rnd() * 60, 0, 7); g.fill(); }
+    g.globalAlpha = 1;
   }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = 8;
   return t;
+}
+
+// Obrázky na zdi, kreslené jako dětské malůvky.
+function art(kind) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const circle = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  if (kind === 'hamster') {
+    g.fillStyle = '#ffe3ee'; g.fillRect(0, 0, 256, 256);
+    circle(82, 78, 28, '#e3b574'); circle(174, 78, 28, '#e3b574'); circle(82, 78, 15, '#f5a9b8'); circle(174, 78, 15, '#f5a9b8');
+    circle(128, 140, 84, '#e3b574'); circle(128, 168, 58, '#fff');
+    circle(98, 124, 12, '#1a1a1a'); circle(158, 124, 12, '#1a1a1a'); circle(102, 120, 4, '#fff'); circle(162, 120, 4, '#fff');
+    circle(128, 148, 9, '#f28ca0');
+  } else if (kind === 'dog') {
+    // čivava Sheldon
+    g.fillStyle = '#d9f0ff'; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#c98b52';
+    g.beginPath(); g.moveTo(52, 110); g.lineTo(30, 24); g.lineTo(108, 70); g.fill();
+    g.beginPath(); g.moveTo(204, 110); g.lineTo(226, 24); g.lineTo(148, 70); g.fill();
+    circle(128, 128, 70, '#d9a066'); circle(128, 160, 36, '#f6e3c8');
+    circle(100, 116, 13, '#1a1a1a'); circle(156, 116, 13, '#1a1a1a'); circle(104, 112, 4, '#fff'); circle(160, 112, 4, '#fff');
+    circle(128, 150, 10, '#3a2a25');
+    g.fillStyle = '#d6336c'; g.font = '800 30px sans-serif'; g.textAlign = 'center'; g.fillText('Sheldon', 128, 240);
+  } else if (kind === 'skates') {
+    g.fillStyle = '#cfe9ff'; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#fff'; g.fillRect(0, 190, 256, 66);
+    g.fillStyle = '#fff'; g.strokeStyle = '#8a9aaa'; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(70, 50); g.lineTo(120, 50); g.lineTo(124, 120); g.quadraticCurveTo(200, 124, 204, 168); g.lineTo(70, 168); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = '#ff7fb0'; g.lineWidth = 6;
+    for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(98, 66 + i * 18); g.lineTo(122, 70 + i * 18); g.stroke(); }
+    g.strokeStyle = '#6c7a89'; g.lineWidth = 8; g.beginPath(); g.moveTo(56, 190); g.lineTo(222, 190); g.stroke();
+    g.lineWidth = 6; g.beginPath(); g.moveTo(90, 168); g.lineTo(90, 190); g.moveTo(180, 168); g.lineTo(180, 190); g.stroke();
+  } else if (kind === 'heart') {
+    g.fillStyle = '#fff4d6'; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#ff4f7b';
+    g.beginPath(); g.moveTo(128, 214); g.bezierCurveTo(10, 130, 50, 30, 128, 90); g.bezierCurveTo(206, 30, 246, 130, 128, 214); g.fill();
+    g.fillStyle = '#fff'; g.font = '800 44px sans-serif'; g.textAlign = 'center'; g.fillText('N + T', 128, 150);
+  } else {
+    // sluníčko, domeček, tráva
+    g.fillStyle = '#e8f6ff'; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#7bc96f'; g.fillRect(0, 196, 256, 60);
+    circle(200, 56, 30, '#ffd43b');
+    g.strokeStyle = '#ffd43b'; g.lineWidth = 6;
+    for (let i = 0; i < 10; i++) { const a = i * 0.628; g.beginPath(); g.moveTo(200 + Math.cos(a) * 38, 56 + Math.sin(a) * 38); g.lineTo(200 + Math.cos(a) * 52, 56 + Math.sin(a) * 52); g.stroke(); }
+    g.fillStyle = '#ffb3d1'; g.fillRect(50, 120, 100, 80);
+    g.fillStyle = '#d6336c'; g.beginPath(); g.moveTo(38, 124); g.lineTo(100, 66); g.lineTo(162, 124); g.fill();
+    g.fillStyle = '#8a5a3c'; g.fillRect(88, 156, 26, 44);
+    g.fillStyle = '#bfe6ff'; g.fillRect(60, 134, 22, 22); g.fillRect(120, 134, 22, 22);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// Měkká světelná skvrna (kolem lamp).
+let glowTex = null;
+function glowTexture() {
+  if (glowTex) return glowTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 128, 128);
+  return (glowTex = new THREE.CanvasTexture(c));
+}
+
+// Srst: nad tělem se vykreslí řada tenkých slupek, ze kterých zbydou jen "chlupy".
+function addFur(root, length = 0.034, shells = 12) {
+  const bases = [];
+  root.traverse((c) => { if (c.isMesh && c.material.name === 'Fur') bases.push(c); });
+  for (const base of bases) {
+    for (let i = 1; i <= shells; i++) {
+      const h = i / shells;
+      const m = base.material.clone();
+      m.name = 'FurShell';
+      m.onBeforeCompile = (sh) => {
+        sh.uniforms.uOff = { value: h * length };
+        sh.uniforms.uH = { value: h };
+        sh.vertexShader = sh.vertexShader
+          .replace('#include <common>', '#include <common>\nuniform float uOff;\nvarying vec3 vBase;')
+          .replace('#include <begin_vertex>', 'vec3 transformed = position + normal * uOff;\nvBase = position;');
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', `#include <common>
+uniform float uH;
+varying vec3 vBase;
+float furHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }`)
+          .replace('#include <color_fragment>', `#include <color_fragment>
+vec3 furCell = vBase * 85.0;
+float furN = furHash(floor(furCell));
+vec3 furF = fract(furCell) - 0.5;
+if (furN < uH * 0.85 + 0.08 || dot(furF, furF) > 0.3 * (1.0 - uH * 0.55)) discard;
+diffuseColor.rgb *= mix(0.66, 1.1, uH);`);
+      };
+      const shell = new THREE.Mesh(base.geometry, m);
+      shell.userData.noShadow = true;
+      base.add(shell);
+    }
+    base.material.color.setScalar(0.66);
+  }
 }
 
 // ---------- stav hry
@@ -101,7 +242,7 @@ function startLevel(kind) {
     player: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, w: 0.8, h: 0.8, d: 0.8, face: 1, hx: 1, hz: 0, onGround: false, inv: 0, spin: 0, spinCd: 0, shootCd: 0, coyote: 0, jumpBuf: 0 },
     cam: { x: 0, y: 0, z: 0, lift: 0 },
   };
-  const bg = is3d ? 0xcfd9e6 : 0x8fb9d9;
+  const bg = is3d ? 0xcfd9e6 : 0x2c2430;
   scene.background = new THREE.Color(bg);
   scene.fog = is3d ? new THREE.Fog(bg, 45, 120) : null;
   camera.fov = is3d ? 55 : 42;
@@ -114,11 +255,12 @@ function startLevel(kind) {
   if (body) {
     G.mesh = new THREE.Group();
     const inner = new THREE.Group();
+    addFur(body);
     inner.add(body);
     G.mesh.add(inner);
     G.mesh.userData = { inner, feet: [] };
   } else G.mesh = M.makeHamster(kind);
-  G.mesh.traverse((o) => { o.castShadow = true; });
+  G.mesh.traverse((o) => { o.castShadow = !o.userData.noShadow; });
   levelRoot.add(G.mesh);
   G.blob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2 }));
   G.blob.rotation.x = -Math.PI / 2;
@@ -193,8 +335,8 @@ function makeApi(G) {
     decor: add,
     wall(x0, x1, y0, y1, color, tex) {
       const make = () => {
-        const mat = new THREE.MeshLambertMaterial({ color: tex ? 0xffffff : color });
-        if (tex) { mat.map = surface(tex, color); mat.map.repeat.set((x1 - x0) / 6, (y1 - y0) / 6); }
+        const mat = new THREE.MeshStandardMaterial({ color: tex ? 0xffffff : color, roughness: 0.95 });
+        if (tex) { mat.map = surface(tex, color); mat.map.repeat.set((x1 - x0) / 8, (y1 - y0) / 8); }
         const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), mat);
         m.receiveShadow = true;
         return m;
@@ -204,6 +346,33 @@ function makeApi(G) {
       if (G.is3d) add(make(), (x0 + x1) / 2, (y0 + y1) / 2, 4, false).rotation.y = Math.PI;
     },
     label(text, x, y, z, opts) { return add(M.makeLabel(text, opts), x, y, z, false); },
+    // soklová lišta podél stěny
+    baseboard(x0, x1, y, color = 0xffffff) {
+      for (const z of G.is3d ? [-3.93, 3.93] : [-3.93]) add(M.box(x1 - x0, 0.5, 0.14, color), (x0 + x1) / 2, y + 0.25, z);
+    },
+    // zarámovaný obrázek na zadní stěně
+    picture(x, y, w, h, kind) {
+      add(M.box(w + 0.5, h + 0.5, 0.16, 0xf7f1e8), x, y, -3.9);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: art(kind), roughness: 0.9 }));
+      add(m, x, y, -3.81, false);
+    },
+    // světelná skvrna na stěně
+    glow(x, y, size, color = 0xffd9a0, z = -3.86) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: glowTexture(), color, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+      add(m, x, y, z, false);
+    },
+    // strop je vidět jen při pohledu zezadu
+    ceiling(x0, x1, y, color = 0xf4f1ec) {
+      if (!G.is3d) return;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 8), new THREE.MeshStandardMaterial({ color, roughness: 1 }));
+      m.rotation.x = Math.PI / 2;
+      add(m, (x0 + x1) / 2, y, 0, false);
+    },
+    // šikmá tyč, třeba zábradlí
+    rail(x0, y0, x1, y1, color = 0x6c4a2f, thick = 0.22) {
+      const len = Math.hypot(x1 - x0, y1 - y0);
+      for (const z of G.is3d ? [-3.6, 3.6] : [-3.6]) add(M.box(len, thick, thick, color), (x0 + x1) / 2, (y0 + y1) / 2, z).rotation.z = Math.atan2(y1 - y0, x1 - x0);
+    },
     start(x, y) { G.cp = { x, y }; },
     checkpoint(x, y) { G.checkpoints.push({ x, y, done: false }); },
     hint(x0, x1, text) { G.hints.push({ x0, x1, text }); },
