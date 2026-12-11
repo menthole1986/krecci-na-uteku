@@ -1,0 +1,347 @@
+// Level 2 ve 3D: sídliště podle půdorysu (Pudorysy levelu/Pudorys Level 2.png).
+// Souřadnice: x na východ, z na jih, y nahoru, zem je y = 0. Start je u prosklených dveří domu,
+// cíl na tramvajové zastávce v Poděbradské. Okolí domu drží měřítko mapy, cesta přes sídliště je zkrácená.
+export function buildWorld2(L) {
+  const { THREE, M, hard, touch } = L;
+  const N = -Math.PI / 2, E = 0, W = Math.PI;   // kam se dívá kamera
+  const GRASS = 0x86c97a, ROAD = 0x5d6168, PAVE = 0xd8d2c6, WOOD = 0x9c6b3f;
+
+  // ---------- pomůcky
+  const deco = (x0, y0, z0, x1, y1, z1, color, o = {}) => L.block(x0, y0, z0, x1, y1, z1, color, { ghost: true, ...o });
+  // plocha položená na zemi: silnice, chodník, čára
+  const pad = (x0, z0, x1, z1, color, h = 0.03, tex) => deco(x0, 0, z0, x1, h, z1, color, { cast: false, tex });
+  const unseen = (x0, z0, x1, z1, h = 30) => L.block(x0, 0, z0, x1, h, z1, 0, { hide: true });
+  const turn = (mesh, rotY) => { mesh.rotation.y = rotY; return mesh; };
+  const FACE = { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 };
+  const label = (text, x, y, z, side, opts) => turn(L.label(text, x, y, z, opts), FACE[side]);
+  let ts = 11;
+  const rnd = () => (ts = (ts * 16807) % 2147483647) / 2147483647;
+
+  const winTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x * 3 + y * 5) % 7 === 0 ? '#ffe9a8' : '#6f8fb0'; g.fillRect(x * 32 + 7, y * 32 + 8, 18, 16); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  // panelák: kvádr s okny, čtyři okna a čtyři patra na 48 jednotek
+  function house(x0, z0, x1, z1, h, color, o = {}) {
+    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.9, map: winTex.clone() });
+    mat.map.repeat.set(Math.max(x1 - x0, z1 - z0) / 48, h / 48);
+    mat.map.needsUpdate = true;
+    L.block(x0, 0, z0, x1, h, z1, color, { mat, ghost: !!o.far, cast: !o.far });
+    deco(x0 - 0.15, 0, z0 - 0.15, x1 + 0.15, 1.6, z1 + 0.15, 0x8f8a84, { cast: false });   // sokl
+  }
+
+  const meshTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d');
+    g.strokeStyle = '#7d8790'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(64, 64); g.moveTo(64, 0); g.lineTo(0, 64); g.stroke();
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  // pletivo mezi dvěma body na jedné ose, se sloupky; křeček ani kamera skrz neprojdou
+  function fence(x0, z0, x1, z1, h) {
+    const alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0), len = alongX ? x1 - x0 : z1 - z0;
+    const mat = new THREE.MeshBasicMaterial({ map: meshTex.clone(), transparent: true, side: THREE.DoubleSide, alphaTest: 0.3 });
+    mat.map.repeat.set(len / 1.2, h / 1.2); mat.map.needsUpdate = true;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, h), mat);
+    if (!alongX) m.rotation.y = Math.PI / 2;
+    L.put(m, (x0 + x1) / 2, h / 2, (z0 + z1) / 2, false);
+    if (alongX) L.block(x0, 0, z0 - 0.2, x1, h, z0 + 0.2, 0, { hide: true });
+    else L.block(x0 - 0.2, 0, z0, x0 + 0.2, h, z1, 0, { hide: true });
+    for (let i = 0, n = Math.max(1, Math.round(len / 9)); i <= n; i++) {
+      const k = i / n;
+      L.put(M.cyl(0.22, h + 0.3, 0x59626b), x0 + (x1 - x0) * k, (h + 0.3) / 2, z0 + (z1 - z0) * k, false);
+    }
+  }
+
+  // auto: předek míří k -z
+  function carMesh(color) {
+    const g = new THREE.Group();
+    const add = (m, x, y, z) => { m.position.set(x, y, z); g.add(m); return m; };
+    add(M.box(4.4, 1.6, 10.4, color), 0, 1.8, 0);
+    add(M.box(4.0, 1.5, 5.6, color), 0, 3.3, 0.5);
+    add(M.box(4.06, 1.0, 5.0, 0x26323d), 0, 3.35, 0.5);
+    add(M.box(3.5, 1.0, 5.66, 0x26323d), 0, 3.35, 0.5);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(M.cyl(1.0, 0.8, 0x1d1f22), sx * 1.9, 1.0, sz * 3.3).rotation.z = Math.PI / 2;
+    for (const sx of [-1, 1]) {
+      add(M.box(0.9, 0.5, 0.2, 0xfff3b0), sx * 1.5, 2.0, -5.2);
+      add(M.box(0.9, 0.5, 0.2, 0xd6303a), sx * 1.5, 2.0, 5.2);
+    }
+    return g;
+  }
+  const CAR_COLORS = [0xd6303a, 0x2f6fb5, 0xf2f2f0, 0x3a3f45, 0xf2c94c, 0x9aa4ad, 0x2b8a3e, 0x7a4fb5];
+  let carNo = 0;
+  const nextColor = () => CAR_COLORS[carNo++ % CAR_COLORS.length];
+  // zaparkované auto; pod podvozkem křeček proběhne. rot 0 = předek k severu, Math.PI / 2 = k západu
+  function parked(x, z, rot, color = nextColor(), solid = true) {
+    const m = L.put(carMesh(color), x, 0, z);
+    m.rotation.y = rot;
+    const lx = Math.abs(Math.sin(rot)) > 0.5 ? 5.2 : 2.2, lz = lx > 3 ? 2.2 : 5.2;
+    if (solid) L.block(x - lx, 1.0, z - lz, x + lx, 4.05, z + lz, 0, { hide: true });
+  }
+  // jedoucí auta v pruhu podél osy z; dir -1 jede na sever
+  function traffic(x, dir, n, z0, z1, k = 1) {
+    const speed = 5.5 * L.speed * k;
+    for (let i = 0; i < n; i++) {
+      const mesh = L.put(carMesh(nextColor()), x, 0, z0);
+      if (dir > 0) mesh.rotation.y = Math.PI;
+      L.mover({ mesh, x, y: 0, z: z0 + (z1 - z0) * ((i + rnd() * 0.35) / n), axis: 'z', min: z0, max: z1, speed: speed * dir, w: 4.2, h: 4, d: 10.2 });
+    }
+  }
+
+  function tree(x, z, s = 1, crown = 0x4f9d4a, crown2 = 0x5fb558) {
+    L.put(M.cyl(0.9 * s, 9 * s, 0x7a5236), x, 4.5 * s, z);
+    L.put(M.sph(5 * s, crown, 1, 1.1, 1), x, 12 * s, z);
+    L.put(M.sph(3.4 * s, crown2, 1, 1, 1), x + 2.5 * s, 15 * s, z + 1.5 * s);
+    L.put(M.sph(3 * s, crown2, 1, 1, 1), x - 2.6 * s, 13.5 * s, z - 1.8 * s);
+    L.block(x - 0.8 * s, 0, z - 0.8 * s, x + 0.8 * s, 8 * s, z + 0.8 * s, 0, { hide: true });
+  }
+  // přechod přes silnici vedoucí podél osy z
+  function zebra(x0, x1, z0, z1) {
+    for (let x = x0 + 0.8; x < x1 - 1; x += 3.2) pad(x, z0, x + 1.7, z1, 0xf4f4f0, 0.06);
+  }
+  // garáž z pletiva s dřevěnou pergolou nahoře
+  function pergola(x0, z0, x1, z1) {
+    pad(x0, z0, x1, z1, 0x9a9da1, 0.04);
+    fence(x0, z0, x1, z0, 7); fence(x0, z1, x1, z1, 7); fence(x0, z0, x0, z1, 7); fence(x1, z0, x1, z1, 7);
+    for (let x = x0; x <= x1 + 0.1; x += (x1 - x0) / Math.round((x1 - x0) / 6)) deco(x - 0.3, 7.3, z0 - 1, x + 0.3, 7.9, z1 + 1, WOOD);
+    for (const z of [z0, (z0 + z1) / 2, z1]) deco(x0 - 1, 6.8, z - 0.35, x1 + 1, 7.3, z + 0.35, 0x7d5230);
+  }
+
+  L.sky(0xa9d4f2, 130, 290);
+  L.bounds(-20);
+  // tráva pod vším, na ni se pokládají cesty
+  L.block(-470, -1, -300, 130, 0, 170, GRASS, { cast: false });
+
+  // ================= u domu: dvorek, parčík, parkoviště
+  house(-18, -8, 17, 36, 50, 0xf0e0b8);                 // barák Natálky a Terezky
+  house(-27, -97, 100, -8, 62, 0xe6dccb);               // velký dům na severu
+  house(63, 33, 104, 101, 56, 0xd5e3ee);                // další baráky
+  // prosklené dveře, kterými křeček v levelu 1 vyběhl
+  deco(17, 0, 22.6, 17.35, 9.6, 31.4, 0x4a4f55);
+  deco(17.3, 0.3, 23.2, 17.45, 9, 30.8, 0, { mat: L.glass(0.45), cast: false });
+  deco(17.3, 0.3, 26.9, 17.5, 9, 27.1, 0x4a4f55);
+  deco(17, 9.9, 21.6, 20.5, 10.3, 32.4, 0x6c7680);
+  label('Náš dům', 17.5, 11.6, 27, 'w', { size: 1.5, color: '#d6336c' });
+  pad(17, 20, 30, 34, PAVE, 0.04, 'tile');
+  pad(22, 34, 30, 123, PAVE, 0.04, 'tile');              // chodník dvorkem na jih
+  pad(-33, 36, 22, 42, PAVE, 0.04, 'tile');              // průchod mezi domem a garáží
+  pad(-44, -97, -33, 123, PAVE, 0.04, 'tile');           // chodník podél parkoviště
+  pad(-33, 117, 110, 123, PAVE, 0.045, 'tile');          // chodník u jižní ulice
+  pad(-61, 123, 110, 143, ROAD);
+  pad(-61, -122, 110, -100, ROAD);                       // ulice na severu
+  pad(-44, -100, 110, -97, PAVE, 0.04, 'tile');
+  pergola(22, -8, 80, 6.4);
+  pergola(-31, 42, 16, 97.5);
+  for (const [x, z, r] of [[32, -1, 0], [41, -1, 0], [62, -1, 0], [71, -1, 0], [-24, 52, Math.PI / 2], [-24, 60, Math.PI / 2], [-24, 76, Math.PI / 2], [8, 60, -Math.PI / 2], [8, 84, -Math.PI / 2]]) parked(x, z, r, nextColor(), false);
+
+  // parčík: jezírko, lavička, sakury
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6.5, 0.12, 28), new THREE.MeshStandardMaterial({ color: 0x4aa3df, roughness: 0.15, metalness: 0.2 }));
+  water.scale.set(1.15, 1, 0.8);
+  L.put(water, 43, 0.06, 23, false);
+  for (let i = 0; i < 11; i++) {
+    const a = i * 0.571 + 0.2, s = 0.6 + rnd() * 0.5;
+    L.put(M.sph(s, 0x9a9d9f, 1, 0.6, 1), 43 + Math.cos(a) * 8, 0.2, 23 + Math.sin(a) * 5.7);
+  }
+  for (const [x, z] of [[41, 21.5], [45.5, 24.5]]) L.put(M.cyl(0.9, 0.06, 0x3f9b4b), x, 0.15, z, false);
+  // lavička: sedák je pevný, dá se na něj vyskočit
+  L.block(53, 1.7, 21, 56.4, 2.1, 34, WOOD);
+  deco(56.2, 2.1, 21, 56.7, 4.4, 34, WOOD);
+  for (const z of [22, 33]) { deco(53.2, 0, z - 0.25, 53.7, 1.7, z + 0.25, 0x4d5257); deco(55.9, 0, z - 0.25, 56.4, 1.7, z + 0.25, 0x4d5257); }
+  L.carrot(54.7, 3, 27.5);
+  tree(54, 45, 0.9, 0xf7a8c8, 0xffc4dc);
+  tree(54, 63.6, 1, 0xf48fb8, 0xffc4dc);
+  tree(40, 96, 1.1); tree(48, 110, 0.8); tree(92, 16, 1); tree(74, 22, 0.8); tree(90, 110, 1);
+  // spadané okvětní lístky
+  for (let i = 0; i < 26; i++) L.put(M.sph(0.22, 0xffc4dc, 1, 0.25, 1), 46 + rnd() * 16, 0.06, 38 + rnd() * 32, false);
+  for (let i = 0; i < 8; i++) L.seed(43 + Math.cos(i * 0.785) * 10.5, 1, 23 + Math.sin(i * 0.785) * 8);
+  for (const z of [50, 57, 70, 78]) L.seed(47, 1, z);
+  L.roamer(44, 0, 88, [32, 74, 60, 116], false);
+
+  // parkoviště kolmo k ulici Pod Harfou
+  pad(-61, -80, -49, 50, 0x74787e);
+  [-67.1, -61.3, -55.6, -49.9, -43.5, -37.8, -20.2, -14.7, -9, -3.2, 18.8, 24.2, 29.9, 35.8].forEach((z) => parked(-55, z, Math.PI / 2));
+  for (const z of [-75, -29.6, 7.9, 45.5]) { tree(-55, z, 0.85); pad(-58, z - 2.6, -52, z + 2.6, GRASS, 0.05); }
+  for (const z of [-55.6, -14.7, 24.2]) for (const x of [-58, -55, -52]) L.seed(x, 0.6, z);
+
+  // ulice Pod Harfou
+  pad(-78, -300, -61, 170, ROAD);
+  for (let z = -296; z < 166; z += 12) pad(-69.7, z, -69.3, z + 6, 0xf4f4f0, 0.05);
+  pad(-86, -210, -78, 150, PAVE, 0.04, 'tile');
+  zebra(-78, -61, -95, -85);
+  zebra(-78, -61, 126, 134);
+  traffic(-65.2, -1, 6, -290, 165);
+  traffic(-73.8, 1, 6, -290, 165);
+  for (const [x, z, s] of [[-45.5, -97.5, 'n'], [-80, -83.5, 's']]) {
+    L.put(M.cyl(0.2, 9, 0x59626b), x, 4.5, z, false);
+    label('Pod Harfou', x, 9.6, z + (s === 'n' ? 0.3 : -0.3), s, { size: 1.3, color: '#ffffff', bg: '#c92a2a' });
+  }
+
+  // hranice dvorku
+  unseen(106, -124, 106.5, 146);
+  unseen(-86, 146, 106, 146.5);
+  unseen(-61, -124.5, 106, -124);
+  unseen(-61.5, -200, -61, -124);
+  unseen(-110, -200.5, -61, -200);
+  L.block(-98, 0, 50, -96, 5, 146, 0x3f8f45);           // živý plot za chodníkem
+  unseen(-98, 50, -96, 146);
+  unseen(-98, 146, -86, 146.5);
+
+  // ================= sídliště: cesta kolem baráků k tátovu domu
+  house(-250, -128, -96, 50, 62, 0xd9cfc0);
+  house(-250, 60, -100, 146, 62, 0xe4cfd0, { far: true });
+  house(-250, -232, -110, -180, 150, 0xcfdbe6);          // tátův barák, 12 pater
+  label('Tátův dům', -180, 16, -179.6, 'n', { size: 4, color: '#1f4f82' });
+  label('12 pater', -180, 11.4, -179.6, 'n', { size: 2.2, color: '#1f4f82' });
+  deco(-186, 0, -180.4, -174, 9, -179.9, 0x4a4f55);
+  deco(-185, 0.3, -180, -175, 8.4, -179.8, 0, { mat: L.glass(0.5), cast: false });
+  pad(-320, -146, -86, -140, PAVE, 0.045, 'tile');       // chodník, po kterém se běží
+  pad(-262, -160, -78, -146, ROAD, 0.05);                // ulice
+  pad(-262, -166, -86, -160, PAVE, 0.04, 'tile');
+  pad(-186, -180, -174, -166, PAVE, 0.04, 'tile');
+  for (const x of [-120, -160, -215]) parked(x, -157, Math.PI / 2);
+  parked(-240, -150, -Math.PI / 2);
+  tree(-104, -172, 0.9); tree(-150, -134, 0.8); tree(-200, -134, 0.9); tree(-256, -172, 1); tree(-92, -60, 0.8); tree(-91, 10, 0.9);
+  // lampy podél chodníku
+  for (const x of [-110, -170, -230, -290]) {
+    L.put(M.cyl(0.22, 11, 0x59626b), x, 5.5, -139, false);
+    deco(x - 0.3, 10.8, -142, x + 0.3, 11.2, -138.6, 0x59626b);
+    L.put(M.sph(0.5, 0xfff3c4), x, 10.6, -141.6, false);
+  }
+
+  // basketbalové hřiště s pletivem
+  pad(-300, -204, -262, -168, 0x4fa36a, 0.05);
+  pad(-281.2, -204, -280.8, -168, 0xf4f4f0, 0.07);
+  pad(-300, -204, -262, -203.6, 0xf4f4f0, 0.07); pad(-300, -168.4, -262, -168, 0xf4f4f0, 0.07);
+  fence(-300, -204, -262, -204, 9); fence(-300, -204, -300, -168, 9); fence(-262, -204, -262, -168, 9);
+  fence(-300, -168, -285, -168, 9); fence(-277, -168, -262, -168, 9);   // uprostřed je branka
+  for (const [x, dir] of [[-298.6, 1], [-263.4, -1]]) {
+    L.put(M.cyl(0.3, 10, 0x59626b), x, 5, -186, false);
+    deco(x + dir * 0.2, 8.4, -188.2, x + dir * 0.5, 11.6, -183.8, 0xf4f4f0);
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.09, 8, 20), new THREE.MeshStandardMaterial({ color: 0xe8590c }));
+    hoop.rotation.x = Math.PI / 2;
+    L.put(hoop, x + dir * 1.5, 8.8, -186, false);
+  }
+  L.put(M.sph(1.1, 0xe8590c), -272, 1.1, -178);
+  for (let i = 0; i < 8; i++) L.seed(-281 + Math.cos(i * 0.785) * 7, 1, -186 + Math.sin(i * 0.785) * 7);
+  L.carrot(-281, 1.2, -186);
+  label('Hřiště', -281, 10.4, -167.7, 'n', { size: 1.6, color: '#2b6a3f' });
+
+  // hranice sídliště
+  unseen(-320, -206.5, -250, -206);
+  L.block(-320, 0, -130, -250, 5, -128, 0x3f8f45);
+  unseen(-320, -130, -250, -128);
+
+  // ================= Poděbradská a tramvajová zastávka
+  house(-370, -136, -320, 150, 48, 0xe8d9c4);            // řadová zástavba, čtyři patra s balkony
+  house(-370, -290, -320, -166, 48, 0xe6dccb);
+  for (let z = -124; z < 0; z += 16) for (const y of [14, 26, 38]) deco(-372.2, y, z, -370, y + 3, z + 7, 0x8c97a1);
+  for (let z = -280; z < -176; z += 16) for (const y of [14, 26, 38]) deco(-372.2, y, z, -370, y + 3, z + 7, 0x8c97a1);
+  pad(-370, -166, -320, -136, PAVE, 0.045, 'tile');      // průchod mezi domy
+  pad(-382, -300, -370, 20, PAVE, 0.04, 'tile');
+  pad(-398, -300, -382, 20, ROAD);
+  for (let z = -296; z < 16; z += 12) pad(-390.2, z, -389.8, z + 6, 0xf4f4f0, 0.05);
+  zebra(-398, -382, -208, -198);
+  pad(-432, -300, -398, 20, 0x8d8578, 0.035);            // kolejiště
+  for (const x of [-415.2, -408.8, -427.2, -420.8]) deco(x - 0.15, 0, -300, x + 0.15, 0.22, 20, 0x4d5257, { cast: false });
+  pad(-452, -300, -432, 20, ROAD);
+  // nástupiště; kdo na něj vyběhne, je v cíli
+  L.block(-406, 0, -235, -398.4, 0.6, -170, 0xcfd3d6, { cast: false });
+  deco(-399.2, 0.6, -235, -398.6, 0.63, -170, 0xf2c94c, { cast: false });
+  L.goal([-406, 0.5, -235, -398.4, 9, -170]);
+  // přístřešek a cedule
+  for (const z of [-226, -214]) deco(-405.6, 0.6, z - 0.2, -405.2, 8, z + 0.2, 0x59626b);
+  deco(-405.8, 8, -227, -401.6, 8.3, -213, 0x59626b);
+  deco(-405.7, 1, -226, -405.5, 8, -214, 0, { mat: L.glass(0.3), cast: false });
+  deco(-405, 1.9, -224, -403.6, 2.2, -216, WOOD);
+  L.put(M.cyl(0.2, 10, 0x59626b), -399.6, 5.6, -190, false);
+  label('Zastávka', -399.4, 10.6, -190, 'w', { size: 1.5, color: '#ffffff', bg: '#c92a2a' });
+  label('Zastávka', -399.8, 10.6, -190, 'e', { size: 1.5, color: '#ffffff', bg: '#c92a2a' });
+
+  // tramvaj: červený spodek, krémový vršek
+  function tramMesh() {
+    const g = new THREE.Group();
+    const add = (m, x, y, z) => { m.position.set(x, y, z); g.add(m); return m; };
+    add(M.box(7.4, 3.6, 27, 0xc92a2a), 0, 2.9, 0);
+    add(M.box(7.4, 4.6, 27, 0xf3e9d2), 0, 7, 0);
+    add(M.box(7.5, 2.6, 24, 0x26323d), 0, 6.8, 0);
+    add(M.box(6.6, 2.6, 27.1, 0x26323d), 0, 6.8, 0);
+    add(M.box(6.8, 0.5, 26, 0x8c97a1), 0, 9.5, 0);
+    add(M.box(0.2, 3, 0.2, 0x3a3f45), 0, 11, 3);
+    add(M.box(3, 0.15, 0.2, 0x3a3f45), 0, 12.5, 3);
+    for (const z of [-8, 0, 8]) add(M.box(7.56, 6.4, 3, 0xe0b23a), 0, 4.6, z);     // dveře
+    for (const z of [-9, 9]) add(M.box(6.4, 1.1, 5, 0x2b2f36), 0, 0.6, z);
+    return g;
+  }
+  for (const z of [-218.5, -190.5]) L.put(tramMesh(), -412, 0, z);
+  L.block(-415.8, 0, -232.2, -408.2, 9.8, -176.8, 0, { hide: true });
+  // druhá tramvaj jezdí po vzdálenější koleji, tam se křeček nedostane
+  for (const k of [0, 1]) {
+    const mesh = L.put(tramMesh(), -424, 0, 0);
+    L.mover({ mesh, x: -424, y: 0, z: -100 + k * 28, axis: 'z', min: -330, max: 60, speed: 16, w: 7.4, h: 9.8, d: 27 });
+  }
+  traffic(-386, -1, 5, -330, 60, 1.05);
+  traffic(-394, -1, 5, -330, 60, 0.9);
+  traffic(-442, 1, 5, -330, 60, 1);
+  // zábradlí kolem kolejí mimo nástupiště
+  for (const [z0, z1] of [[-270, -235], [-170, -60]]) {
+    deco(-398.5, 2.6, z0, -398.2, 2.9, z1, 0x59626b, { cast: false });
+    deco(-398.5, 1.3, z0, -398.2, 1.5, z1, 0x59626b, { cast: false });
+    unseen(-398.6, z0, -398.1, z1);
+  }
+  unseen(-406.4, -235, -406, -170);
+  unseen(-420, -270.5, -370, -270);
+  unseen(-420, -60, -370, -59.5);
+  label('Poděbradská', -370.4, 9.6, -160, 'w', { size: 1.3, color: '#ffffff', bg: '#c92a2a' });
+
+  // domy v dálce, ať za hranicí není prázdno
+  for (const [x0, z0, x1, z1, h, col] of [
+    [-90, 175, 60, 215, 60, 0xe8d9c4], [130, -90, 170, 40, 70, 0xd5e3ee], [130, 60, 170, 150, 50, 0xf0e0b8],
+    [-40, -190, 90, -150, 66, 0xe4cfd0], [-470, -300, -458, 20, 60, 0xd9cfc0], [-320, -290, -260, -250, 80, 0xcfe0cf],
+    [-250, -300, -110, -262, 90, 0xe6dccb],
+  ]) house(x0, z0, x1, z1, h, col, { far: true });
+  for (const [x, y, z, s] of [[40, 70, -60, 12], [-120, 80, 90, 14], [-260, 75, -90, 12], [-400, 70, -200, 13], [80, 60, 120, 10]]) {
+    const cloud = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false });
+    for (const [ox, oz, k] of [[0, 0, 1], [0.9, 0.4, 0.75], [-0.9, -0.3, 0.7]]) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(s * k, 14, 10), cloud);
+      m.scale.y = 0.55;
+      L.put(m, x + ox * s, y, z + oz * s, false);
+    }
+  }
+
+  // ================= cesta, nástrahy a nápovědy
+  L.spawn(21, 0, 27, E);
+  L.tip(17, 18, 31, 44, 0, 'Jsi venku! Semínka tě dovedou na tramvajovou zastávku.');
+  for (const [x, z] of [[25, 27], [27, 32], [24, 37], [18, 39]]) L.seed(x, 1, z);
+  for (let x = 12; x >= -30; x -= 6) L.seed(x, 1, 39);
+  L.zone(-38.5, 0, 39, 5, N);
+  for (let z = 30; z >= -84; z -= 8) L.seed(-38.5, 1, z);
+  L.tip(-61, -82, -33, 50, 0, 'Pozor na nohy chodců! Pod zaparkovanými auty se dá proběhnout.');
+  (hard ? [18, -12, -40, -66] : [8, -28, -62]).forEach((z, i) => L.stomp(-38.5, 0, z, i * 0.37, -43, -34));
+
+  L.zone(-40, 0, -90, 4.5, W);
+  L.tip(-61, -100, -33, -82.5, 0, 'Auta! Počkej na mezeru a přeběhni po přechodu.');
+  for (let x = -48; x >= -76; x -= 7) L.seed(x, 1, -90);
+  L.zone(-82, 0, -92, 3.5, N);
+  for (let z = -100; z >= -136; z -= 9) L.seed(-82, 1, z);
+  L.roamer(-82, 0, -118, [-85, -134, -79, -104], false);
+
+  L.zone(-90, 0, -143, 4, W);
+  L.tip(-262, -147, -90, -139, 0, 'Ten nejvyšší dům je tátův. Běž kolem něj dál na západ.');
+  for (let x = -98; x >= -316; x -= 10) L.seed(x, 1, -143);
+  (hard ? [-125, -165, -205, -240] : [-135, -195]).forEach((x, i) => L.walker(x, 0, -143, i * 0.41, -145.4, -140.6));
+  L.zone(-262, 0, -143, 4, W);
+  L.roamer(-290, 0, -155, [-318, -164, -256, -148], false);
+  if (hard) L.roamer(-300, 0, -136, [-318, -139, -256, -131], false);
+
+  L.tip(-370, -166, -320, -136, 0, 'Průchod mezi domy. Za ním je Poděbradská a zastávka.');
+  for (let x = -328; x >= -364; x -= 9) L.seed(x, 1, -151);
+  L.roamer(-345, 0, -151, [-367, -163, -323, -139], hard);
+  L.carrot(-362, 1.2, -140);
+  L.zone(-376, 0, -151, 4, N);
+  for (let z = -160; z >= -196; z -= 9) L.seed(-376, 1, z);
+  L.tip(-383, -260, -369.5, -70, 0, 'Zastávka je naproti. Pozor na auta a hop na nástupiště!');
+  for (const x of [-385, -390, -395]) L.seed(x, 1, -203);
+}

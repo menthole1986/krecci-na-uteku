@@ -66,6 +66,10 @@
       <button class="mode on" data-mode="3d"><strong>3D</strong> pohled zezadu</button>
       <button class="mode" data-mode="2d"><strong>2D</strong> pohled z boku</button>
     </div>
+    <div class="modes" id="levels">
+      <button class="mode lvl on" data-level="1"><strong>1</strong> Dům</button>
+      <button class="mode lvl" data-level="2"><strong>2</strong> Sídliště</button>
+    </div>
     <h2>Za koho budeš hrát?</h2>
     <div class="choices">
       <button class="choice" data-kind="lili">
@@ -100,9 +104,10 @@
 
 <div id="screen-win" class="screen hidden">
   <div class="card">
-    <h2>Level 1 hotový!</h2>
+    <h2 id="win-title">Level 1 hotový!</h2>
     <p id="win-text"></p>
     <p id="win-stats"></p>
+    <button id="btn-next" class="big hidden">Další level</button>
     <button id="btn-again" class="big">Hrát znovu</button>
     <button id="btn-other">Vybrat jiného křečka</button>
   </div>
