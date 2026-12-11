@@ -11,10 +11,22 @@ export const MODEL_NAMES = [
 const cache = new Map();
 
 // Chybějící model hru nezastaví, místo něj se použije náhradní tvar.
+// Kde hosting neumí soubory .glb, stačí přibalit assets/models.json (tools/bundle.py).
 export async function preload() {
   const loader = new GLTFLoader();
-  await Promise.all(MODEL_NAMES.map((n) =>
-    loader.loadAsync(`assets/models/${n}.glb`).then((g) => cache.set(n, g)).catch(() => {})));
+  let bundle = null;
+  try {
+    const r = await fetch('assets/models.json');
+    if (r.ok) bundle = await r.json();
+  } catch { /* balíček není, načtou se jednotlivé soubory */ }
+  const one = (n) => {
+    if (bundle && bundle[n]) {
+      const bytes = Uint8Array.from(atob(bundle[n]), (ch) => ch.charCodeAt(0));
+      return loader.parseAsync(bytes.buffer, 'assets/models/');
+    }
+    return loader.loadAsync(`assets/models/${n}.glb`);
+  };
+  await Promise.all(MODEL_NAMES.map((n) => one(n).then((g) => cache.set(n, g)).catch(() => {})));
 }
 
 export const has = (name) => cache.has(name);
