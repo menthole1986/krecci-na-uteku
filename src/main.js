@@ -49,10 +49,14 @@ scene.add(fill);
 let levelRoot = new THREE.Group();
 scene.add(levelRoot);
 
+let G = null;   // běžící hra
+
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
+  // na výšku je potřeba širší záběr, jinak by ve 3D nebyly vidět stěny chodby
+  if (G) camera.fov = G.is3d ? (camera.aspect < 1 ? 78 : 55) : 42;
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
@@ -225,7 +229,6 @@ diffuseColor.rgb *= mix(0.66, 1.1, uH);`);
 }
 
 // ---------- stav hry
-let G = null;
 
 function startLevel(kind) {
   scene.remove(levelRoot);
@@ -245,8 +248,7 @@ function startLevel(kind) {
   const bg = is3d ? 0xcfd9e6 : 0x2c2430;
   scene.background = new THREE.Color(bg);
   scene.fog = is3d ? new THREE.Fog(bg, 45, 120) : null;
-  camera.fov = is3d ? 55 : 42;
-  camera.updateProjectionMatrix();
+  resize();
   document.body.classList.toggle('mode3d', is3d);
 
   buildLevel1(makeApi(G));
@@ -775,7 +777,7 @@ function updateVisuals(dt) {
     c.x += (p.x - c.x) * Math.min(1, dt * 7);
     c.y += (p.y - c.y) * Math.min(1, dt * 5);
     c.z += (p.z * 0.65 - c.z) * Math.min(1, dt * 5);
-    const back = 7.5 * Math.max(1, 1.25 / camera.aspect);
+    const back = 7.5 * Math.min(1.35, Math.max(1, 1.25 / camera.aspect));
     const cx = c.x - back;
     // ať kamera nevjede do schodů nebo nábytku za zády
     const under = topAt(cx, c.z, c.y + 8);
@@ -834,6 +836,7 @@ $('portrait-lili').innerHTML = portrait('lili');
 $('portrait-faflik').innerHTML = portrait('faflik');
 $('name-faflik').textContent = NAMES.faflik;
 bindTouch($('touch'));
+$('rotate').onclick = () => document.body.classList.add('portrait-ok');
 
 function setMode(mode) {
   MODE = mode;

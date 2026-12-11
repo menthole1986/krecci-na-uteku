@@ -47,7 +47,7 @@ button.big:active { transform: translateY(3px); box-shadow: 0 2px 0 #c7336a; }
 #win-stats { font-weight: 800; font-size: 19px; }
 
 #rotate { display: none; position: fixed; inset: 0; background: #2a2233; color: #fff; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; text-align: center; z-index: 10; }
-@media (orientation: portrait) and (pointer: coarse) { body.playing #rotate { display: flex; } }
+@media (orientation: portrait) and (pointer: coarse) { body.playing:not(.portrait-ok) #rotate { display: flex; } }
 @media (max-height: 480px) {
   .card { padding: 12px 18px; }
   #title-art svg { max-height: 26vh; }
@@ -68,3 +68,12 @@ body.mode3d [data-key="down"] { grid-area: down; }
 body.mode3d [data-key="left"] { grid-area: left; }
 body.mode3d [data-key="right"] { grid-area: right; }
 body.mode3d .pad.left button { width: 64px; height: 64px; }
+
+/* telefon na výšku: tlačítka akcí nad sebou, aby se vešla vedle směrového kříže */
+@media (orientation: portrait) and (max-width: 560px) {
+  .pad.right { flex-direction: column; align-items: flex-end; gap: 10px; }
+  .pad button, .pad button.small, body.mode3d .pad.left button { width: 58px; height: 58px; font-size: 24px; }
+  #hud { font-size: 16px; padding-left: 8px; padding-right: 8px; }
+  #hud > div { gap: 6px; }
+  #hud-hearts { font-size: 18px; letter-spacing: 0; }
+}
