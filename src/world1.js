@@ -211,6 +211,24 @@ export function buildWorld1(L) {
     for (const xx of [x0, (x0 + x1) / 2, x1]) deco(xx - 0.2, y0, z - 0.4, xx + 0.2, y1, z + 0.4, F, { cast: false });
   }
 
+  // šatní skříň u východní zdi předsíně: čtyři dveře, prostřední dvoje se zrcadlem, pod nimi dva šuplíky
+  function wardrobe(z0, z1) {
+    const X = 21.9, BODY = 0xdcd9d3, FRONT = 0xe6e3dd, BLACK = 0x1f2225;
+    L.block(X, 0, z0, 25.7, 13.2, z1, BODY);
+    deco(X + 0.25, 0, z0 + 0.1, X + 0.3, 0.7, z1 - 0.1, 0xc9c6c0, { cast: false });
+    const w = z1 - z0, a = z0 + w * 0.22, b = z1 - w * 0.22, mid = (z0 + z1) / 2, g = 0.05;
+    const face = (za, zb, ya, yb, o) => deco(X - 0.12, ya, za + g, X, yb, zb - g, FRONT, { cast: false, ...o });
+    face(z0, a, 0.8, 13.1);
+    face(b, z1, 0.8, 13.1);
+    face(a, b, 0.8, 2.7);
+    face(a, b, 2.75, 4.65);
+    const mirror = L.steel(0.04, 0xf2f6f9);
+    face(a, mid, 4.7, 13.1, { mat: mirror });
+    face(mid, b, 4.7, 13.1, { mat: mirror });
+    for (const z of [a - 0.3, mid, b + 0.3]) deco(X - 0.24, 5.6, z - 0.06, X - 0.12, 8.4, z + 0.06, BLACK, { cast: false });
+    for (const y of [2.5, 4.45]) deco(X - 0.24, y, mid - 1.1, X - 0.12, y + 0.1, mid + 1.1, BLACK, { cast: false });
+  }
+
   // ---------- byt: dětský pokoj
   floor(0, -6, 32, 28, 0, 0xd9b382, 'wood');
   ceil(0, -6, 32, 28, 16);
@@ -290,14 +308,15 @@ export function buildWorld1(L) {
   // ---------- byt: obývák s kuchyní
   floor(-32, -22, 0, 28, 0, 0xc99b6a, 'wood');
   ceil(-32, -22, 0, 28, 16);
-  wallX(-32, 0, 28, 0, 16, SAGE, OUT, { holes: [[-28, -19, 0, 10.5], [-17, -5, 3.5, 10.5]] });
+  wallX(-32, 0, 28, 0, 16, SAGE, OUT, { holes: [[-28, -16, 3.5, 10.5], [-14, -5, 0, 10.5]] });
   // dveře na balkon jsou zavřené, vedle nich okno
-  deco(-28, 0, 27.94, -19, 10.5, 28.06, 0, { mat: L.glass(0.18), cast: false });
-  L.block(-28, 0, 27.7, -19, 10.5, 28.3, 0, { hide: true });
-  for (const x of [-28, -19]) deco(x - 0.2, 0, 27.6, x + 0.2, 10.5, 28.4, 0xf4f6f8, { cast: false });
-  deco(-28.2, 10.3, 27.6, -18.8, 10.7, 28.4, 0xf4f6f8, { cast: false });
-  deco(-19.9, 4.6, 27.5, -19.5, 5.6, 27.7, 0x8d99a3, { cast: false });
-  windowX(-17, -5, 28, 3.5, 10.5);
+  // při pohledu z pokoje jsou dveře vlevo a okno vpravo
+  deco(-14, 0, 27.94, -5, 10.5, 28.06, 0, { mat: L.glass(0.18), cast: false });
+  L.block(-14, 0, 27.7, -5, 10.5, 28.3, 0, { hide: true });
+  for (const x of [-14, -5]) deco(x - 0.2, 0, 27.6, x + 0.2, 10.5, 28.4, 0xf4f6f8, { cast: false });
+  deco(-14.2, 10.3, 27.6, -4.8, 10.7, 28.4, 0xf4f6f8, { cast: false });
+  deco(-13.5, 4.6, 27.5, -13.1, 5.6, 27.7, 0x8d99a3, { cast: false });
+  windowX(-28, -16, 28, 3.5, 10.5);
   floor(-30, 28.3, -3, 40, 0, 0xb9b2a6, 'tile');
   for (const [xa, za, xb, zb] of [[-30, 39.7, -3, 40], [-30, 28.3, -29.7, 40], [-3.3, 28.3, -3, 40]]) {
     L.block(xa, 3.6, za, xb, 4, zb, 0x5b6168, { cast: false });
@@ -309,7 +328,10 @@ export function buildWorld1(L) {
   wallX(-32, 0, -22, 0, 16, OUT, SAGE);
   wallZ(0, -22, -6, 0, 16, SAGE, CREAM, { holes: [[-20, -11, 0, 9]] });
   wallZ(0, -44, -22, 0, 16, OUT, CREAM);
-  L.item('loungeSofaCorner', -31.4, 0, 6, -18, 5, 24, { rot: Math.PI });
+  L.item('loungeSofaCorner', -31.4, 0, 6, -18, 5, 24, { rot: Math.PI }).traverse((c) => {
+    // potah gauče je v modelu materiál „carpet“, přebarvíme ho na modro
+    if (c.isMesh) for (const m of [].concat(c.material)) if (m.name === 'carpet') m.color.set(0x3f7fd6);
+  });
   L.item('rugRectangle', -19, 0, 8, -8, 0.1, 22, { solid: false });
   L.item('tableCoffee', -16.5, 0, 12, -11.5, 2.2, 18, {});
   L.item('burger', -14.8, 2.2, 14.2, -13.2, 3.3, 15.8, { solid: false, uniform: true });
@@ -339,7 +361,26 @@ export function buildWorld1(L) {
   ceil(0, -44, 26, -6, 16);
   wallZ(26, -44, -6, 0, 16, CREAM, OUT);
   wallX(0, 26, -44, 0, 16, HOUSE, CREAM, { holes: [[5, 15, 0, 9]] });
-  for (const z of [-41, -29.6, -18.2]) L.item('bookcaseClosedDoors', 21.6, 0, z, 25.6, 12, z + 11, { rot: -Math.PI / 2 });
+  wardrobe(-41.4, -25.2);
+  wardrobe(-24.8, -8.6);
+  // vchodové dveře bytu, pootevřené dovnitř; panty jsou na východní straně
+  {
+    const FR = 0x5a3d26;
+    deco(4.6, 0, -44.4, 5, 9.4, -43.6, FR, { cast: false });
+    deco(15, 0, -44.4, 15.4, 9.4, -43.6, FR, { cast: false });
+    deco(4.6, 9, -44.4, 15.4, 9.4, -43.6, FR, { cast: false });
+    const g = new THREE.Group();
+    const at = (m, x, y, z) => { m.position.set(x, y, z); g.add(m); return m; };
+    at(M.box(9.8, 8.9, 0.36, 0x8a5a36), -4.9, 4.5, 0);
+    for (const y of [2.5, 6.5]) for (const k of [0.2, -0.2]) at(M.box(7.4, 3.2, 0.06, 0x9c6a42), -4.9, y, k);
+    for (const k of [0.34, -0.34]) {
+      at(M.box(0.5, 1.5, 0.08, 0xd9dde1), -8.9, 4.4, k * 0.6);
+      at(M.box(1.5, 0.22, 0.22, 0xd9dde1), -8.4, 4.6, k);
+    }
+    at(M.sph(0.16, 0x2b2f33), -4.9, 6.9, -0.2);
+    L.put(g, 15, 0, -44, true).rotation.y = 1.15;
+    label('Byt 12', 10, 10.3, -44.5, 's', { size: 0.8, color: '#5b6b78' });
+  }
   L.item('coatRackStanding', 0.8, 0, -41, 3.6, 9, -38.2, {});
   L.item('sneaker', 1.2, 0, -33, 3.4, 1.8, -28, { rot: Math.PI / 2, tint: 0xff6b6b });
   L.item('sneaker', 4.2, 0, -32.4, 6.4, 1.8, -27.4, { rot: Math.PI / 2, tint: 0xff6b6b });
