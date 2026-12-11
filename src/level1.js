@@ -69,7 +69,7 @@ export function buildLevel1(L) {
   L.hint(63, 72, touch ? 'Tlačítkem ⟳ se roztočíš a pavouka odhodíš.' : 'Klávesou C se roztočíš a pavouka odhodíš.');
   L.seed(68, 2.4); L.seed(78, 2.4); L.seed(83.2, 2.7);
   for (const x of [88, 89.5, 91, 92.5, 94]) L.seed(x, 4.2);
-  L.spider(72.5, 0, 70.5, 75.5);
+  L.spider(73.5, 0, 71.8, 75.4);
   L.spider(102, 0, 98, 107, hard);
   if (hard) L.dangler(95.5, 12, 4.4);
 
@@ -152,17 +152,17 @@ function cage(L, x, y) {
 }
 
 function shoe(L, x, y, color) {
-  L.solid(x, y, x + 4, y + 1.5, color);
-  L.decor(L.M.sph(1, color, 1.1, 0.75, 1.5), x + 4, y + 0.75, 0);
-  L.decorBox(x - 0.1, y, x + 5, y + 0.3, 3.1, 0xffffff);
+  // teniska: vysoká pata, nízká špička
+  L.solid(x, y, x + 2.4, y + 1.8, color, { d: 2.2, hide: true });
+  L.solid(x + 2.4, y, x + 5, y + 1, color, { d: 2.2, hide: true });
+  L.model('sneaker', x - 0.1, y, x + 5.1, y + 1.8, { d: 2.2, tint: color });
 }
 
 function skate(L, x, y) {
   // brusle: bota na noži
-  L.solid(x, y + 0.5, x + 3.2, y + 1.9, 0xffffff);
-  L.solid(x, y + 1.9, x + 1.4, y + 3.4, 0xffffff);
-  L.decorBox(x - 0.3, y + 0.05, x + 3.9, y + 0.5, 0.25, 0xadb5bd);
-  L.decorBox(x + 0.2, y + 3.1, x + 1.2, y + 3.4, 3.1, 0xff8fb8);
+  L.solid(x, y + 0.5, x + 3.2, y + 1.9, 0xffffff, { d: 1.6, hide: true });
+  L.solid(x, y + 1.9, x + 1.4, y + 3.4, 0xffffff, { d: 1.6, hide: true });
+  L.model('skate', x - 0.3, y, x + 3.9, y + 3.4, { d: 1.4 });
 }
 
 function door(L, x, y, color, text) {

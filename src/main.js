@@ -132,6 +132,26 @@ function startLevel(kind) {
   setInputEnabled(true);
 }
 
+// Pavouk z Blenderu s nohama, které se dají rozhýbat; bez souboru se poskládá z koulí.
+function spiderMesh(big) {
+  const src = A.instance(big ? 'tarantula' : 'spider');
+  if (!src) return M.makeSpider(big);
+  const g = new THREE.Group();
+  src.scale.setScalar(big ? 1.3 : 0.9);
+  g.add(src);
+  const legs = [];
+  src.traverse((c) => { if (c.name.startsWith('Leg')) legs.push({ node: c, base: c.quaternion.clone() }); });
+  g.userData = { glbLegs: legs };
+  return g;
+}
+const UP = new THREE.Vector3(0, 1, 0);
+const tmpQ = new THREE.Quaternion();
+function wiggleLegs(mesh, t) {
+  const u = mesh.userData;
+  if (u.glbLegs) u.glbLegs.forEach((l, i) => { l.node.quaternion.copy(l.base).premultiply(tmpQ.setFromAxisAngle(UP, Math.sin(t * 10 + i * 1.7) * 0.28)); });
+  else u.legs.forEach((l, i) => { l.rotation.x = Math.sin(t * 10 + i * 1.3) * 0.35; });
+}
+
 function makeApi(G) {
   const add = (mesh, x, y, z = 0, shadow = true) => {
     mesh.position.set(x, y, z);
@@ -161,7 +181,8 @@ function makeApi(G) {
     model(name, x0, y0, x1, y1, o = {}) {
       const d = o.d ?? 3, z = o.z ?? 0;
       const src = A.instance(name);
-      if (!src) return L.decorBox(x0, y0, x1, y1, d, o.color ?? 0xd8d2c8, z);
+      if (!src) return L.decorBox(x0, y0, x1, y1, d, o.tint ?? o.color ?? 0xd8d2c8, z);
+      if (o.tint !== undefined) A.tint(src, o.tint);
       const g = A.fitTo(src, x0, y0, z - d / 2, x1, y1, z + d / 2, o.rot ?? 0, !!o.uniform);
       const meshes = [];
       g.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; meshes.push(c); } });
@@ -201,13 +222,13 @@ function makeApi(G) {
       G.pickups.push({ type: 'carrot', x, y, mesh: add(mesh, x, y, 0) });
     },
     spider(x, y, minX, maxX, big = false) {
-      const mesh = add(M.makeSpider(big), x, y, 0);
+      const mesh = add(spiderMesh(big), x, y, 0);
       if (G.is3d) mesh.rotation.y = -Math.PI / 2;
       G.enemies.push({ type: 'spider', x, y, z: 0, minX, maxX, dir: -1, big, hp: big ? 2 : 1, w: big ? 1.5 : 1, h: big ? 1.2 : 0.8, mesh, t: Math.random() * 6 });
     },
     dangler(x, yTop, yBot) {
       const thread = add(M.box(0.04, 1, 0.04, 0xffffff), x, yTop, 0, false);
-      const mesh = add(M.makeSpider(false), x, yBot, 0);
+      const mesh = add(spiderMesh(false), x, yBot, 0);
       if (G.is3d) mesh.rotation.y = -Math.PI / 2;
       G.enemies.push({ type: 'dangler', x, y: yBot, z: 0, yTop, yBot, big: false, hp: 1, w: 1, h: 0.8, mesh, thread, t: Math.random() * 6 });
     },
@@ -216,7 +237,17 @@ function makeApi(G) {
       shadow.rotation.x = -Math.PI / 2;
       add(shadow, x + 0.3, y + 0.04, 0, false);
       const colors = [0x2f6fb5, 0xd9480f, 0x2b8a3e, 0x862e9c];
-      G.feet.push({ x, y, z: 0, t: phase * G.cfg.footPeriod, fy: 20, slammed: false, shadow, mesh: add(M.makeFoot(colors[G.feet.length % 4]), x, y + 20, 0) });
+      const color = colors[G.feet.length % 4];
+      let mesh = M.makeFoot(color);
+      const shoe = A.instance('sneaker');
+      if (shoe) {
+        mesh = new THREE.Group();
+        mesh.add(A.fitTo(A.tint(shoe, color), -2.4, 0, -1.1, 3.2, 1.6, 1.1));
+        const leg = M.cyl(0.8, 30, 0x34506e);
+        leg.position.set(-1.3, 16.3, 0);
+        mesh.add(leg);
+      }
+      G.feet.push({ x, y, z: 0, t: phase * G.cfg.footPeriod, fy: 20, slammed: false, shadow, mesh: add(mesh, x, y + 20, 0) });
     },
     elevator({ x0, x1, y, buttonX, buttonY, to }) {
       const mid = (x0 + x1) / 2, half = (x1 - x0) / 2;
@@ -440,7 +471,7 @@ function update(dt) {
       e.thread.position.y = e.y + 0.8 + len / 2;
     }
     e.mesh.position.set(e.x, e.y, e.z);
-    e.mesh.userData.legs.forEach((l, i) => { l.rotation.x = Math.sin(e.t * 10 + i * 1.3) * 0.35; });
+    wiggleLegs(e.mesh, e.t);
     if (hit(pb, enemyBox(e))) {
       if (p.spin > 0) killEnemy(e);
       else if (p.vy < -2 && p.y > e.y + e.h * 0.45) { killEnemy(e); p.vy = 9; }

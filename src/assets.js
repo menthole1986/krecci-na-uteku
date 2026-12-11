@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 export const MODEL_NAMES = [
   'desk', 'chairDesk', 'books', 'bedSingle', 'bear', 'cardboardBoxClosed', 'rugDoormat', 'rugRound',
   'pottedPlant', 'coatRackStanding', 'doorway', 'sideTable', 'lampRoundFloor', 'bookcaseOpen',
-  'carrot', 'burger', 'lili', 'faflik',
+  'carrot', 'burger', 'lili', 'faflik', 'spider', 'tarantula', 'sneaker', 'skate',
 ];
 const cache = new Map();
 
@@ -48,4 +48,13 @@ export function fitTo(obj, x0, y0, z0, x1, y1, z1, rot = 0, uniform = false) {
     g.position.set(x0 - b.min.x * sx, y0 - b.min.y * sy, z0 - b.min.z * sz);
   }
   return g;
+}
+
+// Přebarví části modelu, které mají materiál pojmenovaný 'Main'.
+export function tint(obj, color) {
+  obj.traverse((c) => {
+    if (!c.isMesh) return;
+    for (const m of [].concat(c.material)) if (m.name === 'Main') m.color.set(color);
+  });
+  return obj;
 }
