@@ -7,7 +7,10 @@
 <title>Křečci na útěku</title>
 <link rel="stylesheet" href="style.css">
 <script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
 </script>
 </head>
 <body>
@@ -48,7 +51,7 @@
     <h1>Křečci na útěku</h1>
     <p class="sub">Jeden den, dva křečci a velké dobrodružství</p>
     <div id="title-art"></div>
-    <button id="btn-play" class="big">Hrát</button>
+    <button id="btn-play" class="big" disabled>Načítám...</button>
     <p class="credit">Hru vyrobil táta Marcel pro Natálku a Terezku</p>
   </div>
 </div>
@@ -68,7 +71,7 @@
       </button>
       <button class="choice" data-kind="faflik">
         <div class="portrait" id="portrait-faflik"></div>
-        <strong id="name-faflik">Fáflík</strong>
+        <strong id="name-faflik">Faflík</strong>
         <span>těžší hra, 3 srdíčka</span>
       </button>
     </div>

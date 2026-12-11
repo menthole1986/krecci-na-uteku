@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { keys, consume, bindTouch, setInputEnabled } from './input.js';
 import { sfx, initAudio, toggleMute } from './audio.js';
 import * as M from './models.js';
+import * as A from './assets.js';
 import { buildLevel1 } from './level1.js';
 import { titleArt, portrait, introPanels, playComic } from './comic.js';
 
 // Jména na jednom místě, ať se dají snadno opravit.
-const NAMES = { lili: 'Lili', faflik: 'Fáflík' };
+const NAMES = { lili: 'Lili', faflik: 'Faflík' };
 
 // Lili je lehčí hra, Fáflík těžší.
 const DIFF = {
@@ -108,7 +109,15 @@ function startLevel(kind) {
   document.body.classList.toggle('mode3d', is3d);
 
   buildLevel1(makeApi(G));
-  G.mesh = M.makeHamster(kind);
+  // křeček vymodelovaný v Blenderu; kdyby soubor chyběl, poskládá se z koulí
+  const body = A.instance(kind);
+  if (body) {
+    G.mesh = new THREE.Group();
+    const inner = new THREE.Group();
+    inner.add(body);
+    G.mesh.add(inner);
+    G.mesh.userData = { inner, feet: [] };
+  } else G.mesh = M.makeHamster(kind);
   G.mesh.traverse((o) => { o.castShadow = true; });
   levelRoot.add(G.mesh);
   G.blob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2 }));
@@ -136,16 +145,29 @@ function makeApi(G) {
       const d = o.d ?? 3, z = o.z ?? 0;
       const s = { x0, y0, x1, y1, z0: z - d / 2, z1: z + d / 2, bouncy: !!o.bouncy };
       G.solids.push(s);
+      if (o.hide) return s;   // jen kolize, vzhled obstará model
       const m = M.box(x1 - x0, y1 - y0, d, o.tex ? 0xffffff : color);
       if (o.tex) { m.material.map = surface(o.tex, color); m.material.map.repeat.set((x1 - x0) / 8, d / 8); }
       add(m, (x0 + x1) / 2, (y0 + y1) / 2, z);
-      G.faders.push({ m, box: [x0, y0, s.z0, x1, y1, s.z1] });
+      G.faders.push({ meshes: [m], box: [x0, y0, s.z0, x1, y1, s.z1] });
       return s;
     },
     decorBox(x0, y0, x1, y1, depth, color, z = 0) {
       const m = add(M.box(x1 - x0, y1 - y0, depth, color), (x0 + x1) / 2, (y0 + y1) / 2, z);
-      G.faders.push({ m, box: [x0, y0, z - depth / 2, x1, y1, z + depth / 2] });
+      G.faders.push({ meshes: [m], box: [x0, y0, z - depth / 2, x1, y1, z + depth / 2] });
       return m;
+    },
+    // hotový model natažený do kvádru; když chybí, postaví se obyčejná krabice
+    model(name, x0, y0, x1, y1, o = {}) {
+      const d = o.d ?? 3, z = o.z ?? 0;
+      const src = A.instance(name);
+      if (!src) return L.decorBox(x0, y0, x1, y1, d, o.color ?? 0xd8d2c8, z);
+      const g = A.fitTo(src, x0, y0, z - d / 2, x1, y1, z + d / 2, o.rot ?? 0, !!o.uniform);
+      const meshes = [];
+      g.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; meshes.push(c); } });
+      levelRoot.add(g);
+      if (!o.flat) G.faders.push({ meshes, box: [x0, y0, z - d / 2, x1, y1, z + d / 2] });
+      return g;
     },
     decor: add,
     wall(x0, x1, y0, y1, color, tex) {
@@ -167,7 +189,17 @@ function makeApi(G) {
     finish(x) { G.finishX = x; },
     bounds(minY) { G.minY = minY; },
     seed(x, y) { G.seedsTotal++; G.pickups.push({ type: 'seed', x, y, mesh: add(M.makeSeed(), x, y, 0) }); },
-    carrot(x, y) { G.pickups.push({ type: 'carrot', x, y, mesh: add(M.makeCarrot(), x, y, 0) }); },
+    carrot(x, y) {
+      let mesh = M.makeCarrot();
+      const src = A.instance('carrot');
+      if (src) {
+        mesh = new THREE.Group();
+        const fit = A.fitTo(src, -0.3, -0.45, -0.3, 0.3, 0.45, 0.3, 0, true);
+        fit.rotation.z = 0.5;
+        mesh.add(fit);
+      }
+      G.pickups.push({ type: 'carrot', x, y, mesh: add(mesh, x, y, 0) });
+    },
     spider(x, y, minX, maxX, big = false) {
       const mesh = add(M.makeSpider(big), x, y, 0);
       if (G.is3d) mesh.rotation.y = -Math.PI / 2;
@@ -556,12 +588,18 @@ function updateVisuals(dt) {
     for (const f of G.faders) {
       const blocks = f.box[3] > cx - 1 && f.box[0] < p.x && f.box[4] > p.y + 0.5 && segmentHits(from, to, f.box);
       const want = blocks ? 0.18 : 1;
-      const mat = f.m.material;
-      if (mat.opacity === want) continue;
-      mat.transparent = true;
-      mat.opacity += (want - mat.opacity) * Math.min(1, dt * 10);
-      if (Math.abs(mat.opacity - want) < 0.02) { mat.opacity = want; mat.transparent = want < 1; mat.needsUpdate = true; }
-      f.m.castShadow = want === 1;
+      if ((f.now ?? 1) === want) continue;
+      f.now = (f.now ?? 1) + (want - (f.now ?? 1)) * Math.min(1, dt * 10);
+      if (Math.abs(f.now - want) < 0.02) f.now = want;
+      for (const mesh of f.meshes) {
+        mesh.castShadow = want === 1;
+        for (const mat of [].concat(mesh.material)) {
+          const wasTransparent = mat.transparent;
+          mat.transparent = f.now < 1;
+          mat.opacity = f.now;
+          if (wasTransparent !== mat.transparent) mat.needsUpdate = true;
+        }
+      }
     }
   } else {
     const dist = 15.5 * Math.max(1, 1.5 / camera.aspect);
@@ -604,6 +642,7 @@ function setMode(mode) {
 document.querySelectorAll('.mode').forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });
 
 $('btn-play').onclick = () => { initAudio(); show('select'); };
+A.preload().finally(() => { $('btn-play').disabled = false; $('btn-play').textContent = 'Hrát'; window.__ready = true; });
 document.querySelectorAll('.choice').forEach((b) => {
   b.onclick = () => {
     initAudio();

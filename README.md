@@ -1,6 +1,6 @@
 # Křečci na útěku
 
-Vánoční hra pro Natálku a Terezku. Skákačka, ve které křeček Lili nebo Fáflík uteče z klece a jde holky hledat.
+Vánoční hra pro Natálku a Terezku. Skákačka, ve které křeček Lili nebo Faflík uteče z klece a jde holky hledat.
 
 ## Spuštění
 

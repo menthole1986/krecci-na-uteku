@@ -19,23 +19,22 @@ export function buildLevel1(L) {
 
   // ---- pokojíček
   L.start(7.5, 6);
-  L.solid(0, 5.6, 12, 6, 0xf4f0ea, is3d ? { d: 7.6 } : {}); // deska stolu
-  L.decorBox(0.4, 0, 1, 5.6, 2.6, 0xe6ded3);
-  L.decorBox(11, 0, 11.6, 5.6, 2.6, 0xe6ded3);
+  const deskD = is3d ? 7.6 : 3;
+  L.solid(0, 5.6, 12, 6, 0xf4f0ea, { d: deskD, hide: true }); // deska stolu
+  L.model('desk', 0, 0, 12, 6, { d: deskD });
   cage(L, 1, 6);
   L.label('Start', 3.6, 10.6, -1.2, { size: 0.8, color: '#d6336c' });
-  L.solid(13.5, 0, 17, 1.3, 0x6fb7e9);                    // komínek knížek
-  L.solid(13.7, 1.3, 16.8, 2.6, 0xffd166);
-  L.solid(13.5, 2.6, 17, 3.9, 0xef6f6c);
-  L.solid(19.5, 1.8, 23, 2.2, PINK);                      // židlička
-  L.decorBox(19.7, 0, 20, 1.8, 2.4, 0xf4f0ea);
-  L.decorBox(22.5, 0, 22.8, 1.8, 2.4, 0xf4f0ea);
-  L.decorBox(19.5, 2.2, 19.9, 5, 3, PINK, -1.3);
+  L.solid(13.5, 0, 17, 3.9, 0x6fb7e9, { hide: true });    // komínek knížek
+  L.model('books', 13.5, 0, 17, 3.9);
+  L.solid(19.5, 1.8, 23, 2.2, PINK, { hide: true });      // židle
+  L.model('chairDesk', 19.5, 0, 23, 4.9);
+  L.model('rugRound', 22, 0, 31, 0.06, { d: 6, flat: true });
+  L.model('bear', 25.5, 0, 28.3, 3.2, { z: -2.7, d: 2 });
+  L.model('lampRoundFloor', 56.3, 0, 57.8, 9, { z: -3, d: 1.5 });
 
-  L.solid(32, 0, 46, 1.4, 0xf4f0ea);                      // postel, skáče se na ní vysoko
-  L.solid(32, 1.4, 46, 2, 0xb9a6f5, { bouncy: true });
-  L.decorBox(32.3, 2, 35.3, 2.5, 2.4, 0xffffff);
-  L.decorBox(31.4, 0, 32, 4.4, 3.2, 0xf4f0ea);
+  L.solid(32, 0, 46, 1.4, 0xf4f0ea, { d: 4, hide: true }); // postel, skáče se na ní vysoko
+  L.solid(32, 1.4, 46, 2, 0xb9a6f5, { d: 4, bouncy: true, hide: true });
+  L.model('bedSingle', 32, 0, 46, 2.5, { d: 4, rot: Math.PI / 2 });
   L.solid(47.5, 6.3, 56, 6.7, 0xf4f0ea);                  // polička nad bruslemi
   skate(L, 50, 0);
   L.decorBox(24, 7, 30, 12.5, 0.2, 0xbfe6ff, -3.9);       // okno
@@ -59,10 +58,12 @@ export function buildLevel1(L) {
   L.checkpoint(62, 0);
   shoe(L, 66, 0, 0xff6b6b);
   shoe(L, 76, 0, 0x4dabf7);
-  L.solid(82, 0, 84.5, 1.8, 0xc9a26b);                    // krabice
-  L.solid(86, 3, 97, 3.4, 0xa9794d);                      // botník
-  L.decorBox(86.2, 0, 86.7, 3, 2.6, 0x8d6238);
-  L.decorBox(96.3, 0, 96.8, 3, 2.6, 0x8d6238);
+  L.solid(82, 0, 84.5, 1.8, 0xc9a26b, { hide: true });    // krabice
+  L.model('cardboardBoxClosed', 82, 0, 84.5, 1.8);
+  L.solid(86, 3, 97, 3.4, 0xa9794d, { hide: true });      // botník
+  L.model('sideTable', 86, 0, 97, 3.4);
+  L.model('coatRackStanding', 62.5, 0, 65, 9.5, { z: -2.8, d: 2.2 });
+  L.model('pottedPlant', 98.5, 0, 100.5, 5, { z: -3, d: 1.8 });
   L.decorBox(100, 4, 106, 12, 0.2, 0xcfe8f5, -3.9);       // zrcadlo
   door(L, 108.5, 0, 0x9b6a3c, 'Byt 12');
   L.hint(63, 72, touch ? 'Tlačítkem ⟳ se roztočíš a pavouka odhodíš.' : 'Klávesou C se roztočíš a pavouka odhodíš.');
@@ -79,7 +80,7 @@ export function buildLevel1(L) {
   feet.forEach((x, i) => L.foot(x, 0, i * 0.37));
   for (let x = 120; x <= 178; x += 6) L.seed(x, 1);
   for (const [x, t] of [[122, 'Byt 13'], [146, 'Byt 14'], [168, 'Byt 15']]) flatDoor(L, x, 0, t);
-  L.decorBox(136, -0.05, 141, 0.06, 2.4, 0x8f5b3a);       // rohožka
+  L.model('rugDoormat', 136, 0, 141, 0.08, { d: 2.6, z: -2.4, flat: true }); // rohožka
   L.label('3. patro', 181, 8, -3.85, { size: 1.3, color: '#5b6b78' });
 
   // ---- rozcestí: výtah, nebo schody
@@ -165,13 +166,11 @@ function skate(L, x, y) {
 }
 
 function door(L, x, y, color, text) {
-  L.decorBox(x - 2.4, y, x + 2.4, y + 9.5, 0.3, color, -3.85);
-  L.decor(L.M.sph(0.22, 0xf4d35e), x + 1.8, y + 4.4, -3.6);
+  L.model('doorway', x - 2.4, y, x + 2.4, y + 9.5, { d: 0.7, z: -3.7, color });
   if (text) L.label(text, x, y + 10.4, -3.8, { size: 0.75, color: '#fff', bg: '#d6336c' });
 }
 
 function flatDoor(L, x, y, text) {
-  L.decorBox(x - 2.4, y, x + 2.4, y + 9.5, 0.3, 0x9b6a3c, -3.85);
-  L.decor(L.M.sph(0.22, 0xf4d35e), x + 1.8, y + 4.4, -3.6);
-  L.label(text, x, y + 7.6, -3.65, { size: 0.6, color: '#fff' });
+  L.model('doorway', x - 2.4, y, x + 2.4, y + 9.5, { d: 0.7, z: -3.7, color: 0x9b6a3c });
+  L.label(text, x, y + 10.2, -3.6, { size: 0.6, color: '#fff', bg: '#5b6b78' });
 }
