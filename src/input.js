@@ -1,9 +1,12 @@
 // Klávesnice a dotyková tlačítka. `keys` drží stav, `consume` vrací jednorázový stisk.
 export const keys = { left: false, right: false, up: false, down: false, jump: false, shoot: false, spin: false, camL: false, camR: false };
 // tah prstem nebo myší, kterým se otáčí kamera
-export const look = { dx: 0 };
+export const look = { dx: 0, dy: 0 };
+// pravá páčka: otáčí kameru do stran a naklání ji nahoru a dolů
+export const axis2 = { x: 0, y: 0 };
 // páčka na dotykové obrazovce: x doprava, y dolů, obojí od -1 do 1
 export const axis = { x: 0, y: 0 };
+const axisLeft = axis;
 const pressed = { up: false, jump: false, shoot: false, spin: false };
 
 const MAP = {
@@ -29,7 +32,7 @@ export function consume(name) {
 export function resetInput() {
   for (const k in keys) keys[k] = false;
   for (const k in pressed) pressed[k] = false;
-  axis.x = axis.y = 0;
+  axis.x = axis.y = axis2.x = axis2.y = 0;
 }
 
 let enabled = false;
@@ -69,7 +72,7 @@ export function bindTouch(root) {
 }
 
 // Plovoucí páčka: kam hráč v zóně položí prst, tam se objeví, a tahem určuje směr i rychlost.
-export function bindJoystick(zone, base, knob) {
+export function bindJoystick(zone, base, knob, axis = axisLeft) {
   const R = 52;
   let id = null, ox = 0, oy = 0;
   const move = (e) => {
@@ -109,16 +112,16 @@ export function bindJoystick(zone, base, knob) {
 
 // Otáčení kamery tahem: prstem po pravé půlce obrazovky, na počítači myší se stisknutým tlačítkem.
 export function bindLook(el) {
-  let id = null, lastX = 0;
+  let id = null, lastX = 0, lastY = 0;
   el.addEventListener('pointerdown', (e) => {
     if (id !== null) return;
-    id = e.pointerId; lastX = e.clientX;
+    id = e.pointerId; lastX = e.clientX; lastY = e.clientY;
     try { el.setPointerCapture(id); } catch {}
   });
   el.addEventListener('pointermove', (e) => {
     if (e.pointerId !== id) return;
-    if (enabled) look.dx += e.clientX - lastX;
-    lastX = e.clientX;
+    if (enabled) { look.dx += e.clientX - lastX; look.dy += e.clientY - lastY; }
+    lastX = e.clientX; lastY = e.clientY;
   });
   const end = (e) => { if (e.pointerId === id) id = null; };
   el.addEventListener('pointerup', end);

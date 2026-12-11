@@ -89,3 +89,9 @@ button.link { display: block; margin: 10px auto 0; background: none; border: 0; 
 #look-zone { position: absolute; right: 0; top: 60px; bottom: 0; width: 50%; pointer-events: auto; touch-action: none; }
 body:not(.mode3d) #look-zone { display: none; }
 .pad { z-index: 2; }
+
+/* pravá páčka na kameru: stejná jako levá, v klidu sedí nad tlačítky */
+#look-base { position: absolute; right: calc(84px + env(safe-area-inset-right)); bottom: calc(170px + env(safe-area-inset-bottom)); width: 104px; height: 104px; margin: -52px; border-radius: 50%; border: 3px solid rgba(255,255,255,.5); background: rgba(255,255,255,.12); opacity: .5; transition: opacity .15s; }
+#look-base.on { opacity: 1; right: auto; bottom: auto; }
+#look-knob { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px; border-radius: 50%; background: rgba(255,255,255,.8); box-shadow: 0 3px 0 rgba(0,0,0,.2); }
+#look-base.on #look-knob { background: #74c0fc; }

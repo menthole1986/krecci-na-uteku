@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { keys, axis, look, consume, bindTouch, bindJoystick, bindLook, setInputEnabled } from './input.js';
+import { keys, axis, axis2, look, consume, bindTouch, bindJoystick, bindLook, setInputEnabled } from './input.js';
 import { sfx, initAudio, toggleMute } from './audio.js';
 import * as M from './models.js';
 import * as A from './assets.js';
@@ -280,7 +280,7 @@ function startLevel(kind) {
     hearts: cfg.hearts, seeds: 0, seedsTotal: 0, hits: 0,
     cp: { x: 0, y: 0 },
     player: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, w: 0.8, h: 0.8, d: 0.8, face: 1, hx: 1, hz: 0, onGround: false, inv: 0, spin: 0, spinCd: 0, shootCd: 0, coyote: 0, jumpBuf: 0 },
-    cam: { x: 0, y: 0, z: 0, lift: 0, yaw: 0, k: 1, blend: 0 },
+    cam: { x: 0, y: 0, z: 0, lift: 0, yaw: 0, pitch: 0.3, k: 1, blend: 0 },
   };
   scene.background = new THREE.Color(is3d ? 0xa9d4f2 : 0x2c2430);
   scene.fog = null;
@@ -604,7 +604,8 @@ function movePlayer(dt) {
     const f = (keys.up ? 1 : 0) - (keys.down ? 1 : 0) - axis.y;
     const side = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + axis.x;
     const c = G.cam;
-    c.yaw += (side * 1.35 + ((keys.camR ? 1 : 0) - (keys.camL ? 1 : 0)) * 2.2) * dt;
+    c.yaw += (side * 1.35 + ((keys.camR ? 1 : 0) - (keys.camL ? 1 : 0)) * 2.2 + axis2.x * 2.4) * dt;
+    c.pitch = THREE.MathUtils.clamp(c.pitch + axis2.y * 1.3 * dt, 0.04, 1.25);
     const fx = Math.cos(c.yaw), fz = Math.sin(c.yaw);
     ix = fx * f - fz * side;
     iz = fz * f + fx * side;
@@ -996,12 +997,14 @@ function updateVisuals(dt) {
   if (G.is3d) {
     // kamera za křečkem; otáčí se s ním a před zdí si přisedne blíž
     c.yaw += look.dx * 0.007; look.dx = 0;
+    c.pitch = THREE.MathUtils.clamp(c.pitch + look.dy * 0.005, 0.04, 1.25); look.dy = 0;
     c.x += (p.x - c.x) * Math.min(1, dt * 10);
     c.y += (p.y - c.y) * Math.min(1, dt * 6);
     c.z += (p.z - c.z) * Math.min(1, dt * 10);
     const fx = Math.cos(c.yaw), fz = Math.sin(c.yaw);
     const back = 5.6 * Math.min(1.35, Math.max(1, 1.25 / camera.aspect));
-    const T = [c.x, c.y + 1.1, c.z], D = [c.x - fx * back, c.y + 2.8, c.z - fz * back];
+    const reach = back * 1.045, flat = Math.cos(c.pitch) * reach;
+    const T = [c.x, c.y + 1.1, c.z], D = [c.x - fx * flat, c.y + 1.1 + Math.sin(c.pitch) * reach, c.z - fz * flat];
     let t = 1;
     for (const o of G.solids) {
       if (o.y1 < c.y + 2) continue;   // přes nízké věci se kamera dívá, nemusí se jim vyhýbat
@@ -1011,7 +1014,8 @@ function updateVisuals(dt) {
     const want = t < 1 ? Math.max(0.3, t * 0.94) : 1;
     c.k = want < c.k ? want : c.k + (want - c.k) * Math.min(1, dt * 4);
     camPos.set(T[0] + (D[0] - T[0]) * c.k, T[1] + (D[1] - T[1]) * c.k, T[2] + (D[2] - T[2]) * c.k);
-    camLook.set(c.x + fx * 4, c.y + 0.9, c.z + fz * 4);
+    const lead = 0.6 + 3.6 * Math.cos(c.pitch) ** 2;
+    camLook.set(c.x + fx * lead, c.y + 0.9, c.z + fz * lead);
     // při jízdě výtahem se kamera postaví před dveře
     c.blend = THREE.MathUtils.clamp(c.blend + (G.state === 'ride' ? 1.8 : -1.8) * dt, 0, 1);
     if (c.blend > 0 && G.lift) {
@@ -1059,7 +1063,7 @@ $('portrait-faflik').innerHTML = portrait('faflik');
 $('name-faflik').textContent = NAMES.faflik;
 bindTouch($('touch'));
 bindJoystick($('joy-zone'), $('joy-base'), $('joy-knob'));
-bindLook($('look-zone'));
+bindJoystick($('look-zone'), $('look-base'), $('look-knob'), axis2);
 bindLook(canvas);
 $('rotate').onclick = () => document.body.classList.add('portrait-ok');
 

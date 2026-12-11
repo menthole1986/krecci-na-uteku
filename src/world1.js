@@ -196,23 +196,33 @@ export function buildWorld1(L) {
   // okno se sklem a rámem ve zdi podél osy z
   function windowZ(x, z0, z1, y0, y1) {
     deco(x - 0.06, y0, z0, x + 0.06, y1, z1, 0, { mat: L.glass(0.16), cast: false });
+    L.block(x - 0.3, y0, z0, x + 0.3, y1, z1, 0, { hide: true });
     const F = 0xf4f6f8;
     for (const yy of [y0, y1]) deco(x - 0.4, yy - 0.2, z0 - 0.2, x + 0.4, yy + 0.2, z1 + 0.2, F, { cast: false });
     for (const zz of [z0, (z0 + z1) / 2, z1]) deco(x - 0.4, y0, zz - 0.2, x + 0.4, y1, zz + 0.2, F, { cast: false });
     deco(x - 0.9, y0 - 0.4, z0 - 0.4, x + 0.5, y0 - 0.2, z1 + 0.4, F, { cast: false });
   }
 
+  function windowX(x0, x1, z, y0, y1) {
+    deco(x0, y0, z - 0.06, x1, y1, z + 0.06, 0, { mat: L.glass(0.16), cast: false });
+    L.block(x0, y0, z - 0.3, x1, y1, z + 0.3, 0, { hide: true });
+    const F = 0xf4f6f8;
+    for (const yy of [y0, y1]) deco(x0 - 0.2, yy - 0.2, z - 0.4, x1 + 0.2, yy + 0.2, z + 0.4, F, { cast: false });
+    for (const xx of [x0, (x0 + x1) / 2, x1]) deco(xx - 0.2, y0, z - 0.4, xx + 0.2, y1, z + 0.4, F, { cast: false });
+  }
+
   // ---------- byt: dětský pokoj
-  floor(0, 0, 32, 28, 0, 0xd9b382, 'wood');
-  ceil(0, 0, 32, 28, 16);
-  wallX(0, 32, 28, 0, 16, PINK, OUT, { texA: 'dots' });
-  wallZ(32, 0, 28, 0, 16, PINK, OUT, { texA: 'dots' });
-  wallZ(0, 0, 28, 0, 16, SAGE, PINK, { texB: 'dots' });
-  wallX(0, 32, 0, 0, 16, CREAM, PINK, { texB: 'dots', holes: [[7, 16, 0, 9]] });
-  for (const [a, b] of [[0.3, 7], [16, 31.7]]) deco(a, 0, 0.3, b, 0.5, 0.44, 0xffffff, { cast: false });
+  floor(0, -6, 32, 28, 0, 0xd9b382, 'wood');
+  ceil(0, -6, 32, 28, 16);
+  wallX(0, 32, 28, 0, 16, PINK, OUT, { texA: 'dots', holes: [[7, 18, 5, 11.5]] });
+  windowX(7, 18, 28, 5, 11.5);
+  wallZ(32, -6, 28, 0, 16, PINK, OUT, { texA: 'dots' });
+  wallZ(0, -6, 28, 0, 16, SAGE, PINK, { texB: 'dots' });
+  wallX(0, 32, -6, 0, 16, CREAM, PINK, { texB: 'dots', holes: [[7, 16, 0, 9]] });
+  for (const [a, b] of [[0.3, 7], [16, 31.7]]) deco(a, 0, -5.7, b, 0.5, -5.56, 0xffffff, { cast: false });
   deco(0.3, 0, 27.56, 31.7, 0.5, 27.7, 0xffffff, { cast: false });
-  deco(0.3, 0, 0.3, 0.44, 0.5, 27.7, 0xffffff, { cast: false });
-  deco(31.56, 0, 0.3, 31.7, 0.5, 27.7, 0xffffff, { cast: false });
+  deco(0.3, 0, -5.7, 0.44, 0.5, 27.7, 0xffffff, { cast: false });
+  deco(31.56, 0, -5.7, 31.7, 0.5, 27.7, 0xffffff, { cast: false });
   L.item('rugRound', 9.5, 0, 7.5, 22.5, 0.1, 20.5, { solid: false });
   L.item('lampSquareCeiling', 14.5, 13.4, 12.5, 17.5, 16, 15.5, { solid: false });
 
@@ -254,32 +264,52 @@ export function buildWorld1(L) {
   L.block(21.6, 0, 2.6, 23.6, 3.6, 4.4, 0, { hide: true });
   plush(8.4, 0, 25.3, 0xa8e6b0, 'bear', 2.2, 1.2);
   // police, hračky, obrázky
-  L.item('bookcaseOpen', 17, 0, 0.4, 21.6, 10.5, 2.4, { rot: 0 });
+  L.item('bookcaseOpen', 17, 0, -5.6, 21.6, 10.5, -3.6, { rot: 0 });
+  // komoda s hračkami u východní zdi
+  L.item('cabinetTelevision', 27.4, 0, -5.4, 31.4, 4, 2.2, { rot: -Math.PI / 2 });
+  plush(29.4, 4, -3.6, 0xffb3c7, 'bunny', -1.5, 0.9);
+  L.block(28.6, 4, -1.4, 30.4, 5.3, 0.4, 0x74c0fc);
+  L.block(29, 5.3, -1.1, 30.1, 6.3, 0, 0xffd43b);
+  L.put(M.sph(0.7, 0x63e6be), 29.5, 4.7, 1.4);
   L.put(M.sph(0.9, 0xff8787), 24.4, 0.9, 19.4);
   L.block(23.5, 0, 18.5, 25.3, 1.8, 20.3, 0, { hide: true });
   L.item('skate', 9.6, 0, 3, 12.8, 3.2, 4.6, { rot: 0.5, solid: false, uniform: true });
   L.block(10, 0, 3, 12.4, 1.6, 4.6, 0, { hide: true });
   picture(0.36, 11, 22.5, 3.4, 3.4, 'hamster', 'w');
-  picture(24, 10.5, 0.36, 4.4, 3.4, 'kids', 'n');
+  picture(24.5, 10.5, -5.64, 4.4, 3.4, 'kids', 'n');
   picture(31.64, 10.4, 10, 3.2, 3.2, 'skates', 'e');
   picture(31.64, 10.8, 22, 3, 3, 'heart', 'e');
-  picture(19.5, 10.4, 27.64, 3.4, 3.4, 'dog', 's');
+  picture(24, 10.4, 27.64, 3.4, 3.4, 'dog', 's');
   L.tip(0, 4, 7, 28, 6, touch ? 'Páčkou vlevo běž, tahem vpravo se rozhlížej. Tlačítkem ↟ skoč.' : 'Šipkami běž a zatáčej, mezerníkem skoč. Myší nebo Q a E se rozhlížíš.');
-  L.tip(7, 0.5, 32, 28, 0, 'Semínka ukazují cestu. Dveřmi ven z pokojíčku!');
+  L.tip(7, -5.5, 32, 28, 0, 'Semínka ukazují cestu. Dveřmi ven z pokojíčku!');
   for (const [x, z] of [[3.4, 15.2], [3.4, 16]]) L.seed(x, 7, z);
-  for (const [x, z] of [[13.5, 15.5], [15.5, 13], [15.5, 10], [14, 7], [12.5, 4.5], [11.5, 2]]) L.seed(x, 1, z);
+  for (const [x, z] of [[13.5, 15.5], [15.5, 13], [15.5, 10], [14, 7], [12.5, 4.5], [11.5, 1], [11.5, -3]]) L.seed(x, 1, z);
   for (const [x, z] of [[28.4, 14.5], [16.5, 24.6]]) L.seed(x, 3.5, z);
   for (const [x, z] of [[20, 17], [24, 12], [29, 25.5], [4, 2.5]]) L.seed(x, 1, z);
 
   // ---------- byt: obývák s kuchyní
   floor(-32, -22, 0, 28, 0, 0xc99b6a, 'wood');
   ceil(-32, -22, 0, 28, 16);
-  wallX(-32, 0, 28, 0, 16, SAGE, OUT);
+  wallX(-32, 0, 28, 0, 16, SAGE, OUT, { holes: [[-28, -19, 0, 10.5], [-17, -5, 3.5, 10.5]] });
+  // dveře na balkon jsou zavřené, vedle nich okno
+  deco(-28, 0, 27.94, -19, 10.5, 28.06, 0, { mat: L.glass(0.18), cast: false });
+  L.block(-28, 0, 27.7, -19, 10.5, 28.3, 0, { hide: true });
+  for (const x of [-28, -19]) deco(x - 0.2, 0, 27.6, x + 0.2, 10.5, 28.4, 0xf4f6f8, { cast: false });
+  deco(-28.2, 10.3, 27.6, -18.8, 10.7, 28.4, 0xf4f6f8, { cast: false });
+  deco(-19.9, 4.6, 27.5, -19.5, 5.6, 27.7, 0x8d99a3, { cast: false });
+  windowX(-17, -5, 28, 3.5, 10.5);
+  floor(-30, 28.3, -3, 40, 0, 0xb9b2a6, 'tile');
+  for (const [xa, za, xb, zb] of [[-30, 39.7, -3, 40], [-30, 28.3, -29.7, 40], [-3.3, 28.3, -3, 40]]) {
+    L.block(xa, 3.6, za, xb, 4, zb, 0x5b6168, { cast: false });
+    L.block(xa, 0, za, xb, 3.6, zb, 0, { mat: L.glass(0.25), cast: false });
+  }
+  L.item('pottedPlant', -29, 0, 36, -26, 6, 39, {});
+  L.item('plantSmall1', -7, 0, 37, -5, 2.4, 39, { solid: false });
   wallZ(-32, -22, 28, 0, 16, OUT, SAGE);
   wallX(-32, 0, -22, 0, 16, OUT, SAGE);
-  wallZ(0, -22, 0, 0, 16, SAGE, CREAM, { holes: [[-15, -6, 0, 9]] });
+  wallZ(0, -22, -6, 0, 16, SAGE, CREAM, { holes: [[-20, -11, 0, 9]] });
   wallZ(0, -44, -22, 0, 16, OUT, CREAM);
-  L.item('loungeSofaCorner', -31.4, 0, 6, -18, 5, 24, { rot: -Math.PI / 2 });
+  L.item('loungeSofaCorner', -31.4, 0, 6, -18, 5, 24, { rot: Math.PI });
   L.item('rugRectangle', -19, 0, 8, -8, 0.1, 22, { solid: false });
   L.item('tableCoffee', -16.5, 0, 12, -11.5, 2.2, 18, {});
   L.item('burger', -14.8, 2.2, 14.2, -13.2, 3.3, 15.8, { solid: false, uniform: true });
@@ -287,7 +317,13 @@ export function buildWorld1(L) {
   L.item('televisionModern', -3.6, 3, 11.5, -2, 8.4, 20.5, { rot: -Math.PI / 2, solid: false });
   L.item('pottedPlant', -4, 0, 24, -1, 6, 27, {});
   L.item('kitchenCabinet', -31.4, 0, -21.6, -27, 4.6, -18, {});
-  L.item('kitchenSink', -27, 0, -21.6, -22.6, 4.6, -18, {});
+  L.item('kitchenCabinet', -27, 0, -21.6, -22.6, 4.6, -18, {});
+  // linka zatáčí do rohu a pokračuje podél západní zdi
+  L.item('kitchenCabinet', -31.4, 0, -18, -27.8, 4.6, -13.6, { rot: Math.PI / 2 });
+  L.item('kitchenSink', -31.4, 0, -13.6, -27.8, 4.6, -9.2, { rot: Math.PI / 2 });
+  L.item('kitchenCabinet', -31.4, 0, -9.2, -27.8, 4.6, -4.8, { rot: Math.PI / 2 });
+  L.item('kitchenCabinet', -31.4, 0, -4.8, -27.8, 4.6, -0.4, { rot: Math.PI / 2 });
+  for (const z of [-18, -13.6, -9.2]) L.item('kitchenCabinetUpper', -31.4, 8.4, z, -29.4, 12, z + 4.4, { rot: Math.PI / 2, solid: false });
   L.item('kitchenStove', -22.6, 0, -21.6, -18.2, 4.6, -18, {});
   L.item('kitchenCabinet', -18.2, 0, -21.6, -13.8, 4.6, -18, {});
   L.item('kitchenFridge', -13.4, 0, -21.6, -8.6, 10, -17.6, {});
@@ -295,31 +331,30 @@ export function buildWorld1(L) {
   picture(-31.64, 10.5, 15, 4.4, 4.4, 'dog', 'w');
   L.item('lampSquareCeiling', -17.5, 13.4, 1.5, -14.5, 16, 4.5, { solid: false });
   for (let i = 0; i < 6; i++) L.seed(-13 + Math.cos(i * 1.05) * 5.5, 1, 4 + Math.sin(i * 1.05) * 5.5 - 6);
-  L.carrot(-25, 1.2, -12);
+  L.carrot(-22, 1.2, -10);
   L.tip(-32, -22, -0.5, 28, 0, 'Obývák. Mrkev doplní srdíčko.');
 
   // ---------- byt: předsíň
-  floor(0, -44, 26, 0, 0, 0xc9a26b, 'wood');
-  ceil(0, -44, 26, 0, 16);
-  wallZ(26, -44, 0, 0, 16, CREAM, OUT);
+  floor(0, -44, 26, -6, 0, 0xc9a26b, 'wood');
+  ceil(0, -44, 26, -6, 16);
+  wallZ(26, -44, -6, 0, 16, CREAM, OUT);
   wallX(0, 26, -44, 0, 16, HOUSE, CREAM, { holes: [[5, 15, 0, 9]] });
-  wallX(26, 32, 0, 0, 16, OUT, PINK);
   for (const z of [-41, -29.6, -18.2]) L.item('bookcaseClosedDoors', 21.6, 0, z, 25.6, 12, z + 11, { rot: -Math.PI / 2 });
   L.item('coatRackStanding', 0.8, 0, -41, 3.6, 9, -38.2, {});
   L.item('sneaker', 1.2, 0, -33, 3.4, 1.8, -28, { rot: Math.PI / 2, tint: 0xff6b6b });
   L.item('sneaker', 4.2, 0, -32.4, 6.4, 1.8, -27.4, { rot: Math.PI / 2, tint: 0xff6b6b });
   L.item('sneaker', 1.2, 0, -26, 3.2, 1.6, -21.6, { rot: -Math.PI / 2, tint: 0x4dabf7 });
   L.item('rugDoormat', 6, 0, -43.4, 14, 0.1, -39.6, { solid: false });
-  L.item('rugRectangle', 6, 0, -34, 17, 0.1, -8, { solid: false });
-  L.item('sideTable', 16.5, 0, -6.4, 20.5, 3.6, -3, {});
-  L.item('plantSmall1', 17.6, 3.6, -5.6, 19.4, 5.8, -3.8, { solid: false });
+  L.item('rugRectangle', 6, 0, -36, 17, 0.1, -12, { solid: false });
+  L.item('sideTable', 16.5, 0, -10, 20.5, 3.6, -6.6, {});
+  L.item('plantSmall1', 17.6, 3.6, -9.2, 19.4, 5.8, -7.4, { solid: false });
   L.item('lampSquareCeiling', 11.5, 13.4, -23.5, 14.5, 16, -20.5, { solid: false });
   picture(0.36, 10.4, -32, 3.2, 3.2, 'heart', 'w');
-  L.zone(11.5, 0, -4, 4.5, N);
-  L.tip(0.5, -43.5, 26, -0.5, 0, touch ? 'Pavouk! Tlačítkem ● střílíš semínka, tlačítkem ⟳ se roztočíš.' : 'Pavouk! Klávesou X střílíš semínka, klávesou C se roztočíš.');
-  L.roamer(11, 0, -22, [3, -40, 20, -6], false);
-  if (hard) L.roamer(14, 0, -34, [3, -40, 20, -6], true);
-  for (let z = -4; z >= -40; z -= 6) L.seed(z < -20 ? 10 : 11.5, 1, z);
+  L.zone(11.5, 0, -10, 4.5, N);
+  L.tip(0.5, -43.5, 26, -6.5, 0, touch ? 'Pavouk! Tlačítkem ● střílíš semínka, tlačítkem ⟳ se roztočíš.' : 'Pavouk! Klávesou X střílíš semínka, klávesou C se roztočíš.');
+  L.roamer(11, 0, -22, [3, -40, 20, -10], false);
+  if (hard) L.roamer(14, 0, -34, [3, -40, 20, -10], true);
+  for (let z = -10; z >= -40; z -= 6) L.seed(z < -20 ? 10 : 11.5, 1, z);
 
   // ---------- dlouhá chodba domu, chodí tudy lidé
   floor(0, -134, 22, -44, 0, 0xb8bec4, 'tile');
@@ -414,7 +449,7 @@ export function buildWorld1(L) {
       label('VÝTAH', 46, 11.2, -133.66, 'n', { size: 1, color: '#fff', bg: '#4b6cb7' });
     }
     if (fi === 0) continue;
-    if (fi !== 3) { flatDoor(34, H, -104.32, 's', `Byt ${fi * 4}`); flatDoor(60, H, -104.32, 's', `Byt ${fi * 4 + 1}`); }
+    if (fi !== 3) { flatDoor(22.32, H, -119, 'w', 'Chodba'); flatDoor(34, H, -104.32, 's', `Byt ${fi * 4}`); flatDoor(60, H, -104.32, 's', `Byt ${fi * 4 + 1}`); }
     // tři ramena schodů kolem šachty: po západní straně, vzadu a po východní zpátky
     const stepCol = (i) => (i % 2 ? 0xbfc6cc : 0xb1b8bf);
     for (let i = 0; i < 8; i++) {
@@ -479,21 +514,21 @@ export function buildWorld1(L) {
     L.autoDoor({ x: mid, y, z, r: 9, leaves });
   }
   slidingX(47, 59, -104, -36, 9);
-  floor(8, -104, 86, -73, -36, 0xc4b9a6, 'tile');
-  ceil(8, -104, 86, -73, -25, 0xf1eee8);
+  floor(8, -104, 75, -73, -36, 0xc4b9a6, 'tile');
+  ceil(8, -104, 75, -73, -25, 0xf1eee8);
   wallX(8, 37, -104, -36, -25, OUT, HOUSE);
-  wallX(70, 86, -104, -36, -25, OUT, HOUSE);
+  wallX(70, 75, -104, -36, -25, OUT, HOUSE);
   wallZ(8, -104, -73, -36, -25, OUT, HOUSE);
-  wallX(8, 86, -73, -36, -25, HOUSE, OUT);
+  wallX(8, 75, -73, -36, -25, HOUSE, OUT);
   // východ: skleněná stěna s posuvnými dveřmi, je přes ni vidět ven
-  wallZ(86, -104, -73, -36, -25, HOUSE, OUT, { holes: [[-100, -77, 0, 9.4]] });
-  deco(85.94, -36, -100, 86.06, -26.6, -95, 0, { mat: GLASS, cast: false });
-  deco(85.94, -36, -82, 86.06, -26.6, -77, 0, { mat: GLASS, cast: false });
-  for (const z of [-100, -95, -82, -77]) deco(85.8, -36, z - 0.15, 86.2, -26.6, z + 0.15, 0, { mat: steelFrame, cast: false });
-  L.block(85.7, -36, -100, 86.3, -27, -95, 0, { hide: true });
-  L.block(85.7, -36, -82, 86.3, -27, -77, 0, { hide: true });
-  slidingZ(86, -95, -82, -36, 9.4);
-  label('VEN', 85.6, -25.9, -88.5, 'e', { size: 1.1, color: '#fff', bg: '#2f9e44' });
+  wallZ(75, -104, -73, -36, -25, HOUSE, OUT, { holes: [[-100, -77, 0, 9.4]] });
+  deco(74.94, -36, -100, 75.06, -26.6, -95, 0, { mat: GLASS, cast: false });
+  deco(74.94, -36, -82, 75.06, -26.6, -77, 0, { mat: GLASS, cast: false });
+  for (const z of [-100, -95, -82, -77]) deco(74.8, -36, z - 0.15, 75.2, -26.6, z + 0.15, 0, { mat: steelFrame, cast: false });
+  L.block(74.7, -36, -100, 75.3, -27, -95, 0, { hide: true });
+  L.block(74.7, -36, -82, 75.3, -27, -77, 0, { hide: true });
+  slidingZ(75, -95, -82, -36, 9.4);
+  label('VEN', 74.6, -25.9, -88.5, 'e', { size: 1.1, color: '#fff', bg: '#2f9e44' });
   // poštovní schránky
   for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) {
     deco(11 + i * 2.9, -33 + j * 2.3, -103.7, 13.5 + i * 2.9, -31.1 + j * 2.3, -103.1, 0xe9c46a);
@@ -504,22 +539,27 @@ export function buildWorld1(L) {
   deco(8.3, -36, -96, 8.5, -28, -80, 0x8d99a3);
   for (let i = 0; i < 9; i++) deco(8.5, -35.4 + i * 0.85, -96, 8.56, -35.3 + i * 0.85, -80, 0x6f7b85, { cast: false });
   label('GARÁŽE', 8.36, -26.8, -88, 'w', { size: 0.9, color: '#fff', bg: '#6f7b85' });
-  L.item('pottedPlant', 80, -36, -78, 83.4, -29.5, -74.6, {});
-  L.item('rugDoormat', 79, -36, -93, 85, -35.9, -84, { rot: Math.PI / 2, solid: false });
+  L.item('pottedPlant', 70, -36, -78, 73.4, -29.5, -74.6, {});
+  L.item('rugDoormat', 68.5, -36, -93, 74.5, -35.9, -84, { rot: Math.PI / 2, solid: false });
+  // velké zrcadlo na západní zdi chodby
+  deco(37.6, -35.4, -131, 37.9, -26.6, -122, 0x6b4a2f, { cast: false });
+  deco(37.9, -35, -130.6, 37.96, -27, -122.4, 0, { mat: L.steel(0.03, 0xf6f9fb), cast: false });
   L.zone(53, -36, -100, 5, S);
-  L.roamer(40, -36, -88, [12, -101, 76, -76], true);
-  if (hard) L.roamer(60, -36, -80, [12, -101, 76, -76], false);
-  for (const [x, z] of [[58, -128], [54, -122], [53, -115], [53, -108], [56, -98], [62, -92], [68, -89], [74, -88.5], [80, -88.5]]) L.seed(x, -35, z);
-  L.tip(8.5, -103.5, 86, -73.5, -36, 'Ven prosklenými dveřmi!');
-  L.goal([87.6, -40, -96, 96, -20, -81]);
+  L.roamer(40, -36, -88, [12, -101, 68, -76], true);
+  if (hard) L.roamer(60, -36, -80, [12, -101, 68, -76], false);
+  for (const [x, z] of [[58, -128], [54, -122], [53, -115], [53, -108], [56, -98], [60, -93], [64, -90], [68, -88.5], [72, -88.5]]) L.seed(x, -35, z);
+  L.tip(8.5, -103.5, 75, -73.5, -36, 'Ven prosklenými dveřmi!');
+  L.goal([76.6, -40, -96, 85, -20, -81]);
   L.bounds(-60);
 
   // ---------- venku: trávník, chodník, stromy a paneláky za oknem
   const sky = (x0, z0, x1, z1, color, y = -36) => L.block(x0, y - 1, z0, x1, y, z1, color, { cast: false });
-  sky(86.3, -300, 420, 120, 0x86c97a);
-  sky(70.3, -300, 86.3, -104.3, 0x86c97a);
-  sky(70.3, -72.7, 86.3, 120, 0x86c97a);
-  deco(86.3, -36, -96, 140, -35.95, -81, 0xd8d2c6, { cast: false });
+  sky(75.3, -300, 420, 120, 0x86c97a);
+  sky(70.3, -300, 75.3, -104.3, 0x86c97a);
+  sky(70.3, -72.7, 75.3, 120, 0x86c97a);
+  sky(-260, 40, 75.3, 300, 0x86c97a);
+  sky(-260, -300, -33, 40, 0x86c97a);
+  deco(75.3, -36, -96, 140, -35.95, -81, 0xd8d2c6, { cast: false });
   deco(104, -36, -300, 116, -35.94, 120, 0xd8d2c6, { cast: false });
   deco(128, -36, -300, 150, -35.93, 120, 0x6d7278, { cast: false });
   const winTex = (() => {
