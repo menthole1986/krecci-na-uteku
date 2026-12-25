@@ -4,7 +4,8 @@
 export function buildWorld1(L) {
   const { THREE, M, hard, touch } = L;
   const N = -Math.PI / 2, S = Math.PI / 2, E = 0;   // kam se dívá kamera
-  const PINK = 0xffdcea, CREAM = 0xfff0cf, SAGE = 0xe3ecdd, HOUSE = 0xdde6ec, STAIR = 0xcdd6dc, OUT = 0xc9c2b8;
+  const PINK = 0xffdcea, CREAM = 0xfff0cf, SAGE = 0xe3ecdd, HOUSE = 0xf2ede3, STAIR = 0xf2ede3, OUT = 0xc9c2b8;
+  const SHAFT = 0xb4513e, TILE = 0xe6d9c0, STRIPE = 0x3a2c26;   // cihlově červená šachta, béžová dlažba, tmavé pásky
 
   // ---------- stavební pomůcky
   // Zeď podél osy x v místě z. a = barva strany k severu, b = strany k jihu. Otvory: [od, do, spodek, vršek].
@@ -65,10 +66,10 @@ export function buildWorld1(L) {
   // dveře cizího bytu, jen na ozdobu
   function flatDoor(x, y, z, side, text) {
     const g = new THREE.Group();
-    g.add(M.box(5.2, 8.6, 0.16, 0x5a3d26));
-    const leaf = M.box(4.4, 8, 0.24, 0x8a5a36); leaf.position.set(0, -0.3, 0.06); g.add(leaf);
-    const knob = M.sph(0.22, 0xf2c94c); knob.position.set(1.6, -0.4, 0.3); g.add(knob);
-    const mat = M.box(4.6, 0.08, 2.4, 0x7a6a55); mat.position.set(0, -4.26, 1.5); g.add(mat);
+    g.add(M.box(5.2, 8.6, 0.16, 0x2b2422));
+    const leaf = M.box(4.4, 8, 0.24, 0x5e3524); leaf.position.set(0, -0.3, 0.06); g.add(leaf);
+    const knob = M.sph(0.22, 0xc9ced3); knob.position.set(1.6, -0.4, 0.3); g.add(knob);
+    const mat = M.box(4.6, 0.08, 2.4, 0xb08a4f); mat.position.set(0, -4.26, 1.5); g.add(mat);
     turn(L.put(g, x, y + 4.3, z, false), FACE[side]);
     const off = { n: [0, 0.2], s: [0, -0.2], w: [0.2, 0], e: [-0.2, 0] }[side];
     label(text, x + off[0] * 1.2, y + 9.6, z + off[1] * 1.2, side, { size: 0.8, color: '#5b6b78' });
@@ -379,7 +380,7 @@ export function buildWorld1(L) {
     }
     at(M.sph(0.16, 0x2b2f33), -4.9, 6.9, -0.2);
     L.put(g, 15, 0, -44, true).rotation.y = 1.15;
-    label('Byt 12', 10, 10.3, -44.5, 's', { size: 0.8, color: '#5b6b78' });
+    label('317', 10, 10.3, -44.5, 's', { size: 0.9, color: '#5b6b78' });
   }
   L.item('coatRackStanding', 0.8, 0, -41, 3.6, 9, -38.2, {});
   L.item('sneaker', 1.2, 0, -33, 3.4, 1.8, -28, { rot: Math.PI / 2, tint: 0xff6b6b });
@@ -398,17 +399,23 @@ export function buildWorld1(L) {
   for (let z = -10; z >= -40; z -= 6) L.seed(z < -20 ? 10 : 11.5, 1, z);
 
   // ---------- dlouhá chodba domu, chodí tudy lidé
-  floor(0, -134, 22, -44, 0, 0xb8bec4, 'tile');
+  floor(0, -134, 22, -44, 0, TILE, 'tile');
+  for (const [x, z] of [[1, -58], [15, -72], [1, -88], [15, -104], [1, -120]]) deco(x, 0, z, x + 6, 0.03, z + 1.1, STRIPE, { cast: false });
+  // hasičák a hydrant na zdi
+  L.put(M.cyl(0.5, 2, 0xd62828), 0.9, 4.6, -70, false);
+  L.put(M.cyl(0.16, 0.5, 0x2b2422), 0.9, 5.85, -70, false);
+  deco(21.5, 4, -82, 21.7, 7, -79, 0xf4f4f0);
+  deco(21.42, 4.3, -81.7, 21.5, 6.7, -79.3, 0xd62828, { cast: false });
   ceil(0, -134, 22, -44, 16, 0xe6ebef);
   wallZ(0, -134, -44, 0, 16, OUT, HOUSE);
   wallZ(22, -104, -44, 0, 16, HOUSE, OUT);
   wallZ(22, -134, -104, 0, 16, HOUSE, HOUSE, { holes: [[-122, -110, 0, 9]] });
   wallX(0, 22, -134, 0, 16, OUT, HOUSE);
-  flatDoor(0.32, 0, -54, 'w', 'Byt 13');
-  flatDoor(21.68, 0, -54, 'e', 'Byt 14');
-  flatDoor(0.32, 0, -126, 'w', 'Byt 15');
-  flatDoor(11, 0, -133.68, 'n', 'Byt 16');
-  label('Byt 12', 10, 10.4, -44.34, 'n', { size: 0.8, color: '#5b6b78' });
+  flatDoor(0.32, 0, -54, 'w', '316');
+  flatDoor(21.68, 0, -54, 'e', '318');
+  flatDoor(0.32, 0, -126, 'w', '319');
+  flatDoor(11, 0, -133.68, 'n', '320');
+  label('317', 10, 10.4, -44.34, 'n', { size: 0.9, color: '#5b6b78' });
   for (const z of [-70, -100]) L.item('pottedPlant', 19, 0, z, 21.4, 5.4, z + 2.4, {});
   L.item('trashcan', 0.6, 0, -86, 2.4, 3, -84.2, {});
   for (const z of [-62, -92, -122]) L.item('lampSquareCeiling', 9.5, 13.4, z - 1.5, 12.5, 16, z + 1.5, { solid: false });
@@ -426,15 +433,15 @@ export function buildWorld1(L) {
   wallX(22, 70, -165, -37, 16, OUT, STAIR);
   wallZ(70, -165, -134, -37, 16, STAIR, OUT);
   ceil(22, -165, 70, -134, 16, 0xe6ebef);
-  floor(22, -165, 70, -134, -36, 0x9aa3aa, 'tile');
+  floor(22, -165, 70, -134, -36, TILE, 'tile');
   // výtahová šachta
-  wallZ(37.3, -152, -134, -37, 16, STAIR, 0x30353b);
-  wallZ(54.7, -152, -134, -37, 16, 0x30353b, STAIR);
-  wallX(37, 55, -151.7, -37, 16, STAIR, 0x30353b);
+  wallZ(37.3, -152, -134, -37, 16, SHAFT, 0x30353b);
+  wallZ(54.7, -152, -134, -37, 16, 0x30353b, SHAFT);
+  wallX(37, 55, -151.7, -37, 16, SHAFT, 0x30353b);
 
   const lift = { mid: 46, half: 5, zFront: -134, zIn: -142 };
   function liftDoor(y, working, name) {
-    wallX(36.7, 55.3, -134.3, y, y + (y === 0 ? 16 : 12), 0x30353b, STAIR, { holes: working ? [[41, 51, 0, 7.5]] : [] });
+    wallX(36.7, 55.3, -134.3, y, y + (y === 0 ? 16 : 12), 0x30353b, SHAFT, { holes: working ? [[41, 51, 0, 7.5]] : [] });
     const zd = working ? -134.3 : -133.9;
     const d1 = L.put(new THREE.Mesh(new THREE.BoxGeometry(5, 7.5, 0.2), steelDoor), 43.5, y + 3.75, zd, false);
     const d2 = L.put(new THREE.Mesh(new THREE.BoxGeometry(5, 7.5, 0.2), steelDoor), 48.5, y + 3.75, zd, false);
@@ -475,7 +482,15 @@ export function buildWorld1(L) {
   for (const [fi, H] of [[3, 0], [2, -12], [1, -24], [0, -36]]) {
     const top = fi === 3 ? 16 : H + 12, x0 = fi === 0 ? 37 : 22;
     // chodba u výtahu
-    floor(x0, -134, 70, -104, H, 0xb8bec4, 'tile');
+    floor(x0, -134, 70, -104, H, TILE, 'tile');
+    for (const [x, z] of [[42, -112], [56, -124], [60, -110]]) deco(x, H, z, x + 6, H + 0.03, z + 1.1, STRIPE, { cast: false });
+    if (fi > 0) {
+      // velké číslo patra na tmavém panelu, pod ním radiátor
+      deco(39, H + 0.4, -104.44, 44.6, H + 10.6, -104.3, STRIPE, { cast: false });
+      label(String(fi), 41.8, H + 6.6, -104.48, 's', { size: 6, color: '#ffffff' });
+      label(`${fi}13-${fi}15   ${fi}16-${fi}20`, 41.8, H + 2.6, -104.48, 's', { size: 0.55, color: '#ffffff' });
+      deco(45.4, H + 0.6, -104.9, 49.4, H + 3, -104.3, 0xf4f4f0);
+    }
     if (fi === 3) ceil(22, -134, 70, -104, 16, 0xe6ebef);
     if (fi !== 3) wallZ(x0, -134, -104, H, top - 1, fi === 0 ? OUT : OUT, HOUSE);
     wallZ(70, -134, -104, H, top - (fi === 3 ? 0 : 1), HOUSE, OUT, { holes: [[-127, -111, 3, 10]] });
@@ -490,9 +505,9 @@ export function buildWorld1(L) {
       label('VÝTAH', 46, 11.2, -133.66, 'n', { size: 1, color: '#fff', bg: '#4b6cb7' });
     }
     if (fi === 0) continue;
-    if (fi !== 3) { flatDoor(22.32, H, -119, 'w', 'Chodba'); flatDoor(34, H, -104.32, 's', `Byt ${fi * 4}`); flatDoor(60, H, -104.32, 's', `Byt ${fi * 4 + 1}`); }
+    if (fi !== 3) { flatDoor(22.32, H, -119, 'w', 'Chodba'); flatDoor(34, H, -104.32, 's', `${fi}16`); flatDoor(60, H, -104.32, 's', `${fi}17`); }
     // tři ramena schodů kolem šachty: po západní straně, vzadu a po východní zpátky
-    const stepCol = (i) => (i % 2 ? 0xbfc6cc : 0xb1b8bf);
+    const stepCol = (i) => (i % 2 ? 0xe6d9c0 : 0xd9ccb2);
     for (let i = 0; i < 8; i++) {
       const y1 = H - 0.5 * (i + 1), a = 2.25 * i;
       L.block(22.3, y1 - 1, -136.25 - a, 37, y1, -134 - a, stepCol(i), { cast: false });
@@ -500,12 +515,12 @@ export function buildWorld1(L) {
       L.block(55, y1 - 9, -152 + a, 69.7, y1 - 8, -149.75 + a, stepCol(i), { cast: false });
       if (i % 2) { L.seed(29.5, y1 + 1, -135.1 - a); L.seed(38.1 + a, y1 - 3, -158.3); L.seed(62.3, y1 - 7, -150.9 + a); }
     }
-    L.block(22.3, H - 5, -164.7, 37, H - 4, -152, 0xa9b1b8, { tex: 'tile', cast: false });
-    L.block(55, H - 9, -164.7, 69.7, H - 8, -152, 0xa9b1b8, { tex: 'tile', cast: false });
+    L.block(22.3, H - 5, -164.7, 37, H - 4, -152, TILE, { tex: 'tile', cast: false });
+    L.block(55, H - 9, -164.7, 69.7, H - 8, -152, TILE, { tex: 'tile', cast: false });
     // zábradlí podél šachty
     for (const [xa, za, xb, zb] of [[37.9, -152, 37.9, -134], [37, -152.6, 55, -152.6], [54.1, -152, 54.1, -134]]) {
       const len = Math.hypot(xb - xa, zb - za);
-      const r = M.box(len, 0.22, 0.22, 0x6c4a2f);
+      const r = M.box(len, 0.26, 0.26, 0xc89a5a);
       const drop = xa === 37.9 ? [H + 2.6, H - 1.4] : xa === 37 ? [H - 1.4, H - 5.4] : [H - 5.4, H - 9.4];
       r.position.set((xa + xb) / 2, (drop[0] + drop[1]) / 2, (za + zb) / 2);
       if (xa === 37) r.rotation.z = -Math.atan2(4, len);
@@ -555,7 +570,9 @@ export function buildWorld1(L) {
     L.autoDoor({ x: mid, y, z, r: 9, leaves });
   }
   slidingX(47, 59, -104, -36, 9);
-  floor(8, -104, 75, -73, -36, 0xc4b9a6, 'tile');
+  floor(8, -104, 75, -73, -36, TILE, 'tile');
+  for (const [x, z] of [[50, -98], [54, -90], [62, -84]]) deco(x, -36, z, x + 1.1, -35.97, z + 6, STRIPE, { cast: false });
+  deco(40, -36, -73.36, 68, -25, -73.3, 0x8a2040, { cast: false });   // vínová stěna v hale
   ceil(8, -104, 75, -73, -25, 0xf1eee8);
   wallX(8, 37, -104, -36, -25, OUT, HOUSE);
   wallX(70, 75, -104, -36, -25, OUT, HOUSE);
@@ -565,14 +582,14 @@ export function buildWorld1(L) {
   wallZ(75, -104, -73, -36, -25, HOUSE, OUT, { holes: [[-100, -77, 0, 9.4]] });
   deco(74.94, -36, -100, 75.06, -26.6, -95, 0, { mat: GLASS, cast: false });
   deco(74.94, -36, -82, 75.06, -26.6, -77, 0, { mat: GLASS, cast: false });
-  for (const z of [-100, -95, -82, -77]) deco(74.8, -36, z - 0.15, 75.2, -26.6, z + 0.15, 0, { mat: steelFrame, cast: false });
+  for (const z of [-100, -95, -82, -77]) deco(74.8, -36, z - 0.15, 75.2, -26.6, z + 0.15, 0x3a4046, { cast: false });
   L.block(74.7, -36, -100, 75.3, -27, -95, 0, { hide: true });
   L.block(74.7, -36, -82, 75.3, -27, -77, 0, { hide: true });
   slidingZ(75, -95, -82, -36, 9.4);
   label('VEN', 74.6, -25.9, -88.5, 'e', { size: 1.1, color: '#fff', bg: '#2f9e44' });
   // poštovní schránky
   for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) {
-    deco(11 + i * 2.9, -33 + j * 2.3, -103.7, 13.5 + i * 2.9, -31.1 + j * 2.3, -103.1, 0xe9c46a);
+    deco(11 + i * 2.9, -33 + j * 2.3, -103.7, 13.5 + i * 2.9, -31.1 + j * 2.3, -103.1, 0xa3acb4);
     deco(11.5 + i * 2.9, -32 + j * 2.3, -103.1, 13 + i * 2.9, -31.8 + j * 2.3, -103.05, 0x5a4a1e, { cast: false });
   }
   label('SCHRÁNKY', 22.5, -27.4, -103.66, 'n', { size: 0.9, color: '#5b6b78' });
