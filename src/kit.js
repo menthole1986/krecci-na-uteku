@@ -152,6 +152,27 @@ export function makeKit(L) {
     add(M.box(1.6, 0.5, 0.1, 0xf4f4f0), 0, 2.2, 5.33);                                                                    // značka
     return g;
   }
+  // Natálka nebo Terezka: výška, barva vlasů, kudrnaté, barva svetru; yaw 0 se dívá k +z
+  function girl(h, hair, curly, top, yaw = Math.PI / 2) {
+    const g = new THREE.Group(), k = h / 8;
+    const add = (m, x, y, z) => { m.position.set(x * k, y * k, z * k); m.scale.multiplyScalar(k); g.add(m); return m; };
+    for (const x of [-0.55, 0.55]) add(M.box(0.8, 3, 0.9, 0x34506e), x, 1.5, 0);
+    add(M.box(2.3, 2.8, 1.4, top), 0, 4.4, 0);
+    g.userData.arms = [-1, 1].map((sx) => { const a = new THREE.Group(); const m = M.box(0.6, 2.4, 0.7, top); m.position.y = -1.1; a.add(m); a.position.set(sx * 1.45 * k, 5.6 * k, 0); a.scale.setScalar(k); g.add(a); return a; });
+    add(M.sph(1.1, 0xf3cdb0), 0, 6.9, 0);
+    for (const x of [-0.42, 0.42]) add(M.sph(0.13, 0x26201c), x, 7, 1.02);
+    add(M.box(0.5, 0.1, 0.1, 0xc2255c), 0, 6.5, 1.06);
+    if (curly) {
+      for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; add(M.sph(0.5, hair), Math.cos(a) * 1.05, 7.2 + Math.sin(i * 2.4) * 0.5, Math.sin(a) * 1.0 - 0.15); }
+      add(M.sph(1.05, hair, 1.05, 0.7, 1.05), 0, 7.6, -0.1);
+    } else {
+      add(M.sph(1.16, hair, 1, 0.75, 1), 0, 7.35, -0.12);
+      add(M.box(2.2, 3.6, 0.5, hair), 0, 5.6, -0.95);
+      for (const x of [-1.05, 1.05]) add(M.box(0.3, 2.6, 0.9, hair), x, 6, -0.3);
+    }
+    g.rotation.y = yaw; g.visible = false;
+    return g;
+  }
   const CAR_COLORS = [0xd6303a, 0x2f6fb5, 0xf2f2f0, 0x3a3f45, 0xf2c94c, 0x9aa4ad, 0x2b8a3e, 0x7a4fb5];
   let carNo = 0;
   const nextColor = () => CAR_COLORS[carNo++ % CAR_COLORS.length];
@@ -183,5 +204,5 @@ export function makeKit(L) {
   function zebra(x0, x1, z0, z1) {
     for (let x = x0 + 0.8; x < x1 - 1; x += 3.2) pad(x, z0, x + 1.7, z1, 0xf4f4f0, 0.06);
   }
-  return { deco, pavers, pad, bush, bollard, post, slab, boulder, bin, sign, unseen, turn, FACE, label, rnd, house, fence, carMesh, hatchback, nextColor, parked, traffic, tree, zebra };
+  return { deco, pavers, pad, bush, bollard, post, slab, boulder, bin, sign, unseen, turn, FACE, label, rnd, house, fence, carMesh, hatchback, girl, nextColor, parked, traffic, tree, zebra };
 }

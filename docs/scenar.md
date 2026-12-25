@@ -77,6 +77,15 @@ Křeček doběhne ke dveřím domu, dveře se rozjedou a vyjdou Natálka s Terez
 
 Vyškrtnuto 25. 12.: tátův dům s výtahem do 12. patra, čivava Sheldon u babičky, brusle a večerní návrat se zvonkem.
 
+## Pohled z boku (2D)
+
+Od 25. 12. se dá všech pět levelů hrát i ve 2D, zleva doprava. Příběh a konce jsou stejné, jen cesta je narovnaná do jedné čáry (`src/levels2d.js`).
+
+- **Level 2 Sídliště:** dům holek, přechod (auta jedou z dálky ke kameře), náměstíčko s červenou sochou, hřiště s kutálejícím se míčem, podchod pod domy, zastávka a nástup do tramvaje.
+- **Level 3 Tramvaj:** tři vozy zevnitř, sedačky, zavazadla, nohy cestujících, kutálející se lahve, hamburgery jako srdíčko. Vystupuje se předními dveřmi.
+- **Level 4 Park a škola:** zastávka Vysočanská s Fénixem, vstup do metra, park se zvoničkou a modrou plastikou, holubi, skateboard, přechod, škola. Konec s dětmi a Mazdou.
+- **Level 5 Cesta domů:** Mazda táhne křečka, kužely a kanály se přeskakují, doleva a doprava se lano povoluje a přitahuje. Dva semafory, na konci doma Natálka s Terezkou.
+
 ## Na co potřebuju odpověď
 
 1. Vyřešeno 25. 12.: garáž se vynechává, level 3 je tramvaj.

@@ -18,7 +18,7 @@ const MAP = {
   KeyC: 'spin', KeyK: 'spin', ShiftLeft: 'spin', ShiftRight: 'spin',
 };
 
-function set(name, value) {
+export function set(name, value) {
   if (value && !keys[name] && name in pressed) pressed[name] = true;
   keys[name] = value;
 }

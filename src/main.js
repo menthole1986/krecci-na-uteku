@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { keys, axis, axis2, look, consume, bindTouch, bindJoystick, bindLook, setInputEnabled } from './input.js';
+import { keys, axis, axis2, look, consume, set as setKey, bindTouch, bindJoystick, bindLook, setInputEnabled } from './input.js';
 import { sfx, initAudio, toggleMute } from './audio.js';
 import * as M from './models.js';
 import * as A from './assets.js';
@@ -10,6 +10,7 @@ import { buildWorld2 } from './world2.js';
 import { buildWorld3 } from './world3.js';
 import { buildWorld4 } from './world4.js';
 import { buildWorld5 } from './world5.js';
+import { buildSide2, buildSide3, buildSide4, buildSide5 } from './levels2d.js';
 import { titleArt, portrait, introPanels, playComic } from './comic.js';
 
 // Jména na jednom místě, ať se dají snadno opravit.
@@ -279,7 +280,6 @@ function startLevel(kind, level = 1) {
   scene.add(levelRoot);
   const cfg = DIFF[kind];
   const is3d = MODE === '3d';
-  if (!is3d) level = 1;
   G = {
     kind, cfg, is3d, level, movers: [], free: is3d, state: 'play', time: 0,
     spinners: [], autoDoors: [], lift: null, ride: null, finishBox: null, tickers: [], clock0: 7 * 60 + 40,
@@ -296,8 +296,8 @@ function startLevel(kind, level = 1) {
   resize();
   document.body.classList.toggle('mode3d', is3d);
 
-  // 3D je volný svět podle půdorysu, 2D zůstává cesta zleva doprava
-  (!G.free ? buildLevel1 : level === 5 ? buildWorld5 : level === 4 ? buildWorld4 : level === 3 ? buildWorld3 : level === 2 ? buildWorld2 : buildWorld1)(makeApi(G));
+  // 3D je volný svět podle půdorysu, 2D je cesta zleva doprava
+  (!G.free ? [buildLevel1, buildSide2, buildSide3, buildSide4, buildSide5][level - 1] : level === 5 ? buildWorld5 : level === 4 ? buildWorld4 : level === 3 ? buildWorld3 : level === 2 ? buildWorld2 : buildWorld1)(makeApi(G));
   // křeček vymodelovaný v Blenderu; kdyby soubor chyběl, poskládá se z koulí
   const body = A.instance(kind);
   if (body) {
@@ -552,7 +552,9 @@ function makeApi(G) {
     // funkce, která se volá každý snímek; level si v ní hýbe vlastními věcmi
     tick(fn) { G.tickers.push(fn); },
     tow() { G.tow = true; },
-    cam({ back, pitch }) { G.camBack = back; G.camPitch = pitch; },
+    outdoor() { hemi.intensity = 1.0; },
+    lead(n) { G.camLead = n; },
+    cam({ back, pitch, up }) { if (back) G.camBack = back; if (pitch) G.camPitch = pitch; if (up) G.camUp = up; },
     clock(minutes) { G.clock0 = minutes; $('hud-clock').textContent = `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`; },
   });
   return L;
@@ -630,7 +632,7 @@ function movePlayer(dt) {
   const p = G.player, cfg = G.cfg;
   // klávesy a páčka se sčítají; páčka umí i pomalou chůzi
   let ix, iz = 0;
-  if (G.free && G.tow) {
+  if (G.tow) {
     // křeček visí na laně: dopředu ho táhne auto, hráč jen určuje, na kterou stranu se houpe
     G.towSide = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + axis.x;
     ix = 0;
@@ -1016,14 +1018,13 @@ function win() {
   setInputEnabled(false);
   sfx.win();
   const name = NAMES[G.kind];
-  const more = G.free && G.level < LEVELS;
-  $('win-title').textContent = G.free && G.level === LEVELS ? 'Doma!' : `Level ${G.level} hotový!`;
+  const more = G.level < LEVELS;
+  $('win-title').textContent = G.level === LEVELS ? 'Doma!' : `Level ${G.level} hotový!`;
   $('win-text').textContent = G.level === 5 ? `${name} je doma a Natálka s Terezkou taky. Konec dobrý, všechno dobré! Hru vyrobil táta Marcel pro Natálku a Terezku. Veselé Vánoce 2026.`
     : G.level === 4 ? `Holky už ze školy odešly. ${name} se ale drží lana za tátovou zelenou Mazdou a jede domů!`
     : G.level === 3 ? `Zastávka Vysočanská! Holky už jsou ve škole, ${name} musí přes park za nimi.`
     : G.level === 2 ? `${name} je na zastávce a tramvaj už zvoní! Rychle dovnitř.`
-    : more ? `${name} je venku z domu! Teď přes sídliště na tramvaj.`
-    : `${name} je venku z domu! Sídliště čeká v levelu 2, ten se hraje ve 3D.`;
+    : `${name} je venku z domu! Teď přes sídliště na tramvaj.`;
   $('btn-next').classList.toggle('hidden', !more);
   $('btn-again').classList.toggle('big', !more);
   const secs = Math.round(G.time);
@@ -1112,11 +1113,12 @@ function updateVisuals(dt) {
     camera.position.copy(camPos);
     camera.lookAt(camLook);
   } else {
-    const dist = 12.5 * Math.max(1, 1.5 / camera.aspect);
-    c.x += (p.x + p.face * 1.8 - c.x) * Math.min(1, dt * 4);
+    const dist = 12.5 * (G.camBack || 1) * Math.max(1, 1.5 / camera.aspect);
+    c.x += (p.x + p.face * (G.camLead ?? 1.8) - c.x) * Math.min(1, dt * 4);
     c.y += (p.y + 2.1 - c.y) * Math.min(1, dt * 5);
-    camera.position.set(c.x, c.y + 1.6, dist);
-    camera.lookAt(c.x, c.y, 0);
+    const up = (G.camUp || 0) * Math.max(1, 1.5 / camera.aspect);
+    camera.position.set(c.x, c.y + 1.6 + up, dist);
+    camera.lookAt(c.x, c.y + up, 0);
   }
   if (G.debugView) { camera.position.set(...G.debugView.slice(0, 3)); camera.lookAt(...G.debugView.slice(3)); }
   sun.position.set(p.x - 9, p.y + 24, p.z + 13);
@@ -1157,8 +1159,6 @@ $('rotate').onclick = () => document.body.classList.add('portrait-ok');
 function setMode(mode) {
   MODE = mode;
   document.querySelectorAll('.mode[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
-  if (mode !== '3d') setLevel(1);
-  $('levels').classList.toggle('hidden', mode !== '3d');
 }
 function setLevel(level) {
   LEVEL = level;
@@ -1173,7 +1173,7 @@ document.querySelectorAll('.choice').forEach((b) => {
   b.onclick = () => {
     initAudio();
     chosen = b.dataset.kind;
-    if (LEVEL > 1 && MODE === '3d') { startLevel(chosen, LEVEL); show(null); return; }
+    if (LEVEL > 1) { startLevel(chosen, LEVEL); show(null); return; }
     show('comic');
     playComic(introPanels(chosen, NAMES[chosen]), () => { startLevel(chosen); show(null); });
   };
@@ -1225,7 +1225,7 @@ addEventListener('keydown', (e) => {
 // pro ladění v konzoli
 window.__game = {
   get state() { return G; },
-  input: { keys, axis },
+  input: { keys, axis, press: setKey },
   view: (...v) => { G.debugView = v.length ? v : null; },
   hide: (y) => levelRoot.traverse((o) => { if (o.isMesh && o.geometry.type === 'BoxGeometry' && Math.abs(o.position.y - y) < 0.3 && o.geometry.parameters.height < 0.5) o.visible = false; }),
   tick: (dt) => { if (!G) return; if (G.state === 'play') update(dt); else if (G.state === 'scene' && G.scene) { updateScene(dt); updateVisuals(dt); } },
