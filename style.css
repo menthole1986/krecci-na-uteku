@@ -28,6 +28,7 @@ button.mini.off { opacity: .45; text-decoration: line-through; }
 #screen-pause { background: rgba(40,30,50,.6); }
 .card { background: #fffaf4; border-radius: 28px; padding: 22px 28px; text-align: center; box-shadow: 0 8px 0 rgba(120,60,90,.25); max-width: 460px; width: 100%; }
 .card.wide { max-width: 720px; }
+.screen > .card { margin: auto; }   /* vycentrovat, ale když se nevejde, začít odshora a nechat rolovat */
 h1 { font-size: clamp(30px, 6vw, 46px); margin: 0 0 4px; color: #d6336c; }
 h2 { font-size: clamp(22px, 4.5vw, 32px); margin: 0 0 12px; color: #d6336c; }
 .sub { margin: 0 0 8px; font-weight: 600; }
@@ -50,12 +51,20 @@ button.big:active { transform: translateY(3px); box-shadow: 0 2px 0 #c7336a; }
 @media (orientation: portrait) and (pointer: coarse) { body.playing:not(.portrait-ok) #rotate { display: flex; } }
 @media (max-height: 480px) {
   .card { padding: 12px 18px; }
+  .modes { margin-bottom: 8px; gap: 8px; }
+  .mode { padding: 4px 14px; font-size: 14px; }
+  .mode strong { font-size: 16px; }
+  h2 { font-size: 20px; margin-bottom: 8px; }
+  .choice { flex-direction: row; justify-content: center; gap: 10px; padding: 6px 12px; flex-wrap: wrap; }
+  .choice .portrait { width: 84px; }
+  .choice strong { font-size: 22px; }
+  .choice span { flex-basis: 100%; font-size: 14px; }
   #title-art svg { max-height: 26vh; }
   .pad button { width: 66px; height: 66px; }
   .pad button.small { width: 54px; height: 54px; }
 }
 
-.modes { display: flex; gap: 10px; justify-content: center; margin-bottom: 14px; }
+.modes { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 14px; }
 .mode { padding: 8px 18px; border-radius: 30px; border: 3px solid #ffd0e1; background: #fff; font-size: 16px; font-weight: 700; color: #8a5a74; }
 .mode strong { color: #d6336c; font-size: 19px; }
 .mode.on { background: #ff5c93; border-color: #c7336a; color: #fff; }
@@ -76,6 +85,11 @@ body.mode3d .pad.left button { width: 64px; height: 64px; }
   #hud { font-size: 16px; padding-left: 8px; padding-right: 8px; }
   #hud > div { gap: 6px; }
   #hud-hearts { font-size: 18px; letter-spacing: 0; }
+  #hud-name { display: none; }
+  #hud-clock { padding: 2px 8px; }
+  #hud button { width: 32px; height: 32px; font-size: 15px; }
+  .modes { gap: 6px; }
+  #levels .mode { padding: 6px 10px; font-size: 14px; }
 }
 
 /* páčka: kdekoli v levé půlce obrazovky, objeví se pod prstem */
