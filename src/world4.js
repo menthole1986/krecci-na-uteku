@@ -6,7 +6,7 @@ import { makeKit } from './kit.js';
 export function buildWorld4(L) {
   const { THREE, M, hard } = L;
   const K = makeKit(L);
-  const { deco, pad, bush, slab, bin, unseen, label, rnd, house, fence, carMesh, nextColor, parked, traffic, tree } = K;
+  const { deco, pad, bush, slab, bin, unseen, label, rnd, house, fence, carMesh, hatchback, nextColor, parked, traffic, tree } = K;
   const N = -Math.PI / 2, E = 0;
   const GRASS = 0x86c97a, ROAD = 0x5d6168, COBBLE = 0xa8a39b, PATH = 0xcfc6b4, BEIGE = 0xdccbab, BRICK = 0xb07f68;
   const BLUE = 0xbcd0ec, ORANGE = 0xe0502f;
@@ -186,11 +186,11 @@ export function buildWorld4(L) {
   tree(203, -62, 0.9); tree(302, -64, 1);
 
   // tátova zelená Mazda s lanem vzadu, stojí před školou čumákem na západ
-  const mazda = carMesh(0x2f9e44);
+  const mazda = hatchback(0x2f9e44);
   {
     const rope = M.cyl(0.14, 3.6, 0xd9c49a); rope.rotation.x = 1.2; rope.position.set(0, 0.8, 6.85); mazda.add(rope);
     const knot = M.sph(0.3, 0xd9c49a); knot.position.set(0, 0.2, 8.5); mazda.add(knot);
-    const hook = M.box(0.5, 0.3, 0.5, 0x26292d); hook.position.set(0, 1.4, 5.3); mazda.add(hook);
+    const hook = M.box(0.5, 0.3, 0.5, 0x26292d); hook.position.set(0, 1.3, 5.4); mazda.add(hook);
   }
   L.put(mazda, 228, 0, -62).rotation.y = Math.PI / 2;
   L.block(222.8, 1, -64.2, 233.2, 4.05, -59.8, 0, { hide: true });

@@ -118,6 +118,40 @@ export function makeKit(L) {
     }
     return g;
   }
+  // hatchback (tátova Mazda 3): dlouhá kapota, střecha až dozadu, šikmá záď. Předek míří k -z.
+  function hatchback(color) {
+    const g = new THREE.Group();
+    const add = (m, x, y, z) => { m.position.set(x, y, z); g.add(m); return m; };
+    const side = (pts, width, mat) => {
+      const sh = new THREE.Shape();
+      pts.forEach(([u, v], i) => (i ? sh.lineTo(u, v) : sh.moveTo(u, v)));
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: width, bevelEnabled: false });
+      geo.rotateY(Math.PI / 2);                    // u míří dopředu (k -z), šířka podél x
+      geo.translate(-width / 2, 0, 0);
+      const m = new THREE.Mesh(geo, mat); m.castShadow = true; g.add(m); return m;
+    };
+    const paint = new THREE.MeshStandardMaterial({ color, roughness: 0.4, metalness: 0.25 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0x1b242c, roughness: 0.2, metalness: 0.3 });
+    const black = new THREE.MeshStandardMaterial({ color: 0x17191c, roughness: 0.8 });
+    side([[-5.2, 0.9], [-5.35, 2.1], [-5.25, 2.9], [-3.9, 4.5], [-1.2, 4.75], [0.3, 4.65], [2.3, 3.15], [4.8, 2.7], [5.3, 2.0], [5.25, 0.9]], 4.4, paint);
+    side([[-4.5, 3.25], [1.9, 3.2], [0.25, 4.45], [-1.2, 4.55], [-3.75, 4.3]], 4.46, glass);           // boční okna
+    side([[-5.3, 0.85], [-5.3, 1.25], [5.3, 1.25], [5.3, 0.85]], 4.48, black);                          // černý práh a nárazníky dole
+    for (const u of [-1.3]) side([[u - 0.07, 3.2], [u + 0.07, 3.2], [u + 0.07, 4.56], [u - 0.07, 4.56]], 4.5, paint);   // sloupek mezi dveřmi
+    const ws = add(new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.1, 2.35), glass), 0, 3.96, -1.3); ws.rotation.x = -0.64;   // čelní sklo
+    const rw = add(new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.1, 1.5), glass), 0, 3.83, 4.5); rw.rotation.x = 0.87;      // sklo pátých dveří
+    add(new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.14, 0.8), paint), 0, 4.62, 3.95);                                     // spoiler nad zádí
+    for (const sx of [-1, 1]) {
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.6), paint), sx * 2.4, 3.35, -1.5);                           // zrcátka
+      add(M.box(1.3, 0.28, 0.2, 0xfff3b0), sx * 1.45, 2.35, -5.2);
+      add(M.box(1.3, 0.3, 0.2, 0xd6303a), sx * 1.45, 2.95, 5.22);
+      for (const sz of [-3.4, 3.3]) {
+        add(new THREE.Mesh(new THREE.CylinderGeometry(1.08, 1.08, 0.8, 18), black), sx * 1.9, 1.08, sz).rotation.z = Math.PI / 2;
+        add(new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.84, 10), new THREE.MeshStandardMaterial({ color: 0x3a3f45, metalness: 0.5, roughness: 0.4 })), sx * 1.9, 1.08, sz).rotation.z = Math.PI / 2;
+      }
+    }
+    add(M.box(1.6, 0.5, 0.1, 0xf4f4f0), 0, 2.2, 5.33);                                                                    // značka
+    return g;
+  }
   const CAR_COLORS = [0xd6303a, 0x2f6fb5, 0xf2f2f0, 0x3a3f45, 0xf2c94c, 0x9aa4ad, 0x2b8a3e, 0x7a4fb5];
   let carNo = 0;
   const nextColor = () => CAR_COLORS[carNo++ % CAR_COLORS.length];
@@ -149,5 +183,5 @@ export function makeKit(L) {
   function zebra(x0, x1, z0, z1) {
     for (let x = x0 + 0.8; x < x1 - 1; x += 3.2) pad(x, z0, x + 1.7, z1, 0xf4f4f0, 0.06);
   }
-  return { deco, pavers, pad, bush, bollard, post, slab, boulder, bin, sign, unseen, turn, FACE, label, rnd, house, fence, carMesh, nextColor, parked, traffic, tree, zebra };
+  return { deco, pavers, pad, bush, bollard, post, slab, boulder, bin, sign, unseen, turn, FACE, label, rnd, house, fence, carMesh, hatchback, nextColor, parked, traffic, tree, zebra };
 }

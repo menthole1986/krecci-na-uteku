@@ -4,7 +4,7 @@ Pracovní verze z 25. 12. 2026. Levely 1 až 3 jsou hotové a popisují to, co v
 
 ## O čem to je
 
-Jeden obyčejný školní den. Natálka a Terezka ráno odejdou do školy a zapomenou dovřít klec. Křeček vyleze, zjistí, že holky jsou pryč, a vydá se je hledat. Projde dům, sídliště, tramvaj i školu, pořád je o krok pozadu, a nakonec se vrátí domů dřív než ony a přivítá je u dveří.
+Jeden obyčejný školní den. Natálka a Terezka ráno odejdou do školy a zapomenou dovřít klec. Křeček vyleze, zjistí, že holky jsou pryč, a vydá se je hledat. Projde dům, sídliště, tramvaj a park ke škole, pořád je o krok pozadu, a nakonec se na laně za tátovým autem dostane domů, kde holky najde.
 
 Hraje se za jednoho ze dvou křečků. Druhý zůstává v kleci a v komiksech mu fandí.
 
@@ -61,46 +61,26 @@ Podle Marcelových leteckých snímků a fotek z 25. 12. Škola je ZŠ Špitáls
 
 ## Level 5: Na laně za Mazdou (návrh, poslední level)
 
-Marcelův nápad a mapa z 25. 12. Na mapě je škola označená jako „začátek posledního levelu“ a domov jako „konec“.
+Marcelův nápad a mapa z 25. 12. Potvrzeno: je to poslední level.
 
 - **Čas:** 13:00
 - **Trasa:** stejná jako tramvaj, jen opačně. Od školy Špitálskou na Kolbenovu, kolem metra Vysočanská a Fénixu, po Freyově na jih, doleva na Poděbradskou a ze zastávky sídlištěm domů.
-- **Příběh:** Křeček visí na laně za zelenou Mazdou 3 a auto ho táhne domů.
+- **Příběh:** Křeček visí na laně za tátovou zelenou Mazdou 3 (hatchback) a auto ho táhne domů.
 - **Jak se hraje:** auto jede samo, hráč se na laně houpe doleva a doprava a skáče. Uhýbá se tomu, co je na silnici.
 - **Nástrahy (návrh):** kanály, louže, kužely, protijedoucí auta, tramvajové koleje a tramvaj, obrubníky v zatáčkách. Na červené se chvíli stojí a dá se nadechnout.
 - **Cíl:** domov, dům holek z levelu 1.
 
-## Level 6: Tátův dům (starší návrh, podle mapy z 25. 12. nejspíš odpadá)
+## Závěr (návrh)
 
-- **Čas:** 14:00
-- **Kde:** vchod tátova domu a výtah do 12. patra. Garáž se podle domluvy z 25. 12. vynechává.
-- **Příběh:** Mazda stojí před domem, ale je prázdná. Holky jsou u táty nahoře. Křeček musí najít výtah a vyjet do dvanáctého patra.
-- **Nástrahy:** Výtah se zastavuje v patrech a v každém je krátká chodba s jednou nástrahou.
-- **Překvapení:** v jednom patře bydlí babička a za dveřmi štěká čivava Sheldon. Sheldon křečka honí, ale neublíží mu, jen ho odstrkuje zpátky.
-- **Cíl:** dveře tátova bytu ve 12. patře.
-- **Komiks po levelu:** Na dveřích lísteček: „Jsme na bruslích, pak jedeme domů.“ Křeček si povzdechne a podívá se z okna. Dole je vidět jejich dům.
+Křeček se dostane domů a najde tam Natálku s Terezkou. Přivítají se a dobře to dopadne. Druhý křeček v kleci mrká: „Tak povídej.“
 
-## Level 7: Návrat a zvonek (starší návrh, nejspíš odpadá; zvonek se dá použít jako finále levelu 5)
+Poslední obrázek: oba křečci v kleci. Nápis: „Hru vyrobil táta Marcel pro Natálku a Terezku. Veselé Vánoce 2026.“
 
-- **Čas:** 17:00, stmívá se
-- **Kde:** sídliště z levelu 2 opačným směrem a dům z levelu 1 zdola nahoru.
-- **Příběh:** Křeček musí být doma dřív než holky. Svítí lampy, v oknech se rozsvěcí.
-- **Nástrahy:** to, co už hráč zná, jen potmě a v opačném pořadí. Výtah je tentokrát mimo provoz, jde se po schodech.
-- **Finále:** před dveřmi bytu je zavřeno. Křeček musí vyskákat po botníku a krabicích a trefit semínkem zvonek.
-- **Cíl:** zazvonit.
-
-## Závěrečný komiks (návrh)
-
-Dveře se otevřou. Stojí v nich Natálka s Terezkou, ještě v bundách a s bruslemi přes rameno. „Lili! Faflíku! Kde ses tu vzal?“ Křeček usne Terezce nebo Natálce v dlaních. Druhý křeček v kleci mrká: „Tak povídej.“
-
-Poslední obrázek: oba křečci v kleci, za oknem noc. Nápis: „Hru vyrobil táta Marcel pro Natálku a Terezku. Veselé Vánoce 2026.“
+Vyškrtnuto 25. 12.: tátův dům s výtahem do 12. patra, čivava Sheldon u babičky, brusle a večerní návrat se zvonkem.
 
 ## Na co potřebuju odpověď
 
 1. Vyřešeno 25. 12.: garáž se vynechává, level 3 je tramvaj.
 2. Vyřešeno 25. 12.: ZŠ Špitálská (Bumbálek), tramvají z Poděbradské na Vysočanskou.
-3. Bydlí babička se Sheldonem opravdu v tátově domě, nebo jinde? Jestli jinde, Sheldon může být jen na procházce na sídlišti.
-4. Brusle: stačí je mít v komiksu, nebo má být zimní stadion vlastní level?
-5. Vyřešeno 25. 12.: level 4 je cesta parkem ke škole podle leteckých snímků, do školy se nejde.
-6. Vyřešeno 25. 12.: Mazda jede trasou tramvaje opačně a level končí doma.
-7. Je level 5 opravdu poslední? Pak odpadá tátův dům se Sheldonem i večerní návrat a hra končí závěrečným komiksem u dveří bytu.
+3. Vyřešeno 25. 12.: level 5 je poslední, tátův dům, Sheldon, brusle i večerní návrat odpadají.
+4. Vyřešeno 25. 12.: level 4 je cesta parkem ke škole, do školy se nejde. Mazda jede trasou tramvaje opačně a level 5 končí doma.
