@@ -1009,7 +1009,7 @@ function win() {
   const name = NAMES[G.kind];
   const more = G.free && G.level < LEVELS;
   $('win-title').textContent = `Level ${G.level} hotový!`;
-  $('win-text').textContent = G.level === 3 ? `Zastávka Vysočanská! ${name} vidí, jak holky mizí za rohem ke škole. Další level se teprve staví.`
+  $('win-text').textContent = G.level === 3 ? `Zastávka Vysočanská! Holky už jsou ve škole, ${name} musí za nimi. Další level se teprve staví.`
     : G.level === 2 ? `${name} je na zastávce a tramvaj už zvoní! Rychle dovnitř.`
     : more ? `${name} je venku z domu! Teď přes sídliště na tramvaj.`
     : `${name} je venku z domu! Sídliště čeká v levelu 2, ten se hraje ve 3D.`;

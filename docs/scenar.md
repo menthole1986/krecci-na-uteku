@@ -44,8 +44,8 @@ Ráno v pokojíčku. Holky si berou batohy a utíkají na tramvaj. Dvířka klec
 - **Nástrahy:** nohy stojících cestujících, kutálející se láhev, kabelka, která spadne ze sedačky, batohy a kufry v uličce. Při brzdění a rozjezdu to křečka veze po podlaze dopředu a dozadu. Na každé zastávce se otevřou dveře a kdo vyběhne ven, přijde o srdíčko.
 - **Sbírání:** drobky z rohlíku místo semínek, pod sedačkami zapomenuté hamburgery jako srdíčka.
 - **Cíl:** přední dveře. Otevřou se až na Vysočanské, jakmile křeček doběhne dopředu.
-- **Na zastávce:** cedule Vysočanská, značka metra a Natálka s Terezkou, které odcházejí s batohy ke škole.
-- **Komiks po levelu (zatím není):** Holky mizí za rohem. Křeček vyskočí z tramvaje a běží za nimi Freyovou ulicí ke škole.
+- **Na zastávce:** cedule Vysočanská a značka metra. Holky tam nejsou, jsou už ve škole.
+- **Komiks po levelu (zatím není):** Křeček vyskočí z tramvaje, rozhlédne se a vydá se ke škole.
 
 ## Level 4: Škola (návrh)
 

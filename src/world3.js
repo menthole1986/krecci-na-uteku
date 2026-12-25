@@ -216,7 +216,7 @@ export function buildWorld3(L) {
     }
     for (let x = BACK; x < BACK + SPAN; x += 35) out(M.box(14, 0.2, 1.2, 0xf4f4f0), x, -7.9, side * 34);
   }
-  // nástupiště: přijede s brzděním, na Vysočanské má ceduli metra a holky s batohy
+  // nástupiště: přijede s brzděním, na Vysočanské má ceduli a značku metra
   const plat = new THREE.Group();
   {
     const slab = M.box(540, 7, 40, 0xcfd3d6); slab.position.set(250, -4.5, W + 21.2); plat.add(slab);
@@ -235,20 +235,6 @@ export function buildWorld3(L) {
     const post = M.cyl(0.6, 30, 0x59626b); post.position.set(X1, 14, W + 12); finalSign.add(post);
     const name = turn(M.makeLabel('Vysočanská', { size: 3.2, color: '#ffffff', bg: '#c92a2a' })); name.position.set(X1, 31, W + 12); finalSign.add(name);
     const metro = turn(M.makeLabel('M', { size: 4.5, color: '#ffffff', bg: '#d6336c' })); metro.position.set(X1 + 16, 30, W + 16); finalSign.add(metro);
-    // Natálka a Terezka odcházejí ke škole
-    const girl = (x, z, h, hair, coat, pack, curly) => {
-      const g = new THREE.Group();
-      const body = M.box(5, h * 0.5, 3.4, coat); body.position.y = h * 0.52; g.add(body);
-      for (const dz of [-1, 1]) { const leg = M.box(1.6, h * 0.3, 1.4, 0x34506e); leg.position.set(0, h * 0.15, dz); g.add(leg); }
-      const head = M.sph(h * 0.13, 0xf0c8a0); head.position.y = h * 0.9; g.add(head);
-      const top = curly ? M.sph(h * 0.16, hair) : M.box(h * 0.27, h * 0.5, h * 0.24, hair);
-      top.position.set(curly ? -0.4 : -h * 0.06, curly ? h * 0.93 : h * 0.7, 0); g.add(top);
-      const bag = M.box(2.2, h * 0.32, 3.8, pack); bag.position.set(-3.4, h * 0.56, 0); g.add(bag);
-      g.position.set(x, -1, z);
-      finalSign.add(g);
-    };
-    girl(X1 + 34, W + 20, 30, 0xd9682b, 0x2f6fb5, 0xc2255c, false);
-    girl(X1 + 28, W + 13, 24, 0x3b2a22, 0xe8a2c0, 0x2b8a3e, true);
   }
   plat.add(finalSign);
   const platFloor = unseen(X1 - 40, -1, W, X1 + 14, 0, W + 40);
@@ -288,7 +274,7 @@ export function buildWorld3(L) {
       },
     });
   }
-  // výstup: křeček seskočí předními dveřmi na nástupiště a rozběhne se za holkami
+  // výstup: křeček seskočí předními dveřmi na nástupiště a rozhlédne se
   const exitScene = (() => {
     let ph = 0, t0 = 0, from = null;
     const dx = DOORS[LAST] + DW / 2;
