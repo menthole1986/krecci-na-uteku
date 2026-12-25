@@ -9,6 +9,7 @@ import { buildWorld1 } from './world1.js';
 import { buildWorld2 } from './world2.js';
 import { buildWorld3 } from './world3.js';
 import { buildWorld4 } from './world4.js';
+import { buildWorld5 } from './world5.js';
 import { titleArt, portrait, introPanels, playComic } from './comic.js';
 
 // Jména na jednom místě, ať se dají snadno opravit.
@@ -25,8 +26,8 @@ const TOUCH = matchMedia('(pointer: coarse)').matches;
 const $ = (id) => document.getElementById(id);
 let MODE = '3d';                  // '3d' pohled zezadu, '2d' pohled z boku
 let LEVEL = 1;                    // levely 2 až 4 existují jen ve 3D
-const LEVELS = 4;
-const LEVEL_NAMES = ['Dům', 'Sídliště', 'Tramvaj', 'Park a škola'];
+const LEVELS = 5;
+const LEVEL_NAMES = ['Dům', 'Sídliště', 'Tramvaj', 'Park a škola', 'Cesta domů'];
 
 // ---------- scéna
 const canvas = $('c');
@@ -296,7 +297,7 @@ function startLevel(kind, level = 1) {
   document.body.classList.toggle('mode3d', is3d);
 
   // 3D je volný svět podle půdorysu, 2D zůstává cesta zleva doprava
-  (!G.free ? buildLevel1 : level === 4 ? buildWorld4 : level === 3 ? buildWorld3 : level === 2 ? buildWorld2 : buildWorld1)(makeApi(G));
+  (!G.free ? buildLevel1 : level === 5 ? buildWorld5 : level === 4 ? buildWorld4 : level === 3 ? buildWorld3 : level === 2 ? buildWorld2 : buildWorld1)(makeApi(G));
   // křeček vymodelovaný v Blenderu; kdyby soubor chyběl, poskládá se z koulí
   const body = A.instance(kind);
   if (body) {
@@ -322,6 +323,7 @@ function startLevel(kind, level = 1) {
   setInputEnabled(false);
   setInputEnabled(true);
   if (level > 1) toast(`Level ${level}: ${LEVEL_NAMES[level - 1]}`, 1800);
+  if (G.camPitch) G.cam.pitch = G.camPitch;
   if (G.introScene) { startScene(G.introScene); G.cam.sb = 1; }
 }
 
@@ -549,6 +551,8 @@ function makeApi(G) {
     pickup(type, mesh, x, y, z) { if (type === 'seed') G.seedsTotal++; G.pickups.push({ type, x, y, z, mesh: add(mesh, x, y, z) }); },
     // funkce, která se volá každý snímek; level si v ní hýbe vlastními věcmi
     tick(fn) { G.tickers.push(fn); },
+    tow() { G.tow = true; },
+    cam({ back, pitch }) { G.camBack = back; G.camPitch = pitch; },
     clock(minutes) { G.clock0 = minutes; $('hud-clock').textContent = `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`; },
   });
   return L;
@@ -626,7 +630,11 @@ function movePlayer(dt) {
   const p = G.player, cfg = G.cfg;
   // klávesy a páčka se sčítají; páčka umí i pomalou chůzi
   let ix, iz = 0;
-  if (G.free) {
+  if (G.free && G.tow) {
+    // křeček visí na laně: dopředu ho táhne auto, hráč jen určuje, na kterou stranu se houpe
+    G.towSide = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + axis.x;
+    ix = 0;
+  } else if (G.free) {
     // směr se bere od kamery; zatáčením do strany se kamera stáčí za křečkem
     const f = (keys.up ? 1 : 0) - (keys.down ? 1 : 0) - axis.y;
     const side = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + axis.x;
@@ -1009,8 +1017,9 @@ function win() {
   sfx.win();
   const name = NAMES[G.kind];
   const more = G.free && G.level < LEVELS;
-  $('win-title').textContent = `Level ${G.level} hotový!`;
-  $('win-text').textContent = G.level === 4 ? `Holky už ze školy odešly. ${name} se ale drží lana za tátovou zelenou Mazdou a jede domů! Další level se teprve staví.`
+  $('win-title').textContent = G.free && G.level === LEVELS ? 'Doma!' : `Level ${G.level} hotový!`;
+  $('win-text').textContent = G.level === 5 ? `${name} je doma a Natálka s Terezkou taky. Konec dobrý, všechno dobré! Hru vyrobil táta Marcel pro Natálku a Terezku. Veselé Vánoce 2026.`
+    : G.level === 4 ? `Holky už ze školy odešly. ${name} se ale drží lana za tátovou zelenou Mazdou a jede domů!`
     : G.level === 3 ? `Zastávka Vysočanská! Holky už jsou ve škole, ${name} musí přes park za nimi.`
     : G.level === 2 ? `${name} je na zastávce a tramvaj už zvoní! Rychle dovnitř.`
     : more ? `${name} je venku z domu! Teď přes sídliště na tramvaj.`
@@ -1072,7 +1081,7 @@ function updateVisuals(dt) {
     c.y += (p.y - c.y) * Math.min(1, dt * 6);
     c.z += (p.z - c.z) * Math.min(1, dt * 10);
     const fx = Math.cos(c.yaw), fz = Math.sin(c.yaw);
-    const back = 5.6 * Math.min(1.35, Math.max(1, 1.25 / camera.aspect));
+    const back = 5.6 * (G.camBack || 1) * Math.min(1.35, Math.max(1, 1.25 / camera.aspect));
     const reach = back * 1.045, flat = Math.cos(c.pitch) * reach;
     const T = [c.x, c.y + 1.1, c.z], D = [c.x - fx * flat, c.y + 1.1 + Math.sin(c.pitch) * reach, c.z - fz * flat];
     let t = 1;

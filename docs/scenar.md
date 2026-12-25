@@ -59,22 +59,21 @@ Podle Marcelových leteckých snímků a fotek z 25. 12. Škola je ZŠ Špitáls
 - **V parku:** historická zvonička s křížkem, modrá plastika, kulatý záhon, lavičky (na některých leží mrkev).
 - **Konec (animace):** u dveří školy zazvoní, dveře se rozjedou a děti se vyhrnou ven. Natálka s Terezkou mezi nimi nejsou. Křeček si všimne tátovy zelené Mazdy 3, ze které visí lano, doběhne k ní, chytne se a auto se rozjede.
 
-## Level 5: Na laně za Mazdou (návrh, poslední level)
+## Level 5: Cesta domů na laně za Mazdou (hotovo, poslední level)
 
-Marcelův nápad a mapa z 25. 12. Potvrzeno: je to poslední level.
+Marcelův nápad a mapa z 25. 12.
 
 - **Čas:** 13:00
-- **Trasa:** stejná jako tramvaj, jen opačně. Od školy Špitálskou na Kolbenovu, kolem metra Vysočanská a Fénixu, po Freyově na jih, doleva na Poděbradskou a ze zastávky sídlištěm domů.
+- **Trasa:** stejná jako tramvaj, jen opačně. Kolbenova na západ, u Fénixu a metra Vysočanská doleva na Freyovu, přes most nad Rokytkou na jih, doleva na Poděbradskou (koleje, podélné domy s podchodem, zastávka) a doleva do sídliště k domu.
 - **Příběh:** Křeček visí na laně za tátovou zelenou Mazdou 3 (hatchback) a auto ho táhne domů.
-- **Jak se hraje:** auto jede samo, hráč se na laně houpe doleva a doprava a skáče. Uhýbá se tomu, co je na silnici.
-- **Nástrahy (návrh):** kanály, louže, kužely, protijedoucí auta, tramvajové koleje a tramvaj, obrubníky v zatáčkách. Na červené se chvíli stojí a dá se nadechnout.
-- **Cíl:** domov, dům holek z levelu 1.
+- **Jak se hraje:** auto jede samo. Hráč se na laně houpe doleva a doprava a skáče. V zatáčkách to táhne ven, bez řízení se lano pomalu srovná za auto.
+- **Nástrahy:** kužely, otevřené kanály (auto je přejede mezi koly, po stranách stojí výstražné značky, dají se přeskočit), zaparkovaná auta u kraje, protijedoucí auta a na Poděbradské tramvaj. Faflík jede rychleji, má kratší lano a pár nástrah navíc.
+- **Semafory:** dvakrát červená, auto na tři vteřiny zastaví. Po pádu se pokračuje od posledního semaforu.
+- **Cíl:** Mazda zaparkuje před domem holek.
 
-## Závěr (návrh)
+## Závěr (hotovo jako animace na konci levelu 5)
 
-Křeček se dostane domů a najde tam Natálku s Terezkou. Přivítají se a dobře to dopadne. Druhý křeček v kleci mrká: „Tak povídej.“
-
-Poslední obrázek: oba křečci v kleci. Nápis: „Hru vyrobil táta Marcel pro Natálku a Terezku. Veselé Vánoce 2026.“
+Křeček doběhne ke dveřím domu, dveře se rozjedou a vyjdou Natálka s Terezkou. „Lili! Kde ses tu vzala?“ Zvednou ruce, křeček skáče radostí, letí srdíčka. Na obrazovce po hře je věnování: „Hru vyrobil táta Marcel pro Natálku a Terezku. Veselé Vánoce 2026.“
 
 Vyškrtnuto 25. 12.: tátův dům s výtahem do 12. patra, čivava Sheldon u babičky, brusle a večerní návrat se zvonkem.
 
