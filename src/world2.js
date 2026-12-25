@@ -366,11 +366,20 @@ export function buildWorld2(L) {
   unseen(-289, -128, -288.5, -126); unseen(-277.5, -128, -277, -126);
 
   // ================= Poděbradská a tramvajová zastávka
-  house(-370, -136, -320, 150, 48, 0xe8d9c4);            // řadová zástavba, čtyři patra s balkony
-  house(-370, -290, -320, -166, 48, 0xe6dccb);
+  house(-370, -142, -320, 150, 48, 0xe8d9c4);            // řadová zástavba, čtyři patra s balkony
+  house(-370, -290, -320, -160, 48, 0xe6dccb);
+  // domy jsou spojené, cesta vede podchodem pod nimi
+  {
+    const mat = new THREE.MeshStandardMaterial({ color: 0xe7dbc8, roughness: 0.9, map: winTex.clone() });
+    mat.map.repeat.set(18 / 48, 36 / 48); mat.map.offset.set(0.02, 0.25); mat.map.needsUpdate = true;
+    deco(-370, 12, -160, -320, 48, -142, 0xe7dbc8, { mat });
+    deco(-370.2, 11.4, -160, -319.8, 12.6, -142, 0xb5392f);                      // červený překlad nad podchodem
+    for (const z of [-160, -142.3]) deco(-370.2, 0, z, -319.8, 12, z + 0.3, 0xb9a48c, { cast: false });   // stěny podchodu
+    for (const x of [-360, -345, -330]) deco(x - 2, 11.1, -152.2, x + 2, 11.4, -149.8, 0xfff3c4, { cast: false });   // světla
+  }
   for (let z = -124; z < 0; z += 16) for (const y of [14, 26, 38]) deco(-372.2, y, z, -370, y + 3, z + 7, 0x8c97a1);
   for (let z = -280; z < -176; z += 16) for (const y of [14, 26, 38]) deco(-372.2, y, z, -370, y + 3, z + 7, 0x8c97a1);
-  pad(-370, -166, -320, -136, BRICK, 0.045, 'tile');      // průchod mezi domy
+  pad(-370, -160, -320, -142, BRICK, 0.045, 'tile');      // podchod
   pad(-382, -300, -370, 20, BRICK, 0.04, 'tile');
   pad(-398, -300, -382, 20, ROAD);
   for (let z = -296; z < 16; z += 12) pad(-390.2, z, -389.8, z + 6, 0xf4f4f0, 0.05);
@@ -467,9 +476,9 @@ export function buildWorld2(L) {
   L.roamer(-290, 0, -155, [-318, -164, -256, -148], false);
   if (hard) L.roamer(-300, 0, -136, [-318, -139, -256, -131], false);
 
-  L.tip(-370, -166, -320, -136, 0, 'Průchod mezi domy. Za ním je Poděbradská a zastávka.');
+  L.tip(-370, -160, -320, -142, 0, 'Podchod pod domy. Za ním je Poděbradská a zastávka.');
   for (let x = -328; x >= -364; x -= 9) L.seed(x, 1, -151);
-  L.roamer(-345, 0, -151, [-367, -163, -323, -139], hard);
+  L.roamer(-345, 0, -151, [-367, -158, -323, -144], hard);
   L.carrot(-362, 1.2, -140);
   L.zone(-376, 0, -151, 4, N);
   for (let z = -160; z >= -196; z -= 9) L.seed(-376, 1, z);
