@@ -263,7 +263,9 @@ export function buildWorld2(L) {
   house(-250, -128, -120, 50, 62, 0xd9cfc0);
   house(-120, -60, -96, 50, 62, 0xd9cfc0);            // křídlo baráku, před ním je náměstíčko
   house(-250, 60, -100, 146, 62, 0xe4cfd0, { far: true });
-  house(-250, -232, -110, -180, 150, 0xf0c330);          // tátův barák, 12 pater, žlutá fasáda
+  house(-250, -232, -110, -180, 150, 0xe58a2b);          // tátův barák, 12 pater, oranžová fasáda
+  house(-110, -200, -96, -180, 132, 0xb5392f);           // červená věž na rohu
+  house(-128, -138, -116, -126, 104, 0xb5392f);          // červená věž u náměstíčka
   label('Tátův dům', -180, 16, -179.6, 'n', { size: 4, color: '#1f4f82' });
   label('12 pater', -180, 11.4, -179.6, 'n', { size: 2.2, color: '#1f4f82' });
   deco(-186, 0, -180.4, -174, 9, -179.9, 0x4a4f55);
@@ -322,12 +324,13 @@ export function buildWorld2(L) {
   L.carrot(-96, 3, -109.5);
 
   pad(-320, -146, -86, -140, BRICK, 0.045, 'tile');       // chodník, po kterém se běží
-  pad(-262, -160, -78, -146, ROAD, 0.05);                // ulice
+  pad(-86, -160, -78, -146, ROAD, 0.05);
+  pad(-262, -160, -86, -146, 0x9c5a4c, 0.05, 'tile');     // ulice do dvora je z červené dlažby
   pad(-262, -166, -86, -160, BRICK, 0.04, 'tile');
   pad(-186, -180, -174, -166, BRICK, 0.04, 'tile');
   for (const x of [-120, -160, -215]) parked(x, -157, Math.PI / 2);
   parked(-240, -150, -Math.PI / 2);
-  tree(-150, -134, 0.8); tree(-200, -134, 0.9); tree(-256, -172, 1); tree(-91, -40, 0.8); tree(-91, 10, 0.9);
+  tree(-150, -134, 0.8); tree(-200, -134, 0.9); tree(-256, -172, 1); tree(-282, -176, 1.1); tree(-300, -190, 0.9); tree(-91, -40, 0.8); tree(-91, 10, 0.9);
   // lampy podél chodníku
   for (const x of [-110, -170, -230, -290]) {
     L.put(M.cyl(0.22, 11, 0x59626b), x, 5.5, -139, false);
@@ -335,28 +338,32 @@ export function buildWorld2(L) {
     L.put(M.sph(0.5, 0xfff3c4), x, 10.6, -141.6, false);
   }
 
-  // basketbalové hřiště s pletivem
-  pad(-300, -204, -262, -168, 0x4fa36a, 0.05);
-  pad(-281.2, -204, -280.8, -168, 0xf4f4f0, 0.07);
-  pad(-300, -204, -262, -203.6, 0xf4f4f0, 0.07); pad(-300, -168.4, -262, -168, 0xf4f4f0, 0.07);
-  fence(-300, -204, -262, -204, 9); fence(-300, -204, -300, -168, 9); fence(-262, -204, -262, -168, 9);
-  fence(-300, -168, -285, -168, 9); fence(-277, -168, -262, -168, 9);   // uprostřed je branka
-  for (const [x, dir] of [[-298.6, 1], [-263.4, -1]]) {
-    L.put(M.cyl(0.3, 10, 0x59626b), x, 5, -186, false);
-    deco(x + dir * 0.2, 8.4, -188.2, x + dir * 0.5, 11.6, -183.8, 0xf4f4f0);
+  // hřiště s pletivem: vlevo od cesty, na konci dvora (podle leteckého snímku)
+  pad(-302, -126, -264, -92, 0x3fa56a, 0.05);
+  pad(-283.2, -126, -282.8, -92, 0xf4f4f0, 0.07);
+  pad(-302, -126, -264, -125.6, 0xf4f4f0, 0.07); pad(-302, -92.4, -264, -92, 0xf4f4f0, 0.07);
+  pad(-302, -126, -301.6, -92, 0xf4f4f0, 0.07); pad(-264.4, -126, -264, -92, 0xf4f4f0, 0.07);
+  fence(-302, -92, -264, -92, 9); fence(-302, -126, -302, -92, 9); fence(-264, -126, -264, -92, 9);
+  fence(-302, -126, -289, -126, 9); fence(-277, -126, -264, -126, 9);   // uprostřed je branka
+  for (const [x, dir] of [[-300.6, 1], [-265.4, -1]]) {
+    L.put(M.cyl(0.3, 10, 0x59626b), x, 5, -109, false);
+    deco(x + dir * 0.2, 8.4, -111.2, x + dir * 0.5, 11.6, -106.8, 0xf4f4f0);
     const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.09, 8, 20), new THREE.MeshStandardMaterial({ color: 0xe8590c }));
     hoop.rotation.x = Math.PI / 2;
-    L.put(hoop, x + dir * 1.5, 8.8, -186, false);
+    L.put(hoop, x + dir * 1.5, 8.8, -109, false);
   }
-  L.put(M.sph(1.1, 0xe8590c), -272, 1.1, -178);
-  for (let i = 0; i < 8; i++) L.seed(-281 + Math.cos(i * 0.785) * 7, 1, -186 + Math.sin(i * 0.785) * 7);
-  L.carrot(-281, 1.2, -186);
-  label('Hřiště', -281, 10.4, -167.7, 'n', { size: 1.6, color: '#2b6a3f' });
+  L.put(M.sph(1.1, 0xe8590c), -272, 1.1, -100);
+  for (let i = 0; i < 8; i++) L.seed(-283 + Math.cos(i * 0.785) * 7, 1, -109 + Math.sin(i * 0.785) * 7);
+  L.carrot(-283, 1.2, -109);
+  label('Hřiště', -283, 10.4, -126.3, 's', { size: 1.6, color: '#2b6a3f' });
+  pad(-289, -140, -277, -126, BRICK, 0.045, 'tile');      // cestička k brance
+  tree(-308, -100, 0.9); tree(-258, -100, 0.9); tree(-308, -120, 0.8);
 
   // hranice sídliště
   unseen(-320, -206.5, -250, -206);
-  L.block(-320, 0, -130, -250, 5, -128, 0x3f8f45);
-  unseen(-320, -130, -250, -128);
+  for (const [x0, x1] of [[-320, -289], [-277, -250]]) { L.block(x0, 0, -130, x1, 5, -128, 0x3f8f45); unseen(x0, -130, x1, -128); }
+  unseen(-320, -88.5, -250, -88);
+  unseen(-289, -128, -288.5, -126); unseen(-277.5, -128, -277, -126);
 
   // ================= Poděbradská a tramvajová zastávka
   house(-370, -136, -320, 150, 48, 0xe8d9c4);            // řadová zástavba, čtyři patra s balkony
