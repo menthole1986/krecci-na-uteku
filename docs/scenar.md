@@ -1,6 +1,6 @@
 # Křečci na útěku: scénář
 
-Pracovní verze z 25. 12. 2026. Levely 1 a 2 jsou hotové a popisují to, co ve hře opravdu je. Levely 3 až 7 jsou návrh poskládaný z tátových poznámek (garáž, ulice, tramvaj, škola, zelená Mazda 3, návrat a zvonek, šunkofleky, rajská, hamburger, brusle, čivava Sheldon). Co je u nich vymyšlené navíc, je označeno slovem „návrh“.
+Pracovní verze z 25. 12. 2026. Levely 1 až 3 jsou hotové a popisují to, co ve hře opravdu je. Levely 4 až 7 jsou návrh poskládaný z tátových poznámek (garáž, ulice, tramvaj, škola, zelená Mazda 3, návrat a zvonek, šunkofleky, rajská, hamburger, brusle, čivava Sheldon). Co je u nich vymyšlené navíc, je označeno slovem „návrh“.
 
 ## O čem to je
 
@@ -36,17 +36,20 @@ Ráno v pokojíčku. Holky si berou batohy a utíkají na tramvaj. Dvířka klec
 - **Cíl:** nástupiště tramvajové zastávky.
 - **Komiks po levelu (návrh):** Tramvaj zvoní, dveře se zavírají. Křeček skočí na schůdek v poslední vteřině.
 
-## Level 3: Tramvaj (návrh)
+## Level 3: Tramvaj (hotovo)
 
 - **Čas:** 8:10
-- **Kde:** uvnitř jedoucí tramvaje, dva spojené vozy.
-- **Příběh:** Křeček musí proběhnout celou tramvají dopředu k řidiči, protože jen od předních dveří uvidí, kde holky vystoupily.
-- **Nástrahy:** nohy cestujících, kutálející se láhev, kabelka, která spadne ze sedačky. Při brzdění a rozjezdu to křečka veze po podlaze dopředu a dozadu. Na každé zastávce se na chvíli otevřou dveře a nesmí vypadnout ven.
-- **Sbírání:** drobky z rohlíku místo semínek, pod sedačkami zapomenutý hamburger jako velké srdíčko.
-- **Cíl:** přední dveře na zastávce u školy.
-- **Komiks po levelu:** Za oknem tramvaje je škola a na chodníku dva batohy, které mizí ve dveřích. „To jsou ony!“
+- **Kde:** uvnitř jedoucí tramvaje, tři spojené vozy. Jede z Poděbradské po Freyově k metru Vysočanská.
+- **Příběh:** Křeček naskočil zadními dveřmi a musí proběhnout celou tramvají dopředu k řidiči. Holky vystupují na Vysočanské.
+- **Nástrahy:** nohy stojících cestujících, kutálející se láhev, kabelka, která spadne ze sedačky, batohy a kufry v uličce. Při brzdění a rozjezdu to křečka veze po podlaze dopředu a dozadu. Na každé zastávce se otevřou dveře a kdo vyběhne ven, přijde o srdíčko.
+- **Sbírání:** drobky z rohlíku místo semínek, pod sedačkami zapomenuté hamburgery jako srdíčka.
+- **Cíl:** přední dveře. Otevřou se až na Vysočanské, jakmile křeček doběhne dopředu.
+- **Na zastávce:** cedule Vysočanská, značka metra a Natálka s Terezkou, které odcházejí s batohy ke škole.
+- **Komiks po levelu (zatím není):** Holky mizí za rohem. Křeček vyskočí z tramvaje a běží za nimi Freyovou ulicí ke škole.
 
 ## Level 4: Škola (návrh)
+
+Škola je ZŠ Špitálská (Bumbálek), od metra Vysočanská kousek pěšky.
 
 - **Čas:** 8:30 až 12:00
 - **Kde:** šatna, chodba, třída, jídelna.
@@ -64,12 +67,12 @@ Ráno v pokojíčku. Holky si berou batohy a utíkají na tramvaj. Dvířka klec
 - **Nástrahy:** auta, kola, koloběžky, holubi, kanál, do kterého se nesmí spadnout. Je to nejrychlejší level, běží se pořád dopředu.
 - **Cíl:** vjezd do garáže pod tátovým domem, kam Mazda zajela.
 
-## Level 6: Garáž a tátův dům (návrh)
+## Level 6: Tátův dům (návrh, garáž vypuštěna)
 
 - **Čas:** 14:00
-- **Kde:** podzemní garáž, potom výtah do 12. patra.
-- **Příběh:** Mazda stojí na svém místě, ale je prázdná. Holky jsou u táty nahoře. Křeček musí najít výtah a vyjet do dvanáctého patra.
-- **Nástrahy:** auta couvající z míst, tma s kužely světla, potkan jako velký nepřítel místo tarantule. Výtah se zastavuje v patrech a v každém je krátká chodba s jednou nástrahou.
+- **Kde:** vchod tátova domu a výtah do 12. patra. Garáž se podle domluvy z 25. 12. vynechává.
+- **Příběh:** Mazda stojí před domem, ale je prázdná. Holky jsou u táty nahoře. Křeček musí najít výtah a vyjet do dvanáctého patra.
+- **Nástrahy:** Výtah se zastavuje v patrech a v každém je krátká chodba s jednou nástrahou.
 - **Překvapení:** v jednom patře bydlí babička a za dveřmi štěká čivava Sheldon. Sheldon křečka honí, ale neublíží mu, jen ho odstrkuje zpátky.
 - **Cíl:** dveře tátova bytu ve 12. patře.
 - **Komiks po levelu:** Na dveřích lísteček: „Jsme na bruslích, pak jedeme domů.“ Křeček si povzdechne a podívá se z okna. Dole je vidět jejich dům.
@@ -91,8 +94,8 @@ Poslední obrázek: oba křečci v kleci, za oknem noc. Nápis: „Hru vyrobil t
 
 ## Na co potřebuju odpověď
 
-1. Sedí pořadí? V původních poznámkách byla garáž jako level 3 a tramvaj se školou až jako level 4. Tady je tramvaj hned po zastávce, protože level 2 na zastávce končí.
-2. Kde holky ve skutečnosti chodí do školy a jak tam jezdí? Podle toho se postaví level 3 a 4.
+1. Vyřešeno 25. 12.: garáž se vynechává, level 3 je tramvaj.
+2. Vyřešeno 25. 12.: ZŠ Špitálská (Bumbálek), tramvají z Poděbradské na Vysočanskou.
 3. Bydlí babička se Sheldonem opravdu v tátově domě, nebo jinde? Jestli jinde, Sheldon může být jen na procházce na sídlišti.
 4. Brusle: stačí je mít v komiksu, nebo má být zimní stadion vlastní level?
-5. Ke kterým levelům nakreslíte půdorys? Škola a garáž by z něj měly největší užitek, tramvaj a ulice se dají postavit bez něj.
+5. Ke kterým levelům nakreslíte půdorys? Škola by z něj měla největší užitek, ulice se dá postavit bez něj.

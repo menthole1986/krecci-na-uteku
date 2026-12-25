@@ -7,6 +7,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildLevel1 } from './level1.js';
 import { buildWorld1 } from './world1.js';
 import { buildWorld2 } from './world2.js';
+import { buildWorld3 } from './world3.js';
 import { titleArt, portrait, introPanels, playComic } from './comic.js';
 
 // Jména na jednom místě, ať se dají snadno opravit.
@@ -22,8 +23,9 @@ const HALF_WIDTH = 3.5;           // jak daleko od středu může křeček ve 3D
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 const $ = (id) => document.getElementById(id);
 let MODE = '3d';                  // '3d' pohled zezadu, '2d' pohled z boku
-let LEVEL = 1;                    // level 2 existuje jen ve 3D
-const LEVELS = 2;
+let LEVEL = 1;                    // levely 2 a 3 existují jen ve 3D
+const LEVELS = 3;
+const LEVEL_NAMES = ['Dům', 'Sídliště', 'Tramvaj'];
 
 // ---------- scéna
 const canvas = $('c');
@@ -278,7 +280,7 @@ function startLevel(kind, level = 1) {
   if (!is3d) level = 1;
   G = {
     kind, cfg, is3d, level, movers: [], free: is3d, state: 'play', time: 0,
-    spinners: [], autoDoors: [], lift: null, ride: null, finishBox: null,
+    spinners: [], autoDoors: [], lift: null, ride: null, finishBox: null, tickers: [], clock0: 7 * 60 + 40,
     solids: [], faders: [], enemies: [], feet: [], pickups: [], shots: [], bits: [],
     checkpoints: [], hints: [], elevator: null, finishX: Infinity, minY: -100,
     hearts: cfg.hearts, seeds: 0, seedsTotal: 0, hits: 0,
@@ -293,7 +295,7 @@ function startLevel(kind, level = 1) {
   document.body.classList.toggle('mode3d', is3d);
 
   // 3D je volný svět podle půdorysu, 2D zůstává cesta zleva doprava
-  (!G.free ? buildLevel1 : level === 2 ? buildWorld2 : buildWorld1)(makeApi(G));
+  (!G.free ? buildLevel1 : level === 3 ? buildWorld3 : level === 2 ? buildWorld2 : buildWorld1)(makeApi(G));
   // křeček vymodelovaný v Blenderu; kdyby soubor chyběl, poskládá se z koulí
   const body = A.instance(kind);
   if (body) {
@@ -318,7 +320,7 @@ function startLevel(kind, level = 1) {
   drawHud();
   setInputEnabled(false);
   setInputEnabled(true);
-  if (level > 1) toast('Level 2: Sídliště', 1800);
+  if (level > 1) toast(`Level ${level}: ${LEVEL_NAMES[level - 1]}`, 1800);
 }
 
 // Pavouk z Blenderu s nohama, které se dají rozhýbat; bez souboru se poskládá z koulí.
@@ -538,6 +540,11 @@ function makeApi(G) {
       Object.assign(G.feet[G.feet.length - 1], { z, zmin: min, zmax: max });
     },
     speed: G.cfg.enemySpeed,
+    // vlastní věc ke sbírání: 'seed' se počítá do semínek, 'carrot' vrací srdíčko
+    pickup(type, mesh, x, y, z) { if (type === 'seed') G.seedsTotal++; G.pickups.push({ type, x, y, z, mesh: add(mesh, x, y, z) }); },
+    // funkce, která se volá každý snímek; level si v ní hýbe vlastními věcmi
+    tick(fn) { G.tickers.push(fn); },
+    clock(minutes) { G.clock0 = minutes; },
   });
   return L;
 }
@@ -837,6 +844,8 @@ function update(dt) {
     if (hit(pb, [c.x - c.w / 2, c.y, c.z - c.d / 2, c.x + c.w / 2, c.y + c.h, c.z + c.d / 2])) hurt();
   }
 
+  for (const fn of G.tickers) fn(dt, { p, G, hurt, toast, sfx });
+
   // sbírání
   for (const k of G.pickups) {
     if (k.got || Math.abs(k.x - p.x) > 0.75 || Math.abs(k.y - (p.y + 0.4)) > 0.8 || Math.abs(p.z - (k.z || 0)) > (G.free ? 0.75 : 0.95)) continue;
@@ -878,7 +887,7 @@ function update(dt) {
   const hint = G.hints.find((h) => p.x >= h.x0 && p.x <= h.x1 && (h.z0 === undefined || (p.z >= h.z0 && p.z <= h.z1 && Math.abs(p.y - h.y) < 5)));
   $('hint').classList.toggle('hidden', !hint);
   if (hint && $('hint').textContent !== hint.text) $('hint').textContent = hint.text;
-  const mins = 7 * 60 + 40 + Math.floor(G.time / 3);
+  const mins = G.clock0 + Math.floor(G.time / 3);
   $('hud-clock').textContent = `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`;
 }
 
@@ -972,7 +981,8 @@ function win() {
   const name = NAMES[G.kind];
   const more = G.free && G.level < LEVELS;
   $('win-title').textContent = `Level ${G.level} hotový!`;
-  $('win-text').textContent = G.level === 2 ? `${name} je na zastávce a tramvaj už zvoní! Další level se teprve staví.`
+  $('win-text').textContent = G.level === 3 ? `Zastávka Vysočanská! ${name} vidí, jak holky mizí za rohem ke škole. Další level se teprve staví.`
+    : G.level === 2 ? `${name} je na zastávce a tramvaj už zvoní! Rychle dovnitř.`
     : more ? `${name} je venku z domu! Teď přes sídliště na tramvaj.`
     : `${name} je venku z domu! Sídliště čeká v levelu 2, ten se hraje ve 3D.`;
   $('btn-next').classList.toggle('hidden', !more);
