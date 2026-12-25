@@ -8,6 +8,7 @@ import { buildLevel1 } from './level1.js';
 import { buildWorld1 } from './world1.js';
 import { buildWorld2 } from './world2.js';
 import { buildWorld3 } from './world3.js';
+import { buildWorld4 } from './world4.js';
 import { titleArt, portrait, introPanels, playComic } from './comic.js';
 
 // Jména na jednom místě, ať se dají snadno opravit.
@@ -23,9 +24,9 @@ const HALF_WIDTH = 3.5;           // jak daleko od středu může křeček ve 3D
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 const $ = (id) => document.getElementById(id);
 let MODE = '3d';                  // '3d' pohled zezadu, '2d' pohled z boku
-let LEVEL = 1;                    // levely 2 a 3 existují jen ve 3D
-const LEVELS = 3;
-const LEVEL_NAMES = ['Dům', 'Sídliště', 'Tramvaj'];
+let LEVEL = 1;                    // levely 2 až 4 existují jen ve 3D
+const LEVELS = 4;
+const LEVEL_NAMES = ['Dům', 'Sídliště', 'Tramvaj', 'Park a škola'];
 
 // ---------- scéna
 const canvas = $('c');
@@ -295,7 +296,7 @@ function startLevel(kind, level = 1) {
   document.body.classList.toggle('mode3d', is3d);
 
   // 3D je volný svět podle půdorysu, 2D zůstává cesta zleva doprava
-  (!G.free ? buildLevel1 : level === 3 ? buildWorld3 : level === 2 ? buildWorld2 : buildWorld1)(makeApi(G));
+  (!G.free ? buildLevel1 : level === 4 ? buildWorld4 : level === 3 ? buildWorld3 : level === 2 ? buildWorld2 : buildWorld1)(makeApi(G));
   // křeček vymodelovaný v Blenderu; kdyby soubor chyběl, poskládá se z koulí
   const body = A.instance(kind);
   if (body) {
@@ -1009,7 +1010,8 @@ function win() {
   const name = NAMES[G.kind];
   const more = G.free && G.level < LEVELS;
   $('win-title').textContent = `Level ${G.level} hotový!`;
-  $('win-text').textContent = G.level === 3 ? `Zastávka Vysočanská! Holky už jsou ve škole, ${name} musí za nimi. Další level se teprve staví.`
+  $('win-text').textContent = G.level === 4 ? `Zvoní! Děti se hrnou ze školy, ale Natálka s Terezkou mezi nimi nejsou. Kam zmizely? Další level se teprve staví.`
+    : G.level === 3 ? `Zastávka Vysočanská! Holky už jsou ve škole, ${name} musí přes park za nimi.`
     : G.level === 2 ? `${name} je na zastávce a tramvaj už zvoní! Rychle dovnitř.`
     : more ? `${name} je venku z domu! Teď přes sídliště na tramvaj.`
     : `${name} je venku z domu! Sídliště čeká v levelu 2, ten se hraje ve 3D.`;
@@ -1217,6 +1219,6 @@ window.__game = {
   input: { keys, axis },
   view: (...v) => { G.debugView = v.length ? v : null; },
   hide: (y) => levelRoot.traverse((o) => { if (o.isMesh && o.geometry.type === 'BoxGeometry' && Math.abs(o.position.y - y) < 0.3 && o.geometry.parameters.height < 0.5) o.visible = false; }),
-  tick: (dt) => { if (G && G.state === 'play') update(dt); },
+  tick: (dt) => { if (!G) return; if (G.state === 'play') update(dt); else if (G.state === 'scene' && G.scene) { updateScene(dt); updateVisuals(dt); } },
   start: (kind = 'lili', mode = MODE, level = 1) => { setMode(mode); chosen = kind; startLevel(kind, level); show(null); },
 };

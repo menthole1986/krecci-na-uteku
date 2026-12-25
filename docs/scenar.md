@@ -47,25 +47,29 @@ Ráno v pokojíčku. Holky si berou batohy a utíkají na tramvaj. Dvířka klec
 - **Na zastávce:** cedule Vysočanská a značka metra. Holky tam nejsou, jsou už ve škole.
 - **Komiks po levelu (zatím není):** Křeček vyskočí z tramvaje, rozhlédne se a vydá se ke škole.
 
-## Level 4: Škola (návrh)
+## Level 4: Park a škola (hotovo)
 
-Škola je ZŠ Špitálská (Bumbálek), od metra Vysočanská kousek pěšky.
+Podle Marcelových leteckých snímků a fotek z 25. 12. Škola je ZŠ Špitálská (Bumbálek): modrá budova s oranžovým vchodem.
 
-- **Čas:** 8:30 až 12:00
-- **Kde:** šatna, chodba, třída, jídelna.
-- **Příběh:** Křeček hledá holky po škole. Ve třídě je vidí z lavice zezadu, ale zazvoní a všichni odejdou na oběd. V jídelně je zase nestihne.
-- **Nástrahy:** o přestávce nohy dětí po celé chodbě (hodně, ale krátce), míč v tělocvičně, uklízečka s mopem. Ve třídě se běhá po lavicích a skáče přes penály.
-- **Jídelna:** na výdejním pultu rajská a šunkofleky. Rajská je kluzká louže, šunkofleky se dají sbírat.
-- **Cíl:** vyběhnout zadním vchodem na dvůr.
-- **Komiks po levelu:** Holky po škole nasedají do zelené Mazdy 3. Táta je veze na brusle. Křeček zůstane stát na chodníku.
+- **Čas:** 12:20 až 13:00
+- **Kde:** zastávka Vysočanská (označník, přístřešek s lavičkou), park na náměstí OSN, ulice před školou a prostranství u vchodu. Do školy se nejde.
+- **Příběh:** Křeček si na lavičce zdříml a je po poledni. Běží přes park ke škole. Holky se v levelu neobjeví, křeček je jen těsně míjí.
+- **Cesta:** od zastávky na východ, parkem na sever kolem modré plastiky, znovu na východ a přes přechod ke škole. Vedou ji semínka.
+- **Nástrahy:** nohy lidí na cestách, pavouci v trávě, cyklista na cestě (u Faflíka dva), auta na ulici před školou. Holubi jen uletí.
+- **V parku:** historická zvonička s křížkem, modrá plastika, kulatý záhon, lavičky (na některých leží mrkev).
+- **Konec:** u dveří školy zazvoní, dveře se rozjedou a děti se vyhrnou ven. Natálka s Terezkou mezi nimi nejsou.
+- **Komiks po levelu (zatím není):** Holky už odešly samy. Před školou stojí tátova zelená Mazda 3 a ze zadku jí visí lano. Křeček se ho chytne.
 
-## Level 5: Ulice a zelená Mazda (návrh)
+## Level 5: Na laně za Mazdou (návrh)
+
+Marcelův nápad z 25. 12.
 
 - **Čas:** 13:00
-- **Kde:** ulice od školy zpátky k sídlišti.
-- **Příběh:** Křeček běží za zelenou Mazdou 3. Na každé křižovatce ji na chvíli dožene na červené, pak mu zase ujede.
-- **Nástrahy:** auta, kola, koloběžky, holubi, kanál, do kterého se nesmí spadnout. Je to nejrychlejší level, běží se pořád dopředu.
-- **Cíl:** vjezd do garáže pod tátovým domem, kam Mazda zajela.
+- **Kde:** ulice od školy zpátky domů.
+- **Příběh:** Křeček visí na laně za zelenou Mazdou 3 a auto ho táhne cestou domů.
+- **Jak se hraje:** auto jede samo, hráč se na laně jen houpe doleva a doprava a skáče. Uhýbá se tomu, co je na silnici.
+- **Nástrahy (návrh):** kanály, louže, kužely, protijedoucí auta, tramvajové koleje, obrubníky v zatáčkách. Na červené se chvíli stojí a dá se nadechnout.
+- **Cíl:** Mazda zastaví před tátovým domem.
 
 ## Level 6: Tátův dům (návrh, garáž vypuštěna)
 
@@ -98,4 +102,5 @@ Poslední obrázek: oba křečci v kleci, za oknem noc. Nápis: „Hru vyrobil t
 2. Vyřešeno 25. 12.: ZŠ Špitálská (Bumbálek), tramvají z Poděbradské na Vysočanskou.
 3. Bydlí babička se Sheldonem opravdu v tátově domě, nebo jinde? Jestli jinde, Sheldon může být jen na procházce na sídlišti.
 4. Brusle: stačí je mít v komiksu, nebo má být zimní stadion vlastní level?
-5. Ke kterým levelům nakreslíte půdorys? Škola by z něj měla největší užitek, ulice se dá postavit bez něj.
+5. Vyřešeno 25. 12.: level 4 je cesta parkem ke škole podle leteckých snímků, do školy se nejde.
+6. Level 5 na laně: kudy Mazda jede (stejnou cestou jako tramvaj, nebo jinudy) a kde level končí, u tátova domu, nebo u domu holek?
