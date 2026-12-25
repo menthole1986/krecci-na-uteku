@@ -256,13 +256,71 @@ export function buildWorld3(L) {
 
   // ================= jízda: jede, brzdí, stojí s otevřenými dveřmi, rozjíždí se
   const VMAX = 46, T = { cruise: hard ? 5.5 : 7.5, brake: 2.5, stop: 4.5, go: 2.5 }, PUSH = hard ? 88 : 68;
-  let phase = 'cruise', t = 3, v = VMAX, final = false, lean = 0, warned = 0;
+  // začíná se na zastávce: tramvaj stojí, křeček nastoupil a rozjíždí se
+  let phase = 'go', t = 0, v = 0, final = false, lean = 0, warned = 0;
+  plat.visible = true;
+  const animDoors = (dt) => {
+    for (const d of doors) {
+      d.k = dt ? d.k + ((d.open ? 1 : 0) - d.k) * Math.min(1, dt * 6) : (d.open ? 1 : 0);
+      d.leaves[0].position.x = d.d + DW / 4 - d.k * (DW / 2 - 0.4);
+      d.leaves[1].position.x = d.d + DW * 0.75 + d.k * (DW / 2 - 0.4);
+    }
+  };
+  // nástup: křeček vyskočí z nástupiště zadními dveřmi do vozu a dveře se za ním zavřou
+  {
+    let ph = 0, t0 = 0;
+    const dx = DOORS[0] + DW / 2;
+    L.intro({
+      cam: [dx - 7, 4.2, 9, dx + 0.5, 1.2, W + 2],
+      begin({ p }) { setDoor(doors[0], true); animDoors(0); p.x = dx; p.z = W + 6.5; p.y = -1; p.hx = 0; p.hz = -1; },
+      step(dt, { p, t, walkTo, sfx }) {
+        animDoors(dt);
+        if (ph === 0) { p.y = -1; if (walkTo(dx, W + 2.8, dt, 4.5)) { ph = 1; t0 = t; } }
+        else if (ph === 1) {
+          const k = Math.min(1, (t - t0) / 0.55);
+          p.z = W + 2.8 - 7 * k; p.y = -1 + k + Math.sin(Math.PI * k) * 1.7;
+          p.hx = 0; p.hz = -1; p.walking = true;
+          if (k >= 1) { p.y = 0; ph = 2; }
+        } else if (ph === 2) {
+          if (walkTo(dx - 5, 9, dt, 5.5)) { ph = 3; t0 = t; setDoor(doors[0], false, p); p.hx = 1; p.hz = 0; }
+        } else if (t - t0 > 0.7) { sfx.ding(); return true; }
+        return false;
+      },
+    });
+  }
+  // výstup: křeček seskočí předními dveřmi na nástupiště a rozběhne se za holkami
+  const exitScene = (() => {
+    let ph = 0, t0 = 0, from = null;
+    const dx = DOORS[LAST] + DW / 2;
+    return {
+      cam: [dx - 9, 4.5, W + 20, dx + 6, 1.5, W + 6],
+      step(dt, { p, t, walkTo, sfx }) {
+        animDoors(dt);
+        if (ph === 0) { from = [p.x, p.y, p.z]; ph = 1; t0 = t; }
+        if (ph === 1) {
+          const k = Math.min(1, (t - t0) / 0.55);
+          p.x = from[0] + (dx - from[0]) * k; p.z = from[2] + (W + 8 - from[2]) * k;
+          p.y = from[1] + (-1 - from[1]) * k + Math.sin(Math.PI * k) * 1.8;
+          p.hx = 0; p.hz = 1; p.walking = true;
+          if (k >= 1) ph = 2;
+        } else if (ph === 2) {
+          p.y = -1;
+          if (walkTo(dx + 9, W + 12, dt, 5)) { ph = 3; t0 = t; setDoor(doors[LAST], false); p.hx = 1; p.hz = 0.15; }
+        } else {
+          const k = t - t0;
+          p.y = -1 + (k < 1.05 ? Math.abs(Math.sin(k * 6)) * 1.3 : 0);      // radostné poskočení
+          if (k > 1.4) { sfx.ding(); return true; }
+        }
+        return false;
+      },
+    };
+  })();
   const openFinal = (p) => {
     final = true;
     finalSign.visible = true;
     doors.forEach((d, i) => setDoor(d, i === LAST, p));
     platFloor.y0 = -1; platFloor.y1 = 0;
-    L.goal([DOORS[LAST], -0.5, W + 1.6, DOORS[LAST] + DW, 12, W + 14]);
+    L.goal([DOORS[LAST], -0.5, W + 1.6, DOORS[LAST] + DW, 12, W + 14], exitScene);
   };
   finalSign.visible = false;
   L.tick((dt, { p, hurt, toast, sfx, G }) => {
@@ -304,10 +362,8 @@ export function buildWorld3(L) {
     for (const s of straps) s.rotation.z = -lean;
 
     // dveře se rozjíždějí do stran; ven se smí jen předními na Vysočanské
+    animDoors(dt);
     for (const d of doors) {
-      d.k += ((d.open ? 1 : 0) - d.k) * Math.min(1, dt * 6);
-      d.leaves[0].position.x = d.d + DW / 4 - d.k * (DW / 2 - 0.4);
-      d.leaves[1].position.x = d.d + DW * 0.75 + d.k * (DW / 2 - 0.4);
       if (d.open && !final && p.z > W + 0.1 && p.x > d.d - 1 && p.x < d.d + DW + 1) {
         hurt();
         p.z = W - 2.5; p.vz = -7;

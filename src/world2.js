@@ -390,7 +390,6 @@ export function buildWorld2(L) {
   // nástupiště; kdo na něj vyběhne, je v cíli
   L.block(-406, 0, -235, -398.4, 0.6, -170, 0xcfd3d6, { cast: false });
   deco(-399.2, 0.6, -235, -398.6, 0.63, -170, 0xf2c94c, { cast: false });
-  L.goal([-406, 0.5, -235, -398.4, 9, -170]);
   // přístřešek a cedule
   for (const z of [-226, -214]) deco(-405.6, 0.6, z - 0.2, -405.2, 8, z + 0.2, 0x59626b);
   deco(-405.8, 8, -227, -401.6, 8.3, -213, 0x59626b);
@@ -411,11 +410,54 @@ export function buildWorld2(L) {
     add(M.box(6.8, 0.5, 26, 0x8c97a1), 0, 9.5, 0);
     add(M.box(0.2, 3, 0.2, 0x3a3f45), 0, 11, 3);
     add(M.box(3, 0.15, 0.2, 0x3a3f45), 0, 12.5, 3);
-    for (const z of [-8, 0, 8]) add(M.box(7.56, 6.4, 3, 0xe0b23a), 0, 4.6, z);     // dveře
+    g.userData.doors = [-8, 0, 8].map((z) => {
+      add(M.box(7.5, 6.4, 3, 0x1b1e22), 0, 4.6, z);                               // tma za dveřmi
+      const d = add(M.box(7.56, 6.4, 3, 0xe0b23a), 0, 4.6, z);                     // dveře
+      d.userData.z = z;
+      return d;
+    });
     for (const z of [-9, 9]) add(M.box(6.4, 1.1, 5, 0x2b2f36), 0, 0.6, z);
     return g;
   }
-  for (const z of [-218.5, -190.5]) L.put(tramMesh(), -412, 0, z);
+  const trams = [-218.5, -190.5].map((z) => L.put(tramMesh(), -412, 0, z));
+  // cíl: kdo vyběhne na nástupiště, nastoupí nejbližšími dveřmi a tramvaj odjede
+  {
+    let door = null, dz = 0, ph = 0, t0 = 0;
+    L.goal([-406, 0.5, -235, -398.4, 9, -170], {
+      cam: [-399.5, 3.6, -190, -411, 3.2, -202],
+      begin({ p, G }) {
+        let best = 1e9;
+        for (const tr of trams) for (const d of tr.userData.doors) {
+          const z = tr.position.z + d.userData.z;
+          if (Math.abs(z - p.z) < best) { best = Math.abs(z - p.z); door = d; dz = z; }
+        }
+        G.sceneCam = [-399.2, 3.4, dz + 8, -411, 3.4, dz - 2.5];
+      },
+      step(dt, { p, t, walkTo, sfx }) {
+        if (ph === 0) { if (walkTo(-404.9, dz, dt, 5)) { ph = 1; t0 = t; p.hx = -1; p.hz = 0; } }
+        else if (ph === 1) {                                                        // dveře se odsunou
+          const k = Math.min(1, (t - t0) / 0.5);
+          door.position.z = door.userData.z + 3 * k;
+          if (k >= 1) { ph = 2; t0 = t; }
+        } else if (ph === 2) {                                                      // hop dovnitř
+          const k = Math.min(1, (t - t0) / 0.55);
+          p.x = -404.9 - 4.9 * k; p.y = 0.6 + 0.8 * k + Math.sin(Math.PI * k) * 1.4;
+          p.hx = -1; p.hz = 0; p.walking = true;
+          if (k >= 1) { ph = 3; t0 = t; p.hidden = true; }
+        } else if (ph === 3) {                                                      // dveře se zavřou
+          const k = Math.min(1, (t - t0) / 0.5);
+          door.position.z = door.userData.z + 3 * (1 - k);
+          if (k >= 1) { ph = 4; t0 = t; sfx.ding(); }
+        } else {                                                                    // tramvaj odjíždí
+          const d = (t - t0) * 16 * dt;
+          for (const tr of trams) tr.position.z -= d;
+          p.z -= d;
+          if (t - t0 > 2.3) return true;
+        }
+        return false;
+      },
+    });
+  }
   L.block(-415.8, 0, -232.2, -408.2, 9.8, -176.8, 0, { hide: true });
   // druhá tramvaj jezdí po vzdálenější koleji, tam se křeček nedostane
   for (const k of [0, 1]) {

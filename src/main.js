@@ -321,6 +321,7 @@ function startLevel(kind, level = 1) {
   setInputEnabled(false);
   setInputEnabled(true);
   if (level > 1) toast(`Level ${level}: ${LEVEL_NAMES[level - 1]}`, 1800);
+  if (G.introScene) { startScene(G.introScene); G.cam.sb = 1; }
 }
 
 // Pavouk z Blenderu s nohama, které se dají rozhýbat; bez souboru se poskládá z koulí.
@@ -526,7 +527,10 @@ function makeApi(G) {
     },
     zone(x, y, z, r, yaw) { G.checkpoints.push({ x, y, z, r, yaw, done: false }); },
     tip(x0, z0, x1, z1, y, text) { G.hints.push({ x0, x1, z0, z1, y, text }); },
-    goal(box) { G.finishBox = box; },
+    // scene: krátká animace, která se přehraje po doběhnutí do cíle a teprve pak je level hotový
+    goal(box, scene) { G.finishBox = box; G.finishScene = scene || null; },
+    // animace na začátku levelu
+    intro(scene) { G.introScene = scene; },
     spinner(mesh, axis, speed) { G.spinners.push({ mesh, axis, speed }); },
     autoDoor(d) { d.k = 0; G.autoDoors.push(d); },
     lift(d) { d.open = false; G.lift = d; },
@@ -544,7 +548,7 @@ function makeApi(G) {
     pickup(type, mesh, x, y, z) { if (type === 'seed') G.seedsTotal++; G.pickups.push({ type, x, y, z, mesh: add(mesh, x, y, z) }); },
     // funkce, která se volá každý snímek; level si v ní hýbe vlastními věcmi
     tick(fn) { G.tickers.push(fn); },
-    clock(minutes) { G.clock0 = minutes; },
+    clock(minutes) { G.clock0 = minutes; $('hud-clock').textContent = `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`; },
   });
   return L;
 }
@@ -882,13 +886,37 @@ function update(dt) {
   }
 
   if (p.y < G.minY) { G.hearts = 0; die(); }
-  if (G.finishBox ? hit(pb, G.finishBox) : p.x >= G.finishX) win();
+  if (G.finishBox ? hit(pb, G.finishBox) : p.x >= G.finishX) { if (G.finishScene) startScene({ ...G.finishScene, win: true }); else win(); }
 
   const hint = G.hints.find((h) => p.x >= h.x0 && p.x <= h.x1 && (h.z0 === undefined || (p.z >= h.z0 && p.z <= h.z1 && Math.abs(p.y - h.y) < 5)));
   $('hint').classList.toggle('hidden', !hint);
   if (hint && $('hint').textContent !== hint.text) $('hint').textContent = hint.text;
   const mins = G.clock0 + Math.floor(G.time / 3);
   $('hud-clock').textContent = `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`;
+}
+
+// ---- krátká animace bez ovládání (nástup do tramvaje, výstup): level dodá krok a místo pro kameru
+function startScene(sc) {
+  const p = G.player;
+  G.state = 'scene';
+  setInputEnabled(false);
+  $('hint').classList.add('hidden');
+  p.vx = p.vy = p.vz = 0; p.inv = 0;
+  G.scene = { ...sc, t: 0 };
+  G.sceneCam = sc.cam;
+  if (sc.begin) sc.begin({ p, G });
+}
+function updateScene(dt) {
+  const sc = G.scene, p = G.player;
+  sc.t += dt;
+  p.walking = false;
+  $('hint').classList.add('hidden');
+  if (!sc.step(dt, { p, G, t: sc.t, walkTo, sfx, toast, cam: (v) => { G.sceneCam = v; } })) return;
+  G.scene = null;
+  p.walking = false;
+  if (sc.win) { win(); return; }
+  G.state = 'play';
+  setInputEnabled(true);
 }
 
 // ---- jízda výtahem ve volném světě: křeček vejde, dveře se zavřou, dole zase vyjde
@@ -998,12 +1026,12 @@ function updateVisuals(dt) {
   m.position.set(p.x, p.y, p.z);
   // model se dívá k +z; ve 2D ho natočíme tři čtvrtě k divákovi, ve 3D přesně po směru běhu
   const target = G.is3d ? Math.atan2(p.hx, p.hz) : p.face * 1.05;
-  if (G.state !== 'ride') p.walking = false;
+  if (G.state !== 'ride' && G.state !== 'scene') p.walking = false;
   let diff = target - m.rotation.y;
   diff = Math.atan2(Math.sin(diff), Math.cos(diff));
   m.rotation.y += diff * Math.min(1, dt * 14);
   inner.rotation.y = p.spin > 0 ? inner.rotation.y + dt * 32 : 0;
-  m.visible = !(p.inv > 0 && Math.floor(p.inv * 12) % 2 === 0) || G.state !== 'play';
+  m.visible = !p.hidden && (!(p.inv > 0 && Math.floor(p.inv * 12) % 2 === 0) || G.state !== 'play');
   const run = (p.onGround && Math.hypot(p.vx, p.vz) > 1) || p.walking;
   inner.position.y = run ? Math.abs(Math.sin(G.time * 18)) * 0.07 : 0;
   m.userData.feet.forEach((f, i) => { f.position.y = 0.07 + (run ? Math.max(0, Math.sin(G.time * 22 + i * 1.6)) * 0.1 : 0); });
@@ -1063,6 +1091,13 @@ function updateVisuals(dt) {
       camPos.lerp(tmpV.set(lf.mid, y + 3.4, lf.zFront + 10), e);
       camLook.lerp(tmpV.set(lf.mid, y + 2.4, lf.zFront - 4), e);
     }
+    // při animaci se kamera postaví tam, kam ji chce level
+    c.sb = THREE.MathUtils.clamp((c.sb || 0) + (G.state === 'scene' || (G.state === 'win' && G.sceneCam) ? 1.6 : -1.6) * dt, 0, 1);
+    if (c.sb > 0 && G.sceneCam) {
+      const v = G.sceneCam, e = c.sb * c.sb * (3 - 2 * c.sb);
+      camPos.lerp(tmpV.set(v[0], v[1], v[2]), e);
+      camLook.lerp(tmpV.set(v[3], v[4], v[5]), e);
+    }
     camera.position.copy(camPos);
     camera.lookAt(camLook);
   } else {
@@ -1087,6 +1122,7 @@ function frame(now) {
   if (G) {
     for (let left = dt; left > 0.0001 && G.state === 'play'; left -= 1 / 60) update(Math.min(left, 1 / 60));
     if (G.state === 'ride' && G.ride) updateRide(dt);
+    if (G.state === 'scene' && G.scene) updateScene(dt);
     if (G.state !== 'pause') updateVisuals(dt);
   }
   renderer.render(scene, camera);
