@@ -52,26 +52,25 @@ Ráno v pokojíčku. Holky si berou batohy a utíkají na tramvaj. Dvířka klec
 Podle Marcelových leteckých snímků a fotek z 25. 12. Škola je ZŠ Špitálská (Bumbálek): modrá budova s oranžovým vchodem.
 
 - **Čas:** 12:20 až 13:00
-- **Kde:** zastávka Vysočanská (označník, přístřešek s lavičkou), park na náměstí OSN, ulice před školou a prostranství u vchodu. Do školy se nejde.
+- **Kde:** zastávka Vysočanská (označník, přístřešek s lavičkou, vstup do metra se stánky, naproti nákupní centrum Fénix), park na náměstí OSN, ulice před školou a prostranství u vchodu. Do školy se nejde.
 - **Příběh:** Křeček si na lavičce zdříml a je po poledni. Běží přes park ke škole. Holky se v levelu neobjeví, křeček je jen těsně míjí.
 - **Cesta:** od zastávky na východ, parkem na sever kolem modré plastiky, znovu na východ a přes přechod ke škole. Vedou ji semínka.
 - **Nástrahy:** nohy lidí na cestách, pavouci v trávě, cyklista na cestě (u Faflíka dva), auta na ulici před školou. Holubi jen uletí.
 - **V parku:** historická zvonička s křížkem, modrá plastika, kulatý záhon, lavičky (na některých leží mrkev).
-- **Konec:** u dveří školy zazvoní, dveře se rozjedou a děti se vyhrnou ven. Natálka s Terezkou mezi nimi nejsou.
-- **Komiks po levelu (zatím není):** Holky už odešly samy. Před školou stojí tátova zelená Mazda 3 a ze zadku jí visí lano. Křeček se ho chytne.
+- **Konec (animace):** u dveří školy zazvoní, dveře se rozjedou a děti se vyhrnou ven. Natálka s Terezkou mezi nimi nejsou. Křeček si všimne tátovy zelené Mazdy 3, ze které visí lano, doběhne k ní, chytne se a auto se rozjede.
 
-## Level 5: Na laně za Mazdou (návrh)
+## Level 5: Na laně za Mazdou (návrh, poslední level)
 
-Marcelův nápad z 25. 12.
+Marcelův nápad a mapa z 25. 12. Na mapě je škola označená jako „začátek posledního levelu“ a domov jako „konec“.
 
 - **Čas:** 13:00
-- **Kde:** ulice od školy zpátky domů.
-- **Příběh:** Křeček visí na laně za zelenou Mazdou 3 a auto ho táhne cestou domů.
-- **Jak se hraje:** auto jede samo, hráč se na laně jen houpe doleva a doprava a skáče. Uhýbá se tomu, co je na silnici.
-- **Nástrahy (návrh):** kanály, louže, kužely, protijedoucí auta, tramvajové koleje, obrubníky v zatáčkách. Na červené se chvíli stojí a dá se nadechnout.
-- **Cíl:** Mazda zastaví před tátovým domem.
+- **Trasa:** stejná jako tramvaj, jen opačně. Od školy Špitálskou na Kolbenovu, kolem metra Vysočanská a Fénixu, po Freyově na jih, doleva na Poděbradskou a ze zastávky sídlištěm domů.
+- **Příběh:** Křeček visí na laně za zelenou Mazdou 3 a auto ho táhne domů.
+- **Jak se hraje:** auto jede samo, hráč se na laně houpe doleva a doprava a skáče. Uhýbá se tomu, co je na silnici.
+- **Nástrahy (návrh):** kanály, louže, kužely, protijedoucí auta, tramvajové koleje a tramvaj, obrubníky v zatáčkách. Na červené se chvíli stojí a dá se nadechnout.
+- **Cíl:** domov, dům holek z levelu 1.
 
-## Level 6: Tátův dům (návrh, garáž vypuštěna)
+## Level 6: Tátův dům (starší návrh, podle mapy z 25. 12. nejspíš odpadá)
 
 - **Čas:** 14:00
 - **Kde:** vchod tátova domu a výtah do 12. patra. Garáž se podle domluvy z 25. 12. vynechává.
@@ -81,7 +80,7 @@ Marcelův nápad z 25. 12.
 - **Cíl:** dveře tátova bytu ve 12. patře.
 - **Komiks po levelu:** Na dveřích lísteček: „Jsme na bruslích, pak jedeme domů.“ Křeček si povzdechne a podívá se z okna. Dole je vidět jejich dům.
 
-## Level 7: Návrat a zvonek (návrh)
+## Level 7: Návrat a zvonek (starší návrh, nejspíš odpadá; zvonek se dá použít jako finále levelu 5)
 
 - **Čas:** 17:00, stmívá se
 - **Kde:** sídliště z levelu 2 opačným směrem a dům z levelu 1 zdola nahoru.
@@ -103,4 +102,5 @@ Poslední obrázek: oba křečci v kleci, za oknem noc. Nápis: „Hru vyrobil t
 3. Bydlí babička se Sheldonem opravdu v tátově domě, nebo jinde? Jestli jinde, Sheldon může být jen na procházce na sídlišti.
 4. Brusle: stačí je mít v komiksu, nebo má být zimní stadion vlastní level?
 5. Vyřešeno 25. 12.: level 4 je cesta parkem ke škole podle leteckých snímků, do školy se nejde.
-6. Level 5 na laně: kudy Mazda jede (stejnou cestou jako tramvaj, nebo jinudy) a kde level končí, u tátova domu, nebo u domu holek?
+6. Vyřešeno 25. 12.: Mazda jede trasou tramvaje opačně a level končí doma.
+7. Je level 5 opravdu poslední? Pak odpadá tátův dům se Sheldonem i večerní návrat a hra končí závěrečným komiksem u dveří bytu.
