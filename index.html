@@ -11,12 +11,21 @@
 <title>Křečci na útěku</title>
 <meta name="claude:search" content="Křečci na útěku je 3D skákačka v prohlížeči. Hráč si vybere jednoho ze dvou křečků a pohled z boku nebo zezadu, běhá, skáče, střílí semínka po pavoucích a uhýbá dupajícím nohám na cestě z pokojíčku ven z domu. Plošinovka, hopsačka, dětská hra s ovládáním klávesnicí i dotykem.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css">
-<script type="importmap">
-{ "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-} }
+<script>
+// Aby prohlížeč po vydání nové verze nenechal starý skript u nové stránky, dostávají soubory hry
+// za adresu číslo, které se každou hodinu změní. Stránka, styly a všechny moduly se tak načtou znovu a spolu.
+(function () {
+  var v = Math.floor(Date.now() / 3600000);
+  window.__v = v;
+  var files = ['assets', 'audio', 'bonus1', 'comic', 'input', 'kit', 'level1', 'levels2d', 'main', 'models', 'world1', 'world2', 'world3', 'world4', 'world5'];
+  var imports = {
+    'three': 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',
+    'three/addons/': 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/'
+  };
+  files.forEach(function (f) { imports['./src/' + f + '.js'] = './src/' + f + '.js?v=' + v; });
+  document.write('<link rel="stylesheet" href="style.css?v=' + v + '">');
+  document.write('<script type="importmap">' + JSON.stringify({ imports: imports }) + '<\/script>');
+})();
 </script>
 </head>
 <body>
@@ -141,6 +150,6 @@
 
 <div id="rotate">Na šířku se hraje líp.<br>Otoč telefon, nebo klepni a hraj takhle.</div>
 
-<script type="module" src="src/main.js"></script>
+<script>document.write('<script type="module" src="src/main.js?v=' + window.__v + '"><\/script>');</script>
 </body>
 </html>

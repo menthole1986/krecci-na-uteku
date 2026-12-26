@@ -238,7 +238,7 @@ export function buildBonus1(L) {
   L.autoRun();
   const PITCH = 0.36;
   L.cam({ back: 1.4, pitch: PITCH, lookUp: 2.3, fixed: true });
-  L.block(-5, -1, -7, 5, 0, 7, 0, { hide: true });         // neviditelná podlaha pod křečkem
+  L.block(-5, -1, -4.6, 5, 0, 4.6, 0, { hide: true });     // neviditelná podlaha pod křečkem v kolečku
   L.trip(STOPS.map((s) => ({ k: s.km / TRIP_KM, name: s.name })));
 
   let seedN = 4711;
@@ -288,7 +288,7 @@ export function buildBonus1(L) {
 
   // ---------- klec kolem: piliny, mříže, domeček, miska, napáječka, druhý křeček
   const FLOOR = -0.6;
-  L.block(-24, FLOOR - 1, -17, 46, FLOOR, 17, 0xe8cf9a, { ghost: true, tex: 'plaster', cast: false });
+  L.block(-24, FLOOR - 1, -17, 46, FLOOR, 17, 0xe8cf9a, { tex: 'plaster', cast: false });   // po pilinách se v Olomouci běhá
   {
     const barGeo = new THREE.CylinderGeometry(0.15, 0.15, 36, 6), barMat = std(0xd0d7de, { metalness: 0.5, roughness: 0.35 });
     const bar = (x, z) => { const m = new THREE.Mesh(barGeo, barMat); m.position.set(x, FLOOR + 18, z); L.raw(m); };
@@ -318,7 +318,8 @@ export function buildBonus1(L) {
   // miska s jídlem
   L.put(M.cyl(2.6, 1.3, 0x74c0fc, 2.9), 23, FLOOR + 0.65, 10.5);
   L.put(M.sph(2.3, 0xe9c46a, 1, 0.35, 1), 23, FLOOR + 1.3, 10.5, false);
-  for (let i = 0; i < 7; i++) L.put(M.makeSeed(), 21.8 + rnd() * 2.4, FLOOR + 2.1, 9.4 + rnd() * 2.2, false).scale.setScalar(2.4);
+  const bowlSeeds = [];
+  for (let i = 0; i < 7; i++) { const m = L.put(M.makeSeed(), 21.8 + rnd() * 2.4, FLOOR + 2.1, 9.4 + rnd() * 2.2, false); m.scale.setScalar(2.4); bowlSeeds.push(m); }
   {
     const src = A.instance('carrot');
     if (src) { const c = A.fitTo(src, -1.2, 0, -0.8, 1.2, 3.4, 0.8, 0, true); c.rotation.z = 0.9; c.position.set(24.4, FLOOR + 1.4, 11.2); L.raw(c); }
@@ -424,7 +425,22 @@ export function buildBonus1(L) {
     }
     items.sort((a, b) => a.s - b.s);
   }
-  L.seedsTotal(G_total);
+  // ---------- zastávka v Olomouci: křeček vyleze z kolečka a posbírá semínka po kleci
+  const cageSeeds = [
+    [-20, -13], [-20, 0], [-20, 13], [-12, -10], [-12, 10], [-4, -13], [-4, 13], [6, -13], [6, 13], [12, 0], [14, -14], [14, 13],
+    [18, -3], [20, 3], [26, -3], [34, -13], [34, -4], [34, 5], [42, -13], [42, 0], [42, 13], [30, 13], [38, 9], [28, 3],
+    [22, 10, 1.6], [23.6, 11.6, 1.6], [24.2, 9.4, 1.6],                  // tři leží v misce, pro ty se musí vyskočit
+  ].map(([x, zz, up = 0]) => {
+    const m = M.makeSeed(); m.scale.setScalar(2.3); m.visible = false;
+    L.put(m, x, FLOOR + 1 + up, zz, false);
+    return { x, y: FLOOR + 1 + up, z: zz, m, got: false };
+  });
+  // zdi klece, domeček, miska a spodek kolečka; platí jen při pauze, za jízdy by křečkovi překážely
+  const cageSolids = [
+    [-25, FLOOR, -18, -24, 40, 18], [46, FLOOR, -18, 47, 40, 18], [-25, FLOOR, -18, 47, 40, -17], [-25, FLOOR, 17, 47, 40, 18],
+    [21, FLOOR, -14.5, 31, FLOOR + 6, -6], [20.6, FLOOR, 8.1, 25.4, FLOOR + 1.9, 12.9], [-6, FLOOR, -4.9, 6, 4, 4.9],
+  ].map(([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1, bouncy: false }));
+  L.seedsTotal(G_total + cageSeeds.length);
   // zatáčky a brzdění: kolečko se nakloní a křečka to táhne ke kraji
   const events = [];
   for (let s = 230; s < TOTAL - 120; s += 190 + rnd() * 110) {
@@ -437,10 +453,82 @@ export function buildBonus1(L) {
   let d = 0, z = 0, vz = 0, cpD = 0, redo = false, ended = false, slow = 0, stopI = 1, tk = 0, lampX = 0;
   let i0 = 0, ev = null, evT = 0, hintT = 0, hintText = '', border = false, tun = null, clock = 0;
   const say = (text, secs = 2.6) => { hintText = text; hintT = secs; };
+  let mode = 'run', cageDone = false, wOff = 0, wVel = 0, lastV = V0, cageLeft = cageSeeds.length;
+  const SIDE_CAM = [-15, 9, 29, 3, 2.4, 2], LAND = [3, 10.5];
+  const spin = (dt) => { wOff -= (wVel * dt) / R; wheel.rotation.z = -d / R + wOff; };
+  // animace: kolečko dojede, křeček vyskočí otevřenou stranou ven na piliny
+  let from = null, step1 = 0, speed0 = 0;
+  const outScene = {
+    cam: SIDE_CAM,
+    begin({ p, G }) { from = [p.x, p.y, p.z]; G.camRoll = 0; G.hints = []; wVel = lastV; step1 = 0; },
+    step(dt, { p, G, t, toast, sfx }) {
+      wVel = Math.max(0, wVel - dt * 9); spin(dt);
+      if (step1 === 0) { step1 = 1; toast('Olomouc! Pauza na benzínce.', 2200); sfx.ding(); }
+      const u = clamp01((t - 1.5) / 0.8);
+      if (step1 === 1 && u > 0) { step1 = 2; sfx.jump(); }
+      p.x = from[0] + (LAND[0] - from[0]) * u; p.z = from[2] + (LAND[1] - from[2]) * u;
+      p.y = from[1] + (FLOOR - from[1]) * u + Math.sin(u * Math.PI) * 3.4;
+      if (u > 0 && u < 1) { p.hx = 0.3; p.hz = 0.95; }
+      p.walking = wVel > 1;
+      if (step1 === 2 && t > 2.7) { step1 = 3; toast('Posbírej všechna semínka v kleci!', 2400); }
+      if (t < 3.6) return false;
+      // od teď se po kleci běhá volně
+      mode = 'cage'; G.tow = false; G.autoRun = false; G.camLookUp = 0;
+      for (const sd of cageSolids) G.solids.push(sd);
+      for (const sd of cageSeeds) sd.m.visible = !sd.got;
+      for (const m of bowlSeeds) m.visible = false;           // v misce zůstanou jen ta, která se dají sebrat
+      speed0 = G.cfg.speed; G.cfg.speed = speed0 * 1.45;      // klec je velká, ať se po ní běhá svižně
+      p.vx = p.vy = p.vz = 0; p.y = FLOOR; p.hx = 1; p.hz = 0; G.cam.yaw = 0; G.cam.pitch = 0.34;
+      G.cp = { x: LAND[0], y: FLOOR, z: LAND[1], yaw: 0 };
+      return true;
+    },
+  };
+  // animace: křeček doběhne ke kolečku, skočí dovnitř, kolečko se roztočí a jede se dál
+  let step2 = 0, t2 = 0;
+  const inScene = {
+    cam: SIDE_CAM,
+    begin({ p, G }) {
+      for (const sd of cageSolids) { const i = G.solids.indexOf(sd); if (i >= 0) G.solids.splice(i, 1); }
+      G.hints = []; p.y = FLOOR; step2 = 0; wVel = 0; G.cfg.speed = speed0;
+    },
+    step(dt, { p, G, t, walkTo, toast, sfx }) {
+      if (step2 === 0) {
+        if (walkTo(LAND[0], LAND[1], dt, 12)) { step2 = 1; t2 = t; sfx.jump(); }
+        return false;
+      }
+      const u = clamp01((t - t2) / 0.8);
+      p.x = LAND[0] * (1 - u); p.z = LAND[1] * (1 - u);
+      p.y = FLOOR * (1 - u) + Math.sin(u * Math.PI) * 3.4;
+      if (u < 1) { p.hx = -0.3; p.hz = -0.95; }
+      else { p.hx = 1; p.hz = 0; p.walking = true; wVel = Math.min(lastV, wVel + dt * 9); spin(dt); }
+      if (step2 === 1 && u >= 1) { step2 = 2; toast('Jedeme dál! Další zastávka Žilina.', 2300); sfx.ding(); }
+      if (t - t2 < 2.4) return false;
+      mode = 'run'; G.tow = true; G.autoRun = true; G.camLookUp = 2.3; z = 0; vz = 0; slow = 1.6;
+      G.cam.yaw = 0; G.cam.pitch = PITCH; G.cp = { x: 0, y: 0, z: 0, yaw: 0 };
+      return true;
+    },
+  };
   const dbg = { items, events, total: TOTAL };
 
-  L.tick((dt, { p, G, hurt, toast, sfx, hud }) => {
+  L.tick((dt, { p, G, hurt, toast, sfx, hud, scene }) => {
     if (G.state !== 'play') return;
+    if (mode === 'cage') {
+      // pauza v Olomouci: auto stojí, křeček běhá po kleci a sbírá semínka
+      clock += dt;
+      for (const sd of cageSeeds) {
+        if (sd.got) continue;
+        sd.m.rotation.y += dt * 3; sd.m.position.y = sd.y + Math.sin(clock * 3 + sd.x) * 0.15;
+        if (Math.hypot(sd.x - p.x, sd.z - p.z) > 1.7 || Math.abs(sd.y - (p.y + 0.8)) > 1.7) continue;
+        sd.got = true; sd.m.visible = false; cageLeft--; G.seeds++; sfx.seed(); hud();
+      }
+      buddy.position.y = FLOOR + Math.abs(Math.sin(clock * 5)) * 0.7;
+      G.camRoll = 0;
+      G.hints = [{ x0: -999, x1: 999, text: cageLeft > 3 ? `Posbírej semínka v kleci. Zbývá ${cageLeft}.` : cageLeft > 0 ? `Ještě ${cageLeft}! Mrkni do misky s jídlem.` : 'Hotovo!' }];
+      L.tripAt(d / TOTAL, 'Olomouc · pauza', `${Math.round(d / U)} km`);
+      dbg.mode = mode; dbg.cage = cageSeeds; G.b1 = dbg;
+      if (cageLeft === 0) { toast('Všechna semínka! Zpátky do kolečka.', 1800); scene(inScene); }
+      return;
+    }
     if (redo) {                                           // po ztrátě všech srdíček zpátky do posledního města
       redo = false; d = cpD; z = 0; vz = 0; ev = null; slow = 1.2; i0 = 0;
       for (const it of items) it.mesh.visible = false;
@@ -453,14 +541,16 @@ export function buildBonus1(L) {
     const k = d / TOTAL;
     slow = Math.max(0, slow - dt);
     const v = (V0 + (V1 - V0) * k) * (slow > 0 ? 0.55 : 1);
+    lastV = v;
     d = Math.min(TOTAL, d + v * dt);
-    wheel.rotation.z = -d / R;
+    wheel.rotation.z = -d / R + wOff;
 
     // města po cestě: cedule, krátké zvolnění a místo, odkud se pokračuje po pádu
     const next = stopS[stopI];
     if (next && d >= next.s && stopI < stopS.length - 1) {
-      toast(`${next.name}!`, 1700); sfx.ding();
       cpD = next.s; slow = 2.4; stopI++;
+      if (next.name === 'Olomouc' && !cageDone) { cageDone = true; scene(outScene); return; }   // v půlce cesty ven z kolečka
+      toast(`${next.name}!`, 1700); sfx.ding();
     }
     if (!border && d > 352 * U) { border = true; say('Jsme na Slovensku!', 3); sfx.ding(); }
     const prev = stopS[stopI - 1], to = stopS[Math.min(stopI, stopS.length - 1)];
@@ -543,7 +633,7 @@ export function buildBonus1(L) {
 
     hintT -= dt;
     G.hints = hintT > 0 ? [{ x0: -99, x1: 99, text: hintText }] : [];
-    dbg.d = d; dbg.z = z; dbg.v = v; dbg.tk = tk; dbg.jump = (to) => { d = to; i0 = 0; }; G.b1 = dbg;
+    dbg.mode = mode; dbg.d = d; dbg.z = z; dbg.v = v; dbg.tk = tk; dbg.jump = (to) => { d = to; i0 = 0; }; G.b1 = dbg;
 
     if (d >= TOTAL && !ended) { ended = true; L.goal([-6, -2, -9, 6, 14, 9], arrive); }
   });

@@ -102,8 +102,9 @@ Od 26. 12. má Natálka ve všech levelech i komiksech světle fialový top a sv
 - **Tunely:** Višňové (za Žilinou) a Branisko (před Prešovem). Na chvíli se setmí a kolem běží dvě řady žlutých lamp.
 - **Sbírání:** semínka vedou volnou dráhou, mrkev vrací srdíčko.
 - **Ukazatel cesty:** nahoře na obrazovce, mezi jakými městy auto právě je a kolik kilometrů má za sebou.
-- **Města:** v Hradci Králové, Olomouci, Žilině, Popradu a Prešově kolečko na chvíli zvolní. Po ztrátě všech srdíček se pokračuje od posledního města.
-- **Délka:** zhruba 5 minut za Lili, o něco kratší a rychlejší za Faflíka.
+- **Zastávka v Olomouci (půlka cesty):** auto zastaví na benzínce, kolečko dojede a křeček vyskočí ven do klece (animace). Tam volně běhá a musí posbírat všech 27 semínek, tři z nich leží v misce s jídlem a musí se pro ně vyskočit. Po posledním semínku doběhne ke kolečku, skočí dovnitř, kolečko se roztočí a jede se dál na Žilinu (animace).
+- **Města:** v Hradci Králové, Žilině, Popradu a Prešově kolečko na chvíli zvolní. Po ztrátě všech srdíček se pokračuje od posledního města.
+- **Délka:** zhruba 5 minut běhu v kolečku za Lili (za Faflíka o něco méně) a k tomu sbírání v kleci v Olomouci.
 - **Závěr (animace):** Lemešany, béžový dům číslo 218 s hnědou střechou. Mazda zastaví u plotu, z domu vyběhne čivava Sheldon a za ním babička Marika a dědeček Marian. Všichni mávají, holky nesou klece.
 
 ## Na co potřebuju odpověď
