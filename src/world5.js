@@ -310,7 +310,7 @@ export function buildWorld5(L) {
   });
 
   // ================= konec: holky jsou doma
-  const natalka = L.put(K.girl(8.4, 0xd9662b, false, 0x2b8a3e), 201, 0, 389.4);
+  const natalka = L.put(K.girl(8.4, 0xd9662b, false, 0xc9a8ef, Math.PI / 2, 0x9cc9ee), 201, 0, 389.4);
   const terezka = L.put(K.girl(6.8, 0x2a1c14, true, 0xf2c230), 201, 0, 393);
   const hearts = [];
   for (let i = 0; i < 10; i++) { const m = L.put(M.sph(0.28, 0xff4f7b, 1, 1, 0.5), 0, -50, 0, false); hearts.push({ m, t0: 3.2 + i * 0.28, x: 207.5 + rnd() * 3.5, z: 389 + rnd() * 5 }); }

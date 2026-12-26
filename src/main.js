@@ -11,7 +11,8 @@ import { buildWorld3 } from './world3.js';
 import { buildWorld4 } from './world4.js';
 import { buildWorld5 } from './world5.js';
 import { buildSide2, buildSide3, buildSide4, buildSide5 } from './levels2d.js';
-import { titleArt, portrait, introPanels, playComic } from './comic.js';
+import { titleArt, portrait, introPanels, tripPanels, playComic } from './comic.js';
+import { buildBonus1, buildBonus1Intro } from './bonus1.js';
 
 // Jména na jednom místě, ať se dají snadno opravit.
 const NAMES = { lili: 'Lili', faflik: 'Faflík' };
@@ -26,7 +27,9 @@ const HALF_WIDTH = 3.5;           // jak daleko od středu může křeček ve 3D
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 const $ = (id) => document.getElementById(id);
 let MODE = '3d';                  // '3d' pohled zezadu, '2d' pohled z boku
-let LEVEL = 1;                    // levely 2 až 4 existují jen ve 3D
+let LEVEL = 1;
+let SECTION = 'story';            // 'story' je příběh, 'bonus' jsou levely navíc
+const BONUS_INTRO = 100, BONUS1 = 101;   // bonusové levely mají čísla od 100, jsou jen ve 3D
 const LEVELS = 5;
 const LEVEL_NAMES = ['Dům', 'Sídliště', 'Tramvaj', 'Park a škola', 'Cesta domů'];
 
@@ -279,7 +282,8 @@ function startLevel(kind, level = 1) {
   levelRoot = new THREE.Group();
   scene.add(levelRoot);
   const cfg = DIFF[kind];
-  const is3d = MODE === '3d';
+  const bonus = level >= 100;
+  const is3d = MODE === '3d' || bonus;
   G = {
     kind, cfg, is3d, level, movers: [], free: is3d, state: 'play', time: 0,
     spinners: [], autoDoors: [], lift: null, ride: null, finishBox: null, tickers: [], clock0: 7 * 60 + 40,
@@ -293,11 +297,14 @@ function startLevel(kind, level = 1) {
   scene.background = new THREE.Color(is3d ? 0xa9d4f2 : 0x2c2430);
   scene.fog = null;
   hemi.intensity = is3d ? 1.0 : 0.55;   // uvnitř místností je potřeba víc rozptýleného světla
+  G.hemi0 = hemi.intensity; sun.intensity = 1.9; fill.intensity = 0.7; scene.environmentIntensity = 0.3;
+  document.body.classList.toggle('bonus', level === BONUS1);
+  $('trip').classList.toggle('hidden', level !== BONUS1);
   resize();
   document.body.classList.toggle('mode3d', is3d);
 
   // 3D je volný svět podle půdorysu, 2D je cesta zleva doprava
-  (!G.free ? [buildLevel1, buildSide2, buildSide3, buildSide4, buildSide5][level - 1] : level === 5 ? buildWorld5 : level === 4 ? buildWorld4 : level === 3 ? buildWorld3 : level === 2 ? buildWorld2 : buildWorld1)(makeApi(G));
+  (level === BONUS1 ? buildBonus1 : level === BONUS_INTRO ? buildBonus1Intro : !G.free ? [buildLevel1, buildSide2, buildSide3, buildSide4, buildSide5][level - 1] : level === 5 ? buildWorld5 : level === 4 ? buildWorld4 : level === 3 ? buildWorld3 : level === 2 ? buildWorld2 : buildWorld1)(makeApi(G));
   // křeček vymodelovaný v Blenderu; kdyby soubor chyběl, poskládá se z koulí
   const body = A.instance(kind);
   if (body) {
@@ -322,7 +329,9 @@ function startLevel(kind, level = 1) {
   drawHud();
   setInputEnabled(false);
   setInputEnabled(true);
-  if (level > 1) toast(`Level ${level}: ${LEVEL_NAMES[level - 1]}`, 1800);
+  if (level > 1 && !bonus) toast(`Level ${level}: ${LEVEL_NAMES[level - 1]}`, 1800);
+  document.body.classList.toggle('noshoot', !!G.noShoot);
+  if (G.scale) { const q = G.player; q.w = q.d = q.h = 0.8 * G.scale; }
   if (G.camPitch) G.cam.pitch = G.camPitch;
   if (G.introScene) { startScene(G.introScene); G.cam.sb = 1; }
 }
@@ -554,7 +563,26 @@ function makeApi(G) {
     tow() { G.tow = true; },
     outdoor() { hemi.intensity = 1.0; },
     lead(n) { G.camLead = n; },
-    cam({ back, pitch, up }) { if (back) G.camBack = back; if (pitch) G.camPitch = pitch; if (up) G.camUp = up; },
+    cam({ back, pitch, up, lookUp, fixed }) { if (back) G.camBack = back; if (pitch) G.camPitch = pitch; if (up) G.camUp = up; if (lookUp) G.camLookUp = lookUp; if (fixed) G.camFixed = true; },
+    // ---- bonusové levely
+    noShoot() { G.noShoot = true; },
+    fullJump() { G.fullJump = true; },
+    size(k) { G.scale = k; },
+    autoRun() { G.autoRun = true; },
+    seedsTotal(n) { G.seedsTotal = n; },
+    winText(text) { G.winText = text; },
+    bg(c) { scene.background.set(c); if (scene.fog) scene.fog.color.set(c); },
+    dim(k) { hemi.intensity = G.hemi0 * k; sun.intensity = 1.9 * k; fill.intensity = 0.7 * k; scene.environmentIntensity = 0.3 * k; },
+    // ukazatel cesty nahoře: tečky měst a autíčko
+    trip(stops) {
+      $('trip-dots').innerHTML = stops.map((st) => `<i style="left:${(st.k * 100).toFixed(1)}%" title="${st.name}"></i>`).join('');
+    },
+    tripAt(k, text, km) {
+      $('trip-car').style.left = (Math.min(1, k) * 100).toFixed(2) + '%';
+      $('trip-fill').style.width = (Math.min(1, k) * 100).toFixed(2) + '%';
+      if ($('trip-text').textContent !== text) $('trip-text').textContent = text;
+      if ($('trip-km').textContent !== km) $('trip-km').textContent = km;
+    },
     clock(minutes) { G.clock0 = minutes; $('hud-clock').textContent = `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`; },
   });
   return L;
@@ -574,7 +602,7 @@ function toast(text, ms = 1100) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $('toast').classList.add('hidden'), ms);
 }
-const SCREENS = ['title', 'select', 'comic', 'pause', 'win'];
+const SCREENS = ['title', 'bonus', 'select', 'comic', 'pause', 'win'];
 function show(name) {
   for (const s of SCREENS) $('screen-' + s).classList.toggle('hidden', s !== name);
   const playing = name === null;
@@ -664,7 +692,7 @@ function movePlayer(dt) {
   if (p.jumpBuf > 0 && p.coyote > 0) { p.vy = cfg.jump; p.jumpBuf = 0; p.coyote = 0; sfx.jump(); }
   p.jumpBuf -= dt;
   const held = keys.jump || (!G.is3d && keys.up);
-  if (!held && p.vy > 5 && !p.bounced) p.vy -= 60 * dt;
+  if (!held && p.vy > 5 && !p.bounced && !G.fullJump) p.vy -= 60 * dt;   // krátký stisk je nízký skok; v kolečku je skok vždy celý
 
   p.x += p.vx * dt;
   for (const s of G.solids) {
@@ -745,7 +773,7 @@ function update(dt) {
   movePlayer(dt);
   p.inv -= dt; p.spinCd -= dt; p.shootCd -= dt; p.spin -= dt;
 
-  if (consume('shoot') && p.shootCd <= 0) {
+  if (consume('shoot') && p.shootCd <= 0 && !G.noShoot) {
     p.shootCd = 0.28;
     const m = M.makeShot();
     const dx = G.is3d ? p.hx : p.face, dz = G.is3d ? p.hz : 0;
@@ -859,7 +887,7 @@ function update(dt) {
     if (hit(pb, [c.x - c.w / 2, c.y, c.z - c.d / 2, c.x + c.w / 2, c.y + c.h, c.z + c.d / 2])) hurt();
   }
 
-  for (const fn of G.tickers) fn(dt, { p, G, hurt, toast, sfx });
+  for (const fn of G.tickers) fn(dt, { p, G, hurt, toast, sfx, hud: drawHud });
 
   // sbírání
   for (const k of G.pickups) {
@@ -922,10 +950,11 @@ function updateScene(dt) {
   sc.t += dt;
   p.walking = false;
   $('hint').classList.add('hidden');
-  if (!sc.step(dt, { p, G, t: sc.t, walkTo, sfx, toast, cam: (v) => { G.sceneCam = v; } })) return;
+  if (!sc.step(dt, { p, G, t: sc.t, walkTo, sfx, toast, cam: (v) => { G.sceneCam = v; }, fade: (text) => { $('fade').classList.toggle('hidden', text == null); $('fade-text').textContent = text || ''; } })) return;
   G.scene = null;
   p.walking = false;
   if (sc.win) { win(); return; }
+  if (G.cutDone) { const done = G.cutDone; G.cutDone = null; G.state = 'over'; done(); return; }
   G.state = 'play';
   setInputEnabled(true);
 }
@@ -1019,8 +1048,8 @@ function win() {
   sfx.win();
   const name = NAMES[G.kind];
   const more = G.level < LEVELS;
-  $('win-title').textContent = G.level === LEVELS ? 'Doma!' : `Level ${G.level} hotový!`;
-  $('win-text').textContent = G.level === 5 ? `${name} je doma a Natálka s Terezkou taky. Konec dobrý, všechno dobré! Hru vyrobil táta Marcel pro Natálku a Terezku. Veselé Vánoce 2026.`
+  $('win-title').textContent = G.winText ? 'Jsme tady!' : G.level === LEVELS ? 'Doma!' : `Level ${G.level} hotový!`;
+  $('win-text').textContent = G.winText ? G.winText : G.level === 5 ? `${name} je doma a Natálka s Terezkou taky. Konec dobrý, všechno dobré! Hru vyrobil táta Marcel pro Natálku a Terezku. Veselé Vánoce 2026.`
     : G.level === 4 ? `Holky už ze školy odešly. ${name} se ale drží lana za tátovou zelenou Mazdou a jede domů!`
     : G.level === 3 ? `Zastávka Vysočanská! Holky už jsou ve škole, ${name} musí přes park za nimi.`
     : G.level === 2 ? `${name} je na zastávce a tramvaj už zvoní! Rychle dovnitř.`
@@ -1044,11 +1073,12 @@ function updateVisuals(dt) {
   m.rotation.y += diff * Math.min(1, dt * 14);
   inner.rotation.y = p.spin > 0 ? inner.rotation.y + dt * 32 : 0;
   m.visible = !p.hidden && (!(p.inv > 0 && Math.floor(p.inv * 12) % 2 === 0) || G.state !== 'play');
-  const run = (p.onGround && Math.hypot(p.vx, p.vz) > 1) || p.walking;
+  const run = (p.onGround && Math.hypot(p.vx, p.vz) > 1) || p.walking || (G.autoRun && p.onGround && G.state === 'play');
   inner.position.y = run ? Math.abs(Math.sin(G.time * 18)) * 0.07 : 0;
   m.userData.feet.forEach((f, i) => { f.position.y = 0.07 + (run ? Math.max(0, Math.sin(G.time * 22 + i * 1.6)) * 0.1 : 0); });
   const s = p.onGround ? 1 : 1 + Math.min(0.18, Math.abs(p.vy) * 0.012);
-  m.scale.set(1 / s, s, 1 / s);
+  const big = G.scale || 1;
+  m.scale.set(big / s, big * s, big / s);
 
   // stín pod křečkem na nejbližší ploše pod ním
   const topAt = (x, z, maxY) => {
@@ -1059,7 +1089,7 @@ function updateVisuals(dt) {
   const gy = topAt(p.x, p.z, p.y + 0.01);
   G.blob.visible = gy > -1e8 && p.y - gy < 6;
   G.blob.position.set(p.x, gy + 0.03, p.z);
-  const bs = Math.max(0.4, 1 - (p.y - gy) * 0.12);
+  const bs = Math.max(0.4, 1 - (p.y - gy) * 0.12) * big;
   G.blob.scale.set(bs, bs, 1);
 
   for (const sp of G.spinners) sp.mesh.rotation[sp.axis] += sp.speed * dt;
@@ -1082,9 +1112,9 @@ function updateVisuals(dt) {
     c.y += (p.y - c.y) * Math.min(1, dt * 6);
     c.z += (p.z - c.z) * Math.min(1, dt * 10);
     const fx = Math.cos(c.yaw), fz = Math.sin(c.yaw);
-    const back = 5.6 * (G.camBack || 1) * Math.min(1.35, Math.max(1, 1.25 / camera.aspect));
+    const back = 5.6 * (G.camBack || 1) * (G.camFixed ? 1 : Math.min(1.35, Math.max(1, 1.25 / camera.aspect)));
     const reach = back * 1.045, flat = Math.cos(c.pitch) * reach;
-    const T = [c.x, c.y + 1.1, c.z], D = [c.x - fx * flat, c.y + 1.1 + Math.sin(c.pitch) * reach, c.z - fz * flat];
+    const T = [c.x, c.y + 1.1 * big, c.z], D = [c.x - fx * flat, c.y + 1.1 + Math.sin(c.pitch) * reach, c.z - fz * flat];
     let t = 1;
     for (const o of G.solids) {
       if (o.y1 < c.y + 2) continue;   // přes nízké věci se kamera dívá, nemusí se jim vyhýbat
@@ -1095,7 +1125,7 @@ function updateVisuals(dt) {
     c.k = want < c.k ? want : c.k + (want - c.k) * Math.min(1, dt * 4);
     camPos.set(T[0] + (D[0] - T[0]) * c.k, T[1] + (D[1] - T[1]) * c.k, T[2] + (D[2] - T[2]) * c.k);
     const lead = 0.6 + 3.6 * Math.cos(c.pitch) ** 2;
-    camLook.set(c.x + fx * lead, c.y + 0.9, c.z + fz * lead);
+    camLook.set(c.x + fx * lead, c.y + 0.9 + (G.camLookUp || 0), c.z + fz * lead);
     // při jízdě výtahem se kamera postaví před dveře
     c.blend = THREE.MathUtils.clamp(c.blend + (G.state === 'ride' ? 1.8 : -1.8) * dt, 0, 1);
     if (c.blend > 0 && G.lift) {
@@ -1112,6 +1142,7 @@ function updateVisuals(dt) {
     }
     camera.position.copy(camPos);
     camera.lookAt(camLook);
+    if (G.camRoll) camera.rotateZ(G.camRoll);
   } else {
     const dist = 12.5 * (G.camBack || 1) * Math.max(1, 1.5 / camera.aspect);
     c.x += (p.x + p.face * (G.camLead ?? 1.8) - c.x) * Math.min(1, dt * 4);
@@ -1167,12 +1198,46 @@ function setLevel(level) {
 document.querySelectorAll('.lvl').forEach((b) => { b.onclick = () => setLevel(+b.dataset.level); });
 document.querySelectorAll('.mode[data-mode]').forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });
 
-$('btn-play').onclick = () => { initAudio(); show('select'); };
-A.preload().finally(() => { $('btn-play').disabled = false; $('btn-play').textContent = 'Hrát'; window.__ready = true; });
+// výběr křečka: v příběhu i s pohledem a levelem, v bonusu jen křeček
+function openSelect() {
+  document.body.classList.toggle('pick-bonus', SECTION === 'bonus');
+  $('select-title').textContent = SECTION === 'bonus' ? 'Kdo poběží v kolečku?' : 'Za koho budeš hrát?';
+  show('select');
+}
+function leaveGame() {
+  if (G) G.state = 'over';
+  $('fade').classList.add('hidden'); $('toast').classList.add('hidden'); $('btn-skip').classList.add('hidden');
+  document.body.classList.remove('cut');
+}
+// bonus 1: nejdřív animace nástupu do auta, pak mapa cesty, pak výběr křečka a hra
+function playBonusIntro() {
+  SECTION = 'bonus';
+  startLevel('lili', BONUS_INTRO);
+  show('cut');
+  document.body.classList.add('cut');
+  $('btn-skip').classList.remove('hidden');
+  G.cutDone = afterBonusIntro;
+}
+function afterBonusIntro() {
+  leaveGame();
+  show('comic');
+  playComic(tripPanels(), openSelect);
+}
+$('btn-play').onclick = () => { initAudio(); SECTION = 'story'; openSelect(); };
+$('btn-bonus').onclick = () => { initAudio(); show('bonus'); };
+$('btn-bonus1').onclick = () => { initAudio(); playBonusIntro(); };
+$('btn-skip').onclick = () => { if (G && G.level === BONUS_INTRO) { G.cutDone = null; afterBonusIntro(); } };
+document.querySelectorAll('.to-title').forEach((b) => { b.onclick = () => { leaveGame(); show('title'); }; });
+A.preload().finally(() => {
+  for (const id of ['btn-play', 'btn-bonus']) $(id).disabled = false;
+  $('btn-play').textContent = 'Hrát příběh'; $('btn-bonus').textContent = 'Bonus';
+  window.__ready = true;
+});
 document.querySelectorAll('.choice').forEach((b) => {
   b.onclick = () => {
     initAudio();
     chosen = b.dataset.kind;
+    if (SECTION === 'bonus') { startLevel(chosen, BONUS1); show(null); return; }
     if (LEVEL > 1) { startLevel(chosen, LEVEL); show(null); return; }
     show('comic');
     playComic(introPanels(chosen, NAMES[chosen]), () => { startLevel(chosen); show(null); });
@@ -1183,10 +1248,10 @@ $('btn-pause').onclick = () => {
   G.state = 'pause'; setInputEnabled(false); show('pause');
 };
 $('btn-resume').onclick = () => { G.state = 'play'; setInputEnabled(true); show(null); };
-$('btn-quit').onclick = () => { G.state = 'over'; show('select'); };
+$('btn-quit').onclick = () => { leaveGame(); openSelect(); };
 $('btn-again').onclick = () => { startLevel(chosen, G ? G.level : 1); show(null); };
 $('btn-next').onclick = () => { startLevel(chosen, G.level + 1); show(null); };
-$('btn-other').onclick = () => show('select');
+$('btn-other').onclick = () => { leaveGame(); openSelect(); };
 // celá obrazovka: iPhone ji webové stránce nedovolí, tam tlačítko zmizí
 const fsRoot = document.documentElement;
 const fsOn = fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen;
@@ -1229,5 +1294,5 @@ window.__game = {
   view: (...v) => { G.debugView = v.length ? v : null; },
   hide: (y) => levelRoot.traverse((o) => { if (o.isMesh && o.geometry.type === 'BoxGeometry' && Math.abs(o.position.y - y) < 0.3 && o.geometry.parameters.height < 0.5) o.visible = false; }),
   tick: (dt) => { if (!G) return; if (G.state === 'play') update(dt); else if (G.state === 'scene' && G.scene) { updateScene(dt); updateVisuals(dt); } },
-  start: (kind = 'lili', mode = MODE, level = 1) => { setMode(mode); chosen = kind; startLevel(kind, level); show(null); },
+  start: (kind = 'lili', mode = MODE, level = 1) => { setMode(mode); chosen = kind; SECTION = level >= 100 ? 'bonus' : 'story'; startLevel(kind, level); show(level === BONUS_INTRO ? 'cut' : null); },
 };

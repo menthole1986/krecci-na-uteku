@@ -1,6 +1,6 @@
 # Křečci na útěku: scénář
 
-Pracovní verze z 25. 12. 2026. Levely 1 až 3 jsou hotové a popisují to, co ve hře opravdu je. Levely 4 až 7 jsou návrh poskládaný z tátových poznámek (garáž, ulice, tramvaj, škola, zelená Mazda 3, návrat a zvonek, šunkofleky, rajská, hamburger, brusle, čivava Sheldon). Co je u nich vymyšlené navíc, je označeno slovem „návrh“.
+Pracovní verze z 26. 12. 2026. Levely 1 až 3 jsou hotové a popisují to, co ve hře opravdu je. Levely 4 až 7 jsou návrh poskládaný z tátových poznámek (garáž, ulice, tramvaj, škola, zelená Mazda 3, návrat a zvonek, šunkofleky, rajská, hamburger, brusle, čivava Sheldon). Co je u nich vymyšlené navíc, je označeno slovem „návrh“.
 
 ## O čem to je
 
@@ -85,6 +85,26 @@ Od 25. 12. se dá všech pět levelů hrát i ve 2D, zleva doprava. Příběh a 
 - **Level 3 Tramvaj:** tři vozy zevnitř, sedačky, zavazadla, nohy cestujících, kutálející se lahve, hamburgery jako srdíčko. Vystupuje se předními dveřmi.
 - **Level 4 Park a škola:** zastávka Vysočanská s Fénixem, vstup do metra, park se zvoničkou a modrou plastikou, holubi, skateboard, přechod, škola. Konec s dětmi a Mazdou.
 - **Level 5 Cesta domů:** Mazda táhne křečka, kužely a kanály se přeskakují, doleva a doprava se lano povoluje a přitahuje. Dva semafory, na konci doma Natálka s Terezkou.
+
+## Bonus (od 26. 12.)
+
+Úvodní obrazovka má dvě tlačítka: **Hrát příběh** (pět levelů výše) a **Bonus**. Bonusové levely s příběhem nesouvisí a jsou přístupné hned. Hrají se jen ve 3D.
+
+Od 26. 12. má Natálka ve všech levelech i komiksech světle fialový top a světle modré džíny.
+
+### Bonus 1: Cesta na Slovensko (hotovo)
+
+- **Postup:** animace nástupu do auta, mapa cesty, výběr křečka, hra, závěrečná animace.
+- **Úvodní animace:** před domem nastupují do zelené Mazdy táta, teta Deny (blondýna, červené tričko, černé legíny), Natálka s klecí s Faflíkem a Terezka s klecí s Lili. V kleci je kolečko, domeček, pití a jídlo. Auto odjede, pak se ukáže mapa s trasou Praha, Hradec Králové, Olomouc, Žilina, Poprad, Prešov, Lemešany (610 km).
+- **Jak se hraje:** křeček běží v kolečku v kleci na zadním sedadle. Kolečko se točí samo a postupně zrychluje. Hráč uhýbá doleva a doprava mezi třemi dráhami a skáče. Střelba je vypnutá, otočka zůstala pro zábavu.
+- **Nástrahy:** jen chuchvalce pilin. Dají se obejít i přeskočit, řadu přes všechny tři dráhy je nutné přeskočit.
+- **Zatáčky a brzdění:** kolečko se nakloní a křečka to táhne ke kraji. Hra to předem ohlásí.
+- **Tunely:** Višňové (za Žilinou) a Branisko (před Prešovem). Na chvíli se setmí a kolem běží dvě řady žlutých lamp.
+- **Sbírání:** semínka vedou volnou dráhou, mrkev vrací srdíčko.
+- **Ukazatel cesty:** nahoře na obrazovce, mezi jakými městy auto právě je a kolik kilometrů má za sebou.
+- **Města:** v Hradci Králové, Olomouci, Žilině, Popradu a Prešově kolečko na chvíli zvolní. Po ztrátě všech srdíček se pokračuje od posledního města.
+- **Délka:** zhruba 5 minut za Lili, o něco kratší a rychlejší za Faflíka.
+- **Závěr (animace):** Lemešany, béžový dům číslo 218 s hnědou střechou. Mazda zastaví u plotu, z domu vyběhne čivava Sheldon a za ním babička Marika a dědeček Marian. Všichni mávají, holky nesou klece.
 
 ## Na co potřebuju odpověď
 

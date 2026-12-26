@@ -35,6 +35,12 @@
     <button id="btn-pause" class="mini" aria-label="Pauza">II</button>
   </div>
 </div>
+<div id="trip" class="hidden">
+  <div class="trip-line"><span id="trip-text">Praha</span><span id="trip-km">0 km</span></div>
+  <div id="trip-bar"><b id="trip-fill"></b><span id="trip-dots"></span><em id="trip-car"></em></div>
+  <div class="trip-ends"><span>Praha</span><span>Lemešany</span></div>
+</div>
+<button id="btn-skip" class="hidden">Přeskočit</button>
 <div id="hint" class="hidden"></div>
 <div id="toast" class="hidden"></div>
 <div id="fade" class="hidden"><div id="fade-text"></div></div>
@@ -55,8 +61,22 @@
     <p class="sub">Jeden den, dva křečci a velké dobrodružství</p>
     <div id="title-art"></div>
     <button id="btn-play" class="big" disabled>Načítám...</button>
+    <button id="btn-bonus" class="big alt" disabled>Bonus</button>
     <button class="fs link">Na celou obrazovku</button>
     <p class="credit">Hru vyrobil táta Marcel pro Natálku a Terezku</p>
+  </div>
+</div>
+
+<div id="screen-bonus" class="screen hidden">
+  <div class="card">
+    <h2>Bonus</h2>
+    <p class="sub">Levely navíc. S příběhem nesouvisí a dají se hrát hned.</p>
+    <button id="btn-bonus1" class="bonus-card">
+      <strong>1 · Cesta na Slovensko</strong>
+      <span>Křeček běží v kolečku celou cestu autem z Prahy do Lemešan za babičkou a dědou.</span>
+    </button>
+    <p class="credit">Další bonusy přibudou.</p>
+    <button class="to-title">Zpět</button>
   </div>
 </div>
 
@@ -73,7 +93,7 @@
       <button class="mode lvl" data-level="4"><strong>4</strong> Škola</button>
       <button class="mode lvl" data-level="5"><strong>5</strong> Domů</button>
     </div>
-    <h2>Za koho budeš hrát?</h2>
+    <h2 id="select-title">Za koho budeš hrát?</h2>
     <div class="choices">
       <button class="choice" data-kind="lili">
         <div class="portrait" id="portrait-lili"></div>
@@ -86,6 +106,7 @@
         <span>těžší hra, 3 srdíčka</span>
       </button>
     </div>
+    <button class="to-title">Zpět do menu</button>
   </div>
 </div>
 
@@ -102,6 +123,7 @@
     <h2>Pauza</h2>
     <button id="btn-resume" class="big">Pokračovat</button>
     <button id="btn-quit">Vybrat jiného křečka</button>
+    <button class="to-title">Hlavní menu</button>
   </div>
 </div>
 
@@ -113,6 +135,7 @@
     <button id="btn-next" class="big hidden">Další level</button>
     <button id="btn-again" class="big">Hrát znovu</button>
     <button id="btn-other">Vybrat jiného křečka</button>
+    <button class="to-title">Hlavní menu</button>
   </div>
 </div>
 

@@ -592,7 +592,7 @@ export function buildSide5(L) {
   });
 
   // konec: holky jsou doma
-  const natalka = L.decor(T.girl(8.4, 0xd9662b, false, 0x2b8a3e, 0), 816.2, 0, -7.6);
+  const natalka = L.decor(T.girl(8.4, 0xd9662b, false, 0xc9a8ef, 0, 0x9cc9ee), 816.2, 0, -7.6);
   const terezka = L.decor(T.girl(6.8, 0x2a1c14, true, 0xf2c230, 0), 819.8, 0, -7.6);
   const hearts = [];
   for (let i = 0; i < 10; i++) hearts.push({ m: L.decor(M.sph(0.26, 0xff4f7b, 1, 1, 0.5), 0, -50, 0, false), t0: 3.2 + i * 0.28, x: 814 + rnd() * 8, z: -3 + rnd() * 2 });

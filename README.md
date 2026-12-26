@@ -2,7 +2,9 @@
 
 Vánoční hra pro Natálku a Terezku. Křeček Lili nebo Faflík uteče z klece a jde holky hledat: projde dům, sídliště, tramvaj a park ke škole a na laně za tátovou zelenou Mazdou se vrátí domů.
 
-Celý příběh level po levelu je v [docs/scenar.md](docs/scenar.md).
+Vedle příběhu je v menu sekce Bonus s levely navíc. První je cesta autem na Slovensko, při které křeček běží v kolečku.
+
+Celý příběh i bonus level po levelu je v [docs/scenar.md](docs/scenar.md).
 
 ## Spuštění
 
@@ -34,7 +36,9 @@ Na telefonu a tabletu jsou tlačítka a páčky na obrazovce. Kamera se ve 3D ot
 
 ## Stav
 
-Hotových je všech pět levelů a závěr. Každý level se dá hrát ve 3D (volný svět) i ve 2D (pohled z boku, cesta zleva doprava). Mezi pohledy se přepíná v menu.
+Úvodní obrazovka nabízí **Hrát příběh** a **Bonus**.
+
+V příběhu je hotových všech pět levelů a závěr. Každý level se dá hrát ve 3D (volný svět) i ve 2D (pohled z boku, cesta zleva doprava). Mezi pohledy se přepíná před výběrem křečka.
 
 | Level | Kde | 3D | 2D |
 |---|---|---|---|
@@ -44,13 +48,21 @@ Hotových je všech pět levelů a závěr. Každý level se dá hrát ve 3D (vo
 | 4 | Park a škola, konec s Mazdou a lanem | `src/world4.js` | `src/levels2d.js` |
 | 5 | Cesta domů na laně za Mazdou, závěr s holkami | `src/world5.js` | `src/levels2d.js` |
 
+Bonus se hraje jen ve 3D a je přístupný hned:
+
+| Bonus | Co to je | Soubor |
+|---|---|---|
+| 1 | Cesta na Slovensko: běh v kolečku z Prahy do Lemešan, asi 5 minut | `src/bonus1.js` |
+
+V bonusu 1 se jen uhýbá do stran a skáče, střelba je vypnutá.
+
 ## Soubory
 
 - `index.html`, `style.css`, `manifest.webmanifest`: stránka hry, dá se přidat na plochu telefonu.
 - `src/main.js`: herní smyčka, křeček, nepřátelé, menu a přepínání levelů.
 - `src/input.js`: klávesnice a dotykové ovládání.
 - `src/kit.js`, `src/models.js`, `src/assets.js`: stavebnice světa a načítání modelů.
-- `src/comic.js`: titulní obrázek a komiksy.
+- `src/comic.js`: titulní obrázek, komiksy a mapa cesty v bonusu.
 - `src/audio.js`: zvuky.
 - `assets/models/`: modely `.glb`. Nábytek a jídlo jsou ze sad Kenney (CC0), křečci, pavouk, bota a brusle jsou vlastní z Blenderu.
 - `Pudorysy levelu/`: půdorysy, podle kterých se stavěl level 1 a 2.

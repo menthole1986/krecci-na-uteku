@@ -152,11 +152,11 @@ export function makeKit(L) {
     add(M.box(1.6, 0.5, 0.1, 0xf4f4f0), 0, 2.2, 5.33);                                                                    // značka
     return g;
   }
-  // Natálka nebo Terezka: výška, barva vlasů, kudrnaté, barva svetru; yaw 0 se dívá k +z
-  function girl(h, hair, curly, top, yaw = Math.PI / 2) {
+  // Natálka nebo Terezka: výška, barva vlasů, kudrnaté, barva svetru, barva kalhot; yaw 0 se dívá k +z
+  function girl(h, hair, curly, top, yaw = Math.PI / 2, legs = 0x34506e) {
     const g = new THREE.Group(), k = h / 8;
     const add = (m, x, y, z) => { m.position.set(x * k, y * k, z * k); m.scale.multiplyScalar(k); g.add(m); return m; };
-    for (const x of [-0.55, 0.55]) add(M.box(0.8, 3, 0.9, 0x34506e), x, 1.5, 0);
+    for (const x of [-0.55, 0.55]) add(M.box(0.8, 3, 0.9, legs), x, 1.5, 0);
     add(M.box(2.3, 2.8, 1.4, top), 0, 4.4, 0);
     g.userData.arms = [-1, 1].map((sx) => { const a = new THREE.Group(); const m = M.box(0.6, 2.4, 0.7, top); m.position.y = -1.1; a.add(m); a.position.set(sx * 1.45 * k, 5.6 * k, 0); a.scale.setScalar(k); g.add(a); return a; });
     add(M.sph(1.1, 0xf3cdb0), 0, 6.9, 0);

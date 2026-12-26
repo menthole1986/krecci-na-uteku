@@ -113,3 +113,28 @@ body:not(.mode3d) #look-zone { display: none; }
 /* pravá páčka na kameru funguje, ale není vidět */
 #look-base { display: none; }
 .fs-tip { margin: 10px auto 0; max-width: 290px; font-size: 13px; line-height: 1.4; }
+
+/* menu: příběh a bonus */
+button.big.alt { background: #7a6ff0; box-shadow: 0 5px 0 #4f46b8; }
+button.big.alt:active { box-shadow: 0 2px 0 #4f46b8; }
+button.big:disabled { opacity: .6; }
+#screen-bonus .card > button.bonus-card { display: flex; flex-direction: column; gap: 4px; width: 100%; margin-top: 6px; padding: 14px 16px; background: #fff; border: 4px solid #d5d0ff; border-radius: 22px; font-size: 16px; font-weight: 600; color: #3a2a35; text-align: left; text-decoration: none; }
+.bonus-card:hover, .bonus-card:active { border-color: #7a6ff0; transform: translateY(-2px); }
+.bonus-card strong { font-size: 22px; color: #4f46b8; }
+body.pick-bonus #screen-select .modes { display: none; }
+/* bonus: ukazatel cesty nahoře místo hodin, bez střelby */
+body.bonus #hud-clock { display: none; }
+body.noshoot [data-key="shoot"] { display: none; }
+#trip { position: fixed; top: calc(5px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(440px, 40vw); padding: 3px 12px 5px; border-radius: 14px; background: rgba(0,0,0,.34); color: #fff; font-weight: 800; pointer-events: none; text-shadow: 0 1px 0 rgba(0,0,0,.4); }
+.trip-line { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; white-space: nowrap; }
+#trip-text { overflow: hidden; text-overflow: ellipsis; }
+#trip-bar { position: relative; height: 6px; margin: 8px 8px 3px; border-radius: 3px; background: rgba(255,255,255,.35); }
+#trip-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 3px; background: #69db7c; }
+#trip-dots i { position: absolute; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.25); }
+#trip-car { position: absolute; top: 50%; left: 0; width: 22px; height: 10px; margin: -11px -11px; border-radius: 5px 8px 3px 3px; background: #2f9e44; box-shadow: 0 0 0 2px #fff, 5px 8px 0 -3px #1d1f22, -5px 8px 0 -3px #1d1f22; }
+.trip-ends { display: none; }
+@media (max-width: 760px) { #trip { top: calc(50px + env(safe-area-inset-top)); width: 84vw; } body.bonus #hint { top: calc(104px + env(safe-area-inset-top)); } }
+body.bonus #hint { top: calc(58px + env(safe-area-inset-top)); }
+#btn-skip { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); padding: 10px 22px; border: 0; border-radius: 30px; background: rgba(255,255,255,.9); font-size: 17px; font-weight: 800; color: #5b3b52; }
+body.bonus #toast, body.cut #toast { top: 24%; font-size: 22px; }
+@media (max-width: 760px) { body.bonus #hint { top: calc(104px + env(safe-area-inset-top)); } }
