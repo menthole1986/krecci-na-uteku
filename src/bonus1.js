@@ -457,7 +457,7 @@ export function buildBonus1(L) {
   const SIDE_CAM = [-15, 9, 29, 3, 2.4, 2], LAND = [3, 10.5];
   const spin = (dt) => { wOff -= (wVel * dt) / R; wheel.rotation.z = -d / R + wOff; };
   // animace: kolečko dojede, křeček vyskočí otevřenou stranou ven na piliny
-  let from = null, step1 = 0, speed0 = 0;
+  let from = null, step1 = 0, speed0 = 0, smashed = 0;
   const outScene = {
     cam: SIDE_CAM,
     begin({ p, G }) { from = [p.x, p.y, p.z]; G.camRoll = 0; G.hints = []; wVel = lastV; step1 = 0; },
@@ -510,7 +510,7 @@ export function buildBonus1(L) {
   };
   const dbg = { items, events, total: TOTAL };
 
-  L.tick((dt, { p, G, hurt, toast, sfx, hud, scene }) => {
+  L.tick((dt, { p, G, hurt, toast, sfx, hud, scene, burst }) => {
     if (G.state !== 'play') return;
     if (mode === 'cage') {
       // pauza v Olomouci: auto stojí, křeček běhá po kleci a sbírá semínka
@@ -535,7 +535,7 @@ export function buildBonus1(L) {
       for (const e of events) e.done = e.s < cpD + 30;
     }
     clock += dt;
-    if (clock > 1 && clock - dt <= 1) say(L.touch ? 'Běž! Pilinám uhni do strany, nebo je přeskoč.' : 'Běž! Šipkami uhýbej pilinám, mezerníkem je přeskoč.', 4.5);
+    if (clock > 1 && clock - dt <= 1) say(L.touch ? 'Pozor na chuchvalce pilin! Uhni, přeskoč je, nebo je rozbij otočkou.' : 'Pozor na piliny! Šipkami uhni, mezerníkem přeskoč, nebo je rozbij otočkou (C).', 6);
 
     // rychlost kolečka
     const k = d / TOTAL;
@@ -622,7 +622,11 @@ export function buildBonus1(L) {
       if (Math.abs(ds) > 1.35) continue;
       const dz = Math.abs(it.z - z);
       if (it.type === 'pile') {
-        if (dz < 1.75 && p.y < 1.0) { hurt(); if (G.state === 'dead') redo = true; }
+        if (dz < 1.75 && p.spin > 0) {
+          // otočka chuchvalec rozmetá a křeček proběhne skrz, stejně jako když otočkou srazí pavouka
+          it.got = true; it.mesh.visible = false; smashed++;
+          burst(it.mesh.position.x, it.mesh.position.y + 0.8, it.z, 0xe8cf9a, 16); sfx.pop();
+        } else if (dz < 1.75 && p.y < 1.0) { hurt(); if (G.state === 'dead') redo = true; }
       } else if (dz < 1.6 && Math.abs(it.h - (p.y + 0.8)) < 1.4) {
         it.got = true; it.mesh.visible = false;
         if (it.type === 'seed') { G.seeds++; sfx.seed(); }
@@ -633,7 +637,7 @@ export function buildBonus1(L) {
 
     hintT -= dt;
     G.hints = hintT > 0 ? [{ x0: -99, x1: 99, text: hintText }] : [];
-    dbg.mode = mode; dbg.d = d; dbg.z = z; dbg.v = v; dbg.tk = tk; dbg.jump = (to) => { d = to; i0 = 0; }; G.b1 = dbg;
+    dbg.smashed = smashed; dbg.mode = mode; dbg.d = d; dbg.z = z; dbg.v = v; dbg.tk = tk; dbg.jump = (to) => { d = to; i0 = 0; }; G.b1 = dbg;
 
     if (d >= TOTAL && !ended) { ended = true; L.goal([-6, -2, -9, 6, 14, 9], arrive); }
   });

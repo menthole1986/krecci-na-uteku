@@ -97,7 +97,9 @@ Od 26. 12. má Natálka ve všech levelech i komiksech světle fialový top a sv
 - **Postup:** animace nástupu do auta, mapa cesty, výběr křečka, hra, závěrečná animace.
 - **Úvodní animace:** před domem nastupují do zelené Mazdy táta, teta Deny (blondýna, červené tričko, černé legíny), Natálka s klecí s Faflíkem a Terezka s klecí s Lili. V kleci je kolečko, domeček, pití a jídlo. Auto odjede, pak se ukáže mapa s trasou Praha, Hradec Králové, Olomouc, Žilina, Poprad, Prešov, Lemešany (610 km).
 - **Jak se hraje:** křeček běží v kolečku v kleci na zadním sedadle. Kolečko se točí samo a postupně zrychluje. Hráč uhýbá doleva a doprava mezi třemi dráhami a skáče. Střelba je vypnutá, otočka zůstala pro zábavu.
-- **Nástrahy:** jen chuchvalce pilin. Dají se obejít i přeskočit, řadu přes všechny tři dráhy je nutné přeskočit.
+- **Pokyny:** po mapě je před výběrem křečka obrázek „Pozor na piliny!“ se třemi radami: uhni, přeskoč, rozbij otočkou.
+- **Nástrahy:** jen chuchvalce pilin. Dají se obejít, přeskočit, nebo rozbít otočkou: křeček jimi proběhne a o srdíčko nepřijde, stejně jako když otočkou srazí pavouka.
+- **Zvuk otočky:** v celé hře hraje při otočce krátká nahrávka `assets/sounds/otocka.m4a` (1,65 s).
 - **Zatáčky a brzdění:** kolečko se nakloní a křečka to táhne ke kraji. Hra to předem ohlásí.
 - **Tunely:** Višňové (za Žilinou) a Branisko (před Prešovem). Na chvíli se setmí a kolem běží dvě řady žlutých lamp.
 - **Sbírání:** semínka vedou volnou dráhou, mrkev vrací srdíčko.

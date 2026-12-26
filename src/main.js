@@ -887,7 +887,7 @@ function update(dt) {
     if (hit(pb, [c.x - c.w / 2, c.y, c.z - c.d / 2, c.x + c.w / 2, c.y + c.h, c.z + c.d / 2])) hurt();
   }
 
-  for (const fn of G.tickers) fn(dt, { p, G, hurt, toast, sfx, hud: drawHud, scene: startScene });
+  for (const fn of G.tickers) fn(dt, { p, G, hurt, toast, sfx, hud: drawHud, scene: startScene, burst });
 
   // sbírání
   for (const k of G.pickups) {

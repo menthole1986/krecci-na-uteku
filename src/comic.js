@@ -150,9 +150,18 @@ export function tripPanels() {
      <path d="M232 188 L232 150 L256 132 L280 150 L280 188 Z" fill="#c98b52" stroke="#7a4a2c" stroke-width="2"/><path d="M246 188 L246 168 Q256 158 266 168 L266 188 Z" fill="#4a2c20"/>
      ${hamsterSvg('faflik', 256, 174, 0.3)}
      <rect x="120" y="70" width="12" height="46" rx="5" fill="#9fd8ff" stroke="#4d9ad6" stroke-width="2"/><rect x="124" y="114" width="4" height="12" fill="#8c97a1"/>`);
+  const pileArt = (x, y, k = 1) => `<g transform="translate(${x},${y}) scale(${k})"><circle cx="-13" cy="2" r="13" fill="#e2c489"/><circle cx="12" cy="3" r="12" fill="#d9b876"/><circle cx="0" cy="-8" r="15" fill="#edd6a4"/><path d="M-20 12 l-7 6 M18 12 l8 5 M2 -22 l3 -8" stroke="#b8935a" stroke-width="2.5" stroke-linecap="round"/></g>`;
+  const tip = (x, label, art) => `<rect x="${x}" y="54" width="112" height="148" rx="14" fill="#fff" stroke="#3a2a35" stroke-width="2.5"/>${art}
+    <text x="${x + 56}" y="190" text-anchor="middle" font-size="${label.length > 9 ? 12.5 : 15}" font-weight="900" fill="#d6336c" font-family="sans-serif">${label}</text>`;
+  const rules = wrap('#fff4d6',
+    `<text x="200" y="38" text-anchor="middle" font-size="19" font-weight="900" fill="#3a2a35" font-family="sans-serif">Pozor na piliny!</text>
+     ${tip(20, 'Uhni', `${pileArt(58, 128, 0.8)}${hamsterSvg('lili', 100, 132, 0.26)}<path d="M72 96 q16 -16 30 0" fill="none" stroke="#4dabf7" stroke-width="4" stroke-linecap="round"/><path d="M96 90 l8 7 l-10 3 z" fill="#4dabf7"/>`)}
+     ${tip(144, 'Přeskoč', `${pileArt(200, 142, 0.8)}${hamsterSvg('faflik', 200, 96, 0.26)}<path d="M168 128 q32 -62 64 0" fill="none" stroke="#4dabf7" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 7"/>`)}
+     ${tip(268, 'Rozbij otočkou', `<g opacity="0.75">${pileArt(302, 112, 0.35)}${pileArt(348, 104, 0.3)}${pileArt(296, 148, 0.3)}${pileArt(352, 146, 0.35)}</g>${hamsterSvg('lili', 324, 128, 0.26)}<path d="M300 128 a24 24 0 1 1 10 20" fill="none" stroke="#f06595" stroke-width="4" stroke-linecap="round"/><path d="M304 152 l9 -6 l1 11 z" fill="#f06595"/>`)}`);
   return [
     { svg: map, text: 'Z Prahy do Lemešan je to 610 kilometrů. Skoro sedm hodin v autě!' },
     { svg: cageArt, text: 'Co budou křečci celou cestu dělat? Přece běhat v kolečku!' },
+    { svg: rules, text: 'Pozor na chuchvalce pilin! Uhni jim do strany, přeskoč je, nebo je rozbij otočkou. Sbírej semínka, mrkev vrací srdíčko.' },
   ];
 }
 

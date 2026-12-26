@@ -1,4 +1,4 @@
-// Jednoduché zvuky přes WebAudio, bez souborů.
+// Jednoduché zvuky přes WebAudio. Jediný soubor je zvuk otočky.
 let ctx = null;
 let muted = false;
 
@@ -7,6 +7,21 @@ export function initAudio() {
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { ctx = null; }
   }
   if (ctx && ctx.state === 'suspended') ctx.resume();
+  if (ctx && !spinAsked) {
+    spinAsked = true;
+    fetch('assets/sounds/otocka.m4a').then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b, (buf) => { spinBuf = buf; }, () => {})).catch(() => {});
+  }
+}
+
+// zvuk otočky ze souboru; nová otočka ho pustí od začátku. Když se soubor nenačte, zůstane původní tón.
+let spinAsked = false, spinBuf = null, spinSrc = null;
+function playSpin() {
+  if (!ctx || muted) return;
+  if (!spinBuf) { tone(220, 640, 0.3, 'sawtooth', 0.045); return; }
+  if (spinSrc) { try { spinSrc.stop(); } catch { /* už dohrál */ } }
+  const g = ctx.createGain(); g.gain.value = 0.5;
+  spinSrc = ctx.createBufferSource(); spinSrc.buffer = spinBuf;
+  spinSrc.connect(g).connect(ctx.destination); spinSrc.start();
 }
 
 export function toggleMute() { muted = !muted; return muted; }
@@ -30,7 +45,7 @@ export const sfx = {
   jump: () => tone(380, 720, 0.15),
   bounce: () => tone(300, 950, 0.25),
   shoot: () => tone(900, 480, 0.08, 'triangle', 0.1),
-  spin: () => tone(220, 640, 0.3, 'sawtooth', 0.045),
+  spin: playSpin,
   hit: () => tone(300, 80, 0.3, 'sawtooth', 0.08),
   pop: () => tone(520, 120, 0.16),
   seed: () => tone(1000, 1500, 0.07, 'sine', 0.1),
