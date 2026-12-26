@@ -56,6 +56,10 @@ Bonus se hraje jen ve 3D a je přístupný hned:
 
 V bonusu 1 se jen uhýbá do stran a skáče, střelba je vypnutá.
 
+## Verze
+
+Číslo verze je na úvodní obrazovce pod tlačítky a nastavuje se v `src/main.js` (`VERSION`). Při každé změně hry se zvyšuje: prostřední číslo za nový level nebo větší novinku, poslední za úpravy a opravy.
+
 ## Soubory
 
 - `index.html`, `style.css`, `manifest.webmanifest`: stránka hry, dá se přidat na plochu telefonu.

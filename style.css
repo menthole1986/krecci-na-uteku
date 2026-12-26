@@ -138,3 +138,4 @@ body.bonus #hint { top: calc(58px + env(safe-area-inset-top)); }
 #btn-skip { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); padding: 10px 22px; border: 0; border-radius: 30px; background: rgba(255,255,255,.9); font-size: 17px; font-weight: 800; color: #5b3b52; }
 body.bonus #toast, body.cut #toast { top: 24%; font-size: 22px; }
 @media (max-width: 760px) { body.bonus #hint { top: calc(104px + env(safe-area-inset-top)); } }
+.version { margin: 6px 0 0; font-size: 13px; font-weight: 700; color: #b58aa0; letter-spacing: 0.04em; }
