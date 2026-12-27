@@ -30,7 +30,7 @@ let MODE = '3d';                  // '3d' pohled zezadu, '2d' pohled z boku
 let LEVEL = 1;
 // Číslo verze je vidět na úvodní obrazovce. Při každé změně hry ho zvyš: prostřední číslo za nový level
 // nebo větší novinku, poslední za úpravy a opravy. Píše ho skript, takže ukazuje to, co se opravdu načetlo.
-const VERSION = '1.3.0';
+const VERSION = '1.3.1';
 document.getElementById('version').textContent = `verze ${VERSION}`;
 let SECTION = 'story';            // 'story' je příběh, 'bonus' jsou levely navíc
 const BONUS_INTRO = 100, BONUS1 = 101;   // bonusové levely mají čísla od 100, jsou jen ve 3D
@@ -1129,7 +1129,9 @@ function updateVisuals(dt) {
     c.k = want < c.k ? want : c.k + (want - c.k) * Math.min(1, dt * 4);
     camPos.set(T[0] + (D[0] - T[0]) * c.k, T[1] + (D[1] - T[1]) * c.k, T[2] + (D[2] - T[2]) * c.k);
     const lead = 0.6 + 3.6 * Math.cos(c.pitch) ** 2;
-    camLook.set(c.x + fx * lead, c.y + 0.9 + (G.camLookUp || 0), c.z + fz * lead);
+    // na širokém nízkém displeji (telefon na šířku) se kamera dívá níž, ať křeček v kolečku není u spodního okraje
+    const lookUp = (G.camLookUp || 0) * (G.camFixed && camera.aspect > 1.7 ? 0.55 : 1);
+    camLook.set(c.x + fx * lead, c.y + 0.9 + lookUp, c.z + fz * lead);
     // při jízdě výtahem se kamera postaví před dveře
     c.blend = THREE.MathUtils.clamp(c.blend + (G.state === 'ride' ? 1.8 : -1.8) * dt, 0, 1);
     if (c.blend > 0 && G.lift) {
