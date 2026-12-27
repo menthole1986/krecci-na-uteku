@@ -11,7 +11,7 @@ import { buildWorld3 } from './world3.js';
 import { buildWorld4 } from './world4.js';
 import { buildWorld5 } from './world5.js';
 import { buildSide2, buildSide3, buildSide4, buildSide5 } from './levels2d.js';
-import { titleArt, portrait, introPanels, tripPanels, playComic } from './comic.js';
+import { titleArt, portrait, introPanels, levelPanels, tripPanels, playComic } from './comic.js';
 import { buildBonus1, buildBonus1Intro } from './bonus1.js';
 
 // Jména na jednom místě, ať se dají snadno opravit.
@@ -30,7 +30,7 @@ let MODE = '3d';                  // '3d' pohled zezadu, '2d' pohled z boku
 let LEVEL = 1;
 // Číslo verze je vidět na úvodní obrazovce. Při každé změně hry ho zvyš: prostřední číslo za nový level
 // nebo větší novinku, poslední za úpravy a opravy. Píše ho skript, takže ukazuje to, co se opravdu načetlo.
-const VERSION = '1.2.2';
+const VERSION = '1.3.0';
 document.getElementById('version').textContent = `verze ${VERSION}`;
 let SECTION = 'story';            // 'story' je příběh, 'bonus' jsou levely navíc
 const BONUS_INTRO = 100, BONUS1 = 101;   // bonusové levely mají čísla od 100, jsou jen ve 3D
@@ -1254,7 +1254,16 @@ $('btn-pause').onclick = () => {
 $('btn-resume').onclick = () => { G.state = 'play'; setInputEnabled(true); show(null); };
 $('btn-quit').onclick = () => { leaveGame(); openSelect(); };
 $('btn-again').onclick = () => { startLevel(chosen, G ? G.level : 1); show(null); };
-$('btn-next').onclick = () => { startLevel(chosen, G.level + 1); show(null); };
+// mezi levely příběhu se přehraje krátký komiks
+$('btn-next').onclick = () => {
+  const level = G.level + 1;
+  const go = () => { startLevel(chosen, level); show(null); };
+  const panels = levelPanels(level, chosen, NAMES);
+  if (!panels) { go(); return; }
+  $('toast').classList.add('hidden');
+  show('comic');
+  playComic(panels, go);
+};
 $('btn-other').onclick = () => { leaveGame(); openSelect(); };
 // celá obrazovka: iPhone ji webové stránce nedovolí, tam tlačítko zmizí
 const fsRoot = document.documentElement;

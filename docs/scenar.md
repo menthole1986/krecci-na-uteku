@@ -17,6 +17,15 @@ Křeček umí běhat, skákat, střílet semínka a roztočit se. Semínka ukazu
 
 Ráno v pokojíčku. Holky si berou batohy a utíkají na tramvaj. Dvířka klece zůstala pootevřená. Křeček vystrčí čumák: „Kam všichni šli?“
 
+## Komiksy mezi levely (hotovo 27. 12.)
+
+Po každém levelu příběhu se po tlačítku „Další level“ přehrají tři obrázky, stejné ve 3D i ve 2D (`levelPanels` v `src/comic.js`). Při výběru levelu rovnou z nabídky se nepřehrávají.
+
+- **Před levelem 2:** křeček je venku z domu, myslí na tramvaj, druhý křeček mu z klece fandí.
+- **Před levelem 3:** tramvaj zvoní, křeček naskočí, uvnitř je les nohou.
+- **Před levelem 4:** Vysočanská, zdřímnutí na lavičce, probuzení po poledni.
+- **Před levelem 5:** prázdná škola, zelená Mazda s lanem, jede se domů.
+
 ## Level 1: Dům (hotovo)
 
 - **Čas:** 7:40
@@ -34,7 +43,7 @@ Ráno v pokojíčku. Holky si berou batohy a utíkají na tramvaj. Dvířka klec
 - **Příběh:** Křeček ví, že holky jezdí do školy tramvají. Musí na zastávku.
 - **Nástrahy:** jedoucí auta na přechodech, nohy chodců, pavouci v trávě. Pod zaparkovanými auty se dá proběhnout.
 - **Cíl:** nástupiště tramvajové zastávky.
-- **Komiks po levelu (návrh):** Tramvaj zvoní, dveře se zavírají. Křeček skočí na schůdek v poslední vteřině.
+- **Komiks po levelu (hotovo):** Tramvaj zvoní, dveře se zavírají. Křeček skočí na schůdek v poslední vteřině a uvnitř je les nohou.
 
 ## Level 3: Tramvaj (hotovo)
 
@@ -45,7 +54,7 @@ Ráno v pokojíčku. Holky si berou batohy a utíkají na tramvaj. Dvířka klec
 - **Sbírání:** drobky z rohlíku místo semínek, pod sedačkami zapomenuté hamburgery jako srdíčka.
 - **Cíl:** přední dveře. Otevřou se až na Vysočanské, jakmile křeček doběhne dopředu.
 - **Na zastávce:** cedule Vysočanská a značka metra. Holky tam nejsou, jsou už ve škole.
-- **Komiks po levelu (zatím není):** Křeček vyskočí z tramvaje, rozhlédne se a vydá se ke škole.
+- **Komiks po levelu (hotovo):** Křeček vyskočí z tramvaje na Vysočanské, v 8:30 si zdřímne na lavičce a ve 12:20 se vzbudí.
 
 ## Level 4: Park a škola (hotovo)
 
