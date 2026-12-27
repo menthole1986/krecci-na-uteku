@@ -90,10 +90,12 @@ Vyškrtnuto 25. 12.: tátův dům s výtahem do 12. patra, čivava Sheldon u bab
 
 Od 25. 12. se dá všech pět levelů hrát i ve 2D, zleva doprava. Příběh a konce jsou stejné, jen cesta je narovnaná do jedné čáry (`src/levels2d.js`).
 
-- **Level 2 Sídliště:** dům holek, přechod (auta jedou z dálky ke kameře), náměstíčko s červenou sochou, hřiště s kutálejícím se míčem, podchod pod domy, zastávka a nástup do tramvaje.
-- **Level 3 Tramvaj:** tři vozy zevnitř, sedačky, zavazadla, nohy cestujících, kutálející se lahve, hamburgery jako srdíčko. Vystupuje se předními dveřmi.
-- **Level 4 Park a škola:** zastávka Vysočanská s Fénixem, vstup do metra, park se zvoničkou a modrou plastikou, holubi, skateboard, přechod, škola. Konec s dětmi a Mazdou.
-- **Level 5 Cesta domů:** Mazda táhne křečka, kužely a kanály se přeskakují, doleva a doprava se lano povoluje a přitahuje. Dva semafory, na konci doma Natálka s Terezkou.
+- **Level 2 Sídliště:** dům holek, přechod (auta jedou z dálky ke kameře), náměstíčko s červenou sochou, trávník se sakurami a jezírkem, druhý přechod, parkoviště s bednami a popelnicemi, hřiště s kutálejícím se míčem, podchod pod domy, zastávka a nástup do tramvaje.
+- **Level 3 Tramvaj:** pět vozů zevnitř (ve čtvrtém hromada kufrů), sedačky, zavazadla, nohy cestujících, kutálející se lahve, hamburgery jako srdíčko. Vystupuje se předními dveřmi.
+- **Level 4 Park a škola:** zastávka Vysočanská s Fénixem, vstup do metra, park se zvoničkou a modrou plastikou, holubi, skateboard, kulatý záhon, kašna a cyklista, přechod, škola. Konec s dětmi a Mazdou.
+Od 27. 12. jsou 2D levely 2 až 5 zhruba o polovinu až dvě třetiny delší (robotem za Lili 75, 58, 64 a 103 sekund). Nové úseky jsou vložené doprostřed pomocí `stretched()` v `src/levels2d.js`: všechno za řezem se posune, takže původní souřadnice v kódu zůstaly.
+
+- **Level 5 Cesta domů:** Mazda táhne křečka, kužely a kanály se přeskakují, doleva a doprava se lano povoluje a přitahuje. Tři semafory, na konci doma Natálka s Terezkou.
 
 ## Bonus (od 26. 12.)
 

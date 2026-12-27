@@ -4,13 +4,39 @@ import { makeKit } from './kit.js';
 
 const SKY = 0xa9d4f2, GRASS = 0x86c97a, ROAD = 0x5d6168, BRICK = 0xb07f68, PAVE = 0xcdb184, COBBLE = 0xa8a39b, CREAM = 0xe8d9c4;
 
+// Vloží do hotového levelu mezeru: všechno od x = cut dál se posune o add. Co končí přesně na cut, zůstane,
+// co tam začíná, se posune; co mezeru překlene (zem, stěna), se natáhne. Do mezery se staví přes původní L.
+function stretched(L, cut, add) {
+  const m = (x) => (x >= cut ? x + add : x), me = (x) => (x > cut ? x + add : x);
+  return {
+    ...L, base: L, m, me,
+    solid: (x0, y0, x1, y1, c, o) => L.solid(m(x0), y0, me(x1), y1, c, o),
+    decor: (mesh, x, y, z, sh) => L.decor(mesh, m(x), y, z, sh),
+    wall: (x0, x1, ...r) => L.wall(m(x0), me(x1), ...r),
+    label: (t, x, ...r) => L.label(t, m(x), ...r),
+    glow: (x, ...r) => L.glow(m(x), ...r),
+    seed: (x, ...r) => L.seed(m(x), ...r),
+    carrot: (x, ...r) => L.carrot(m(x), ...r),
+    pickup: (type, mesh, x, ...r) => L.pickup(type, mesh, m(x), ...r),
+    spider: (x, y, a, b, big) => L.spider(m(x), y, m(a), me(b), big),
+    dangler: (x, ...r) => L.dangler(m(x), ...r),
+    foot: (x, ...r) => L.foot(m(x), ...r),
+    start: (x, y) => L.start(m(x), y),
+    checkpoint: (x, y) => L.checkpoint(m(x), y),
+    hint: (a, b, t) => L.hint(m(a), me(b), t),
+    mover: (d) => L.mover(d.axis === 'x' ? { ...d, x: m(d.x), min: m(d.min), max: me(d.max) } : { ...d, x: m(d.x) }),
+    goal: (box, scene) => L.goal([m(box[0]), box[1], box[2], me(box[3]), box[4], box[5]], scene),
+  };
+}
+
 function tools(L) {
   const { THREE, M } = L;
   const K = makeKit(L);
+  const base = L.base || L, mx = L.m || ((x) => x), mxe = L.me || mx;
   let seedNo = 7;
   const rnd = () => { seedNo = (seedNo * 16807) % 2147483647; return seedNo / 2147483647; };
   // kvádr bez kolize; kulisy se nezapisují mezi věci, které před křečkem průhlední
-  const bx = (x0, y0, x1, y1, depth, color, z = 0, shadow = true) => L.decor(M.box(x1 - x0, y1 - y0, depth, color), (x0 + x1) / 2, (y0 + y1) / 2, z, shadow);
+  const bx = (x0, y0, x1, y1, depth, color, z = 0, shadow = true) => { const a = mx(x0), b = mxe(x1); return base.decor(M.box(b - a, y1 - y0, depth, color), (a + b) / 2, (y0 + y1) / 2, z, shadow); };
   const outdoors = (back = 1.7, up = 4) => { L.sky(SKY, 90, 260); L.outdoor(); L.cam({ back, up }); };
   // zem: pruh, po kterém se běhá, a plocha dozadu i dopředu
   const ground = (x0, x1, color, tex, far = GRASS) => {
@@ -90,9 +116,10 @@ function tools(L) {
 }
 
 // ======================================================================= Level 2: Sídliště
-export function buildSide2(L) {
+export function buildSide2(L0) {
+  const L = stretched(L0, 180, 200);                         // mezi náměstíčko a hřiště je vložený trávník, přechod a parkoviště
   const { M, hard, touch } = L;
-  const T = tools(L), { bx, ground, facade, tree, bush, lamp, bench, crate, road, roller } = T;
+  const T = tools(L), N = tools(L0), { bx, ground, facade, tree, bush, lamp, bench, crate, road, roller } = T;
   T.outdoors();
   L.bounds(-14);
   L.start(4, 0);
@@ -179,12 +206,50 @@ export function buildSide2(L) {
   L.hint(232, 240, 'Podchod pod domy. Za ním je už zastávka.');
   L.hint(296, 312, 'Tramvaj! Rychle ke dveřím.');
 
+  // ---- vložený kus (x 180 až 380): trávník se sakurami a jezírkem, druhý přechod, parkoviště a popelnice
+  {
+    N.ground(180, 230, 0xd8c8a8, 'tile');
+    N.road(230);
+    N.ground(246, 380, 0x7d8288, null, 0x7d8288);
+    N.facade(182, 228, 40, CREAM, -22); N.facade(250, 322, 48, 0xd5e3ee, -20); N.facade(330, 378, 42, 0xe8d9c4, -18);
+    const sakura = (x, z = -8, k = 1) => {
+      L0.decor(M.cyl(0.45 * k, 4.6 * k, 0x6b4a3a), x, 2.3 * k, z);
+      L0.decor(M.sph(2.7 * k, 0xf7b6d2, 1, 1, 1), x, 6.2 * k, z); L0.decor(M.sph(1.9 * k, 0xfbd0e2), x + 1.5 * k, 7.6 * k, z + 0.5); L0.decor(M.sph(1.7 * k, 0xf29cc0), x - 1.5 * k, 7 * k, z - 0.4);
+    };
+    for (const [x, k] of [[186, 1], [199, 1.15], [213, 0.9], [226, 1.05]]) sakura(x, -8, k);
+    L0.decor(M.cyl(5.5, 0.06, 0x6fb2e0, 1.7), 206, 0.04, -11, false); L0.decor(M.cyl(5.9, 0.04, 0x9a9790, 1.7), 206, 0.02, -11, false);
+    for (const x of [184, 208, 228]) N.lamp(x);
+    N.bench(190); N.bench(218);
+    L0.spider(204, 0, 197, 215);
+    (hard ? [200, 226] : [226]).forEach((x, i) => L0.foot(x, 0, 0.2 + i * 0.4));
+    for (const x of [191, 192.5, 194, 219, 220.5, 222]) L0.seed(x, 2.7);
+    for (let x = 198; x < 216; x += 4) L0.seed(x, 1);
+    // parkoviště: auta stojí vzadu, vpředu bedny a popelnice
+    for (const x of [258, 272, 300, 314, 352]) { const c = L0.decor(N.carMesh(N.nextColor()), x, 0, -7); c.rotation.y = Math.PI / 2; }
+    for (let x = 251; x < 330; x += 14) N.bx(x, 0, x + 0.3, 0.03, 7, 0xf4f4f0, -7, false);
+    for (const x of [250, 290, 326, 366]) N.lamp(x);
+    N.crate(262, 2, 1.5); N.crate(280, 2, 1.5); N.crate(282, 2.4, 3, 0x6b5a4a);
+    if (!hard) L0.carrot(283.2, 4.3);
+    L0.spider(298, 0, 288, 312, hard);
+    (hard ? [270, 306, 322] : [270, 322]).forEach((x, i) => L0.foot(x, 0, 0.1 + i * 0.33));
+    [[340, 0xf2c230, 1.8], [342.2, 0x2f6fb5, 2.3], [344.4, 0x2b8a3e, 1.8]].forEach(([x, c, h]) => { N.crate(x, 2.2, h, c); N.bx(x - 0.05, h, x + 2.25, h + 0.2, 2.2, 0x3a3f45); });
+    L0.spider(360, 0, 350, 372);
+    if (hard) L0.foot(372, 0, 0.6);
+    for (let x = 248; x < 378; x += 4) if (!(x > 260 && x < 266) && !(x > 278 && x < 286) && !(x > 338 && x < 348)) L0.seed(x, 1);
+    for (const x of [341, 343.2, 345.4]) L0.seed(x, 3.6);
+    [182, 228, 248, 292, 334].forEach((x) => L0.checkpoint(x, 0));
+    L0.hint(182, 194, 'Trávník se sakurami. Na lavičkách leží semínka.');
+    L0.hint(220, 230, 'Další silnice. Zase počkej na mezeru mezi auty.');
+    L0.hint(248, 260, 'Parkoviště. Po bednách se dá vyskákat nahoru.');
+  }
+
   // nástup: dveře se rozjedou, křeček skočí dovnitř a tramvaj odjede
   let ph = 0, t0 = 0;
+  const TX = L.m(320);
   const door = tram.userData.doors[1];
   L.goal([316, -1, -5, 324, 9, 5], {
     step(dt, { p, t, walkTo, sfx }) {
-      if (ph === 0 && walkTo(320, -0.9, dt, 6)) { ph = 1; t0 = t; }
+      if (ph === 0 && walkTo(TX, -0.9, dt, 6)) { ph = 1; t0 = t; }
       if (ph === 1) {
         const k = Math.min(1, (t - t0) / 0.45);
         door[0].position.x = -0.85 - k * 1.6; door[1].position.x = 0.85 + k * 1.6;
@@ -200,16 +265,17 @@ export function buildSide2(L) {
         door[0].position.x = -2.45 + k * 1.6; door[1].position.x = 2.45 - k * 1.6;
         if (k >= 1) { ph = 4; t0 = t; sfx.ding(); }
       }
-      if (ph === 4) { const u = t - t0; tram.position.x = 320 + 7 * u * u; return u > 2.2; }
+      if (ph === 4) { const u = t - t0; tram.position.x = TX + 7 * u * u; return u > 2.2; }
       return false;
     },
   });
 }
 
 // ======================================================================= Level 3: Tramvaj
-export function buildSide3(L) {
+export function buildSide3(L0) {
+  const L = stretched(L0, 173, 172);                         // před poslední vůz jsou vložené dva další
   const { M, hard, touch } = L;
-  const T = tools(L), { bx, crate, roller } = T;
+  const T = tools(L), N = tools(L0), { bx, crate, roller } = T;
   const END = 250;
   L.clock(8 * 60 + 10);
   L.bounds(-14);
@@ -248,12 +314,14 @@ export function buildSide3(L) {
     bx(x + 0.3, 0, x + 0.6, 2, 2.7, 0x8c9399, 0); bx(x + 2.4, 0, x + 2.7, 2, 2.7, 0x8c9399, 0);
   };
   for (const x of [16, 40, 60, 98, 122, 146, 184, 208]) { seat(x); seat(x + 6.5); }
-  const burger = (x, y) => {
+  const burgerMesh = () => {
     const g = new L.THREE.Group();
     const add = (m, yy) => { m.position.y = yy; g.add(m); };
     add(M.cyl(0.42, 0.2, 0xd9a05b), -0.2); add(M.cyl(0.46, 0.14, 0x7a4a2c), 0); add(M.cyl(0.47, 0.06, 0x6ab04c), 0.1); add(M.sph(0.42, 0xe0a85e, 1, 0.55, 1), 0.2);
-    L.pickup('carrot', g, x, y, 0);
+    return g;
   };
+  const burger = (x, y) => L.pickup('carrot', burgerMesh(), x, y, 0);
+  const burgerAt = (x, y) => L0.pickup('carrot', burgerMesh(), x, y, 0);
   burger(23, 3.2); burger(128.5, 3.2); if (!hard) burger(190.5, 3.2);
   crate(31, 2.4, 1.6, 0x7a4fa3); crate(110, 2, 1.4, 0x2b8a3e); crate(170, 2.6, 1.7, 0x6b4a2e);
   if (hard) { crate(54, 2, 1.5, 0xc92a2a); crate(200, 2, 1.5, 0x34506e); }
@@ -266,23 +334,56 @@ export function buildSide3(L) {
     straps.forEach((s, i) => { s.rotation.z = Math.sin(G.time * 2.2 + i) * 0.22; });
   });
 
+  // ---- dva vložené vozy (x 173 až 345), každý 76 dlouhý a za ním kloub
+  [173, 259].forEach((b, n) => {
+    for (let x = b + 3; x < b + 70; x += 12) { N.bx(x, 4.2, x + 8, 9.6, 0.16, 0xbfe3f2, -3.86, false); N.bx(x + 3.9, 4.2, x + 4.1, 9.6, 0.2, 0x8c9399, -3.82, false); }
+    N.bx(b + 76, 0, b + 86, 13, 0.3, 0x2b2f36, -3.8, false);
+    for (let i = 1; i < 10; i += 2) N.bx(b + 76 + i, 0, b + 76 + i + 0.3, 13, 0.4, 0x15181c, -3.7, false);
+    for (let x = b + 5; x < b + 76; x += 14) L0.decor(M.cyl(0.12, 12.4, 0xe9b824), x, 6.2, -2.4, false);
+    for (let x = b + 2; x < b + 86; x += 5) straps.push(L0.decor(M.box(0.12, 1.4, 0.12, 0x26292d), x, 10, -1.2, false));
+    const seats = n ? [b + 30, b + 56] : [b + 10, b + 34, b + 58];
+    const seatN = (x) => {
+      L0.solid(x, 0, x + 3, 2, n ? 0x2b8a3e : 0xd9480f, { d: 2.6 });
+      N.bx(x, 2, x + 3, 4.8, 0.4, n ? 0x1f6a30 : 0xb23c0c, -1.5);
+      N.bx(x + 0.3, 0, x + 0.6, 2, 2.7, 0x8c9399, 0); N.bx(x + 2.4, 0, x + 2.7, 2, 2.7, 0x8c9399, 0);
+    };
+    for (const x of seats) { seatN(x); seatN(x + 6.5); for (const dx of [1, 2.5, 7.5]) L0.seed(x + dx, 3); }
+    const blocked = (x) => seats.some((sx) => x > sx - 2 && x < sx + 11);
+    if (n) {
+      // hromada kufrů, přes kterou se musí vyskákat
+      N.crate(b + 10, 2.6, 1.7, 0x6b4a2e); N.crate(b + 12.6, 2.2, 3.1, 0x34506e); N.crate(b + 14.8, 2.4, 1.5, 0xf2c230);
+      for (const x of [b + 11.3, b + 13.7, b + 16]) L0.seed(x, x === b + 13.7 ? 4.4 : 3);
+      if (!hard) burgerAt(b + 13.7, 5.6);
+    } else {
+      N.crate(b + 24, 2.4, 1.6, 0x7a4fa3); N.crate(b + 50, 2, 1.5, 0x2b8a3e);
+      burgerAt(b + 41.75, 3.2);
+    }
+    (n ? (hard ? [b + 4, b + 24, b + 48, b + 70] : [b + 24, b + 48, b + 70]) : (hard ? [b + 6, b + 30, b + 54, b + 72] : [b + 30, b + 72])).forEach((x, i) => L0.foot(x, 0, 0.15 + i * 0.29 + n * 0.2));
+    bottles.push(N.roller(bottle(), b + 4, b + 74, (hard ? 8 : 5.5) + n, 1.1, 0.7));
+    for (let x = b + 2; x < b + 86; x += 4) if (!blocked(x) && !(n ? x > b + 8 && x < b + 19 : (x > b + 22 && x < b + 28) || (x > b + 48 && x < b + 54))) L0.seed(x, 1);
+    L0.checkpoint(b + 2, 0);
+  });
+  L0.hint(175, 189, 'Další vůz. Tramvaj je dlouhá, vydrž!');
+  L0.hint(261, 275, 'Někdo tu nechal hromadu kufrů. Vyskákej přes ně.');
+
   for (let x = 8; x < 226; x += 4) {
     if ((x > 14 && x < 28) || (x > 96 && x < 134) || (x > 182 && x < 220) || (x > 38 && x < 72) || (x > 144 && x < 158)) continue;
     L.seed(x, 1);
   }
   for (const x of [17, 18.5, 41, 42.5, 47.5, 61, 67.5, 99, 100.5, 105.5, 123, 147, 153.5, 185, 186.5, 209, 215.5]) L.seed(x, 3);
   [2, 88, 174].forEach((x) => L.checkpoint(x, 0));
-  L.hint(2, 12, touch ? 'Jsi v tramvaji. Proběhni všechny tři vozy až dopředu k řidiči.' : 'Jsi v tramvaji. Proběhni všechny tři vozy až dopředu k řidiči.');
+  L.hint(2, 12, touch ? 'Jsi v tramvaji. Proběhni všech pět vozů až dopředu k řidiči.' : 'Jsi v tramvaji. Proběhni všech pět vozů až dopředu k řidiči.');
   L.hint(22, 34, 'Po sedačkách se dá skákat. Pozor na nohy a kutálející se lahve.');
   L.hint(214, 226, 'Přední dveře! Tady holky vystupují.');
 
   let ph = 0, t0 = 0;
+  const DX = L.m(230);
   L.goal([226, -1, -5, 236, 9, 5], {
     step(dt, { p, t, walkTo, sfx }) {
-      if (ph === 0 && walkTo(230, -1.2, dt, 6)) { ph = 1; t0 = t; sfx.ding(); }
+      if (ph === 0 && walkTo(DX, -1.2, dt, 6)) { ph = 1; t0 = t; sfx.ding(); }
       if (ph === 1) {
         const k = Math.min(1, (t - t0) / 0.5);
-        leaves[0].position.x = 228 - k * 3.6; leaves[1].position.x = 232 + k * 3.6;
+        leaves[0].position.x = DX - 2 - k * 3.6; leaves[1].position.x = DX + 2 + k * 3.6;
         if (k >= 1) { ph = 2; t0 = t; }
       }
       if (ph === 2) {
@@ -296,9 +397,10 @@ export function buildSide3(L) {
 }
 
 // ======================================================================= Level 4: Park a škola
-export function buildSide4(L) {
+export function buildSide4(L0) {
+  const L = stretched(L0, 200, 160);                         // park je o kus delší: záhon, kašna a cyklista
   const { THREE, M, hard } = L;
-  const T = tools(L), { bx, ground, facade, tree, bush, lamp, bench, road, roller, kid, rnd } = T;
+  const T = tools(L), N = tools(L0), { bx, ground, facade, tree, bush, lamp, bench, road, roller, kid, rnd } = T;
   T.outdoors();
   L.clock(12 * 60 + 20);
   L.bounds(-14);
@@ -376,11 +478,11 @@ export function buildSide4(L) {
   roller(board(), 112, 198, hard ? 9 : 6.5, 2, 0.7);
   if (hard) roller(board(), 40, 100, 8, 2, 0.7);
   // holubi: uletí, když se křeček přiblíží
-  const flocks = [48, 146, 250].map((fx) => {
+  const flocks = [48, 146, 262, L.m(250)].map((fx) => {
     const birds = [];
     for (let i = 0; i < 5; i++) {
       const g = new THREE.Group(); g.add(M.sph(0.4, 0x8d949c, 1.3, 0.9, 0.8)); const h = M.sph(0.22, 0x6c737b); h.position.set(0.45, 0.32, 0); g.add(h);
-      const b = { g: L.decor(g, fx + (rnd() - 0.5) * 6, 0.4, -1.6 - rnd() * 1.6), vx: 0, vy: 0, ph: rnd() * 6 };
+      const b = { g: L0.decor(g, fx + (rnd() - 0.5) * 6, 0.4, -1.6 - rnd() * 1.6), vx: 0, vy: 0, ph: rnd() * 6 };
       birds.push(b);
     }
     return { fx, birds, gone: false };
@@ -402,40 +504,76 @@ export function buildSide4(L) {
   [68, 110, 160, 196, 218, 238].forEach((x) => L.checkpoint(x, 0));
   L.hint(2, 12, 'Na lavičce přišlo zdřímnutí a už je po poledni! Rychle přes park ke škole.');
   L.hint(70, 84, 'Park. Pozor na nohy, pavouky a na skateboard, ten přeskoč.');
-  L.hint(190, 200, 'Za přechodem je škola. Počkej na mezeru mezi auty.');
+  L0.hint(350, 360, 'Za přechodem je škola. Počkej na mezeru mezi auty.');
   L.hint(240, 270, 'Modrá budova s oranžovým vchodem je škola. Běž ke dveřím!');
 
+  // ---- vložený kus parku (x 200 až 360): kulatý záhon, kašna, lavičky, cyklista
+  {
+    N.ground(200, 360, 0xcfc6b4, 'tile');
+    N.facade(204, 356, 44, 0xd9cfc0, -58);
+    for (let x = 204; x < 358; x += 9) N.tree(x + N.rnd() * 4, -10 - N.rnd() * 16, 0.9 + N.rnd() * 0.5);
+    for (let x = 208; x < 358; x += 13) N.bush(x + N.rnd() * 5, -5 - N.rnd() * 2, 0.8 + N.rnd() * 0.4);
+    for (const x of [212, 240, 268, 296, 324, 352]) N.lamp(x);
+    // kulatý záhon s kytkami
+    L0.decor(M.cyl(4.4, 0.7, 0x9a9790), 228, 0.35, -8.5); L0.decor(M.cyl(4, 0.2, 0x6b4a2e), 228, 0.75, -8.5, false);
+    for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 0.8 + (i % 4) * 0.85; L0.decor(M.sph(0.42, [0xff6b6b, 0xffd43b, 0xf783ac, 0xffffff][i % 4]), 228 + Math.cos(a) * r, 1.15, -8.5 + Math.sin(a) * r, false); }
+    // kašna
+    L0.decor(M.cyl(4.2, 1.2, 0xb9b4aa), 300, 0.6, -9); L0.decor(M.cyl(3.7, 0.12, 0x6fb2e0), 300, 1.22, -9, false);
+    L0.decor(M.cyl(0.5, 3.4, 0xb9b4aa), 300, 2.3, -9); L0.decor(M.cyl(1.5, 0.3, 0xb9b4aa), 300, 4, -9); L0.decor(M.sph(0.6, 0x9fd8ff, 1, 1.6, 1), 300, 4.9, -9, false);
+    N.bench(214); N.bench(280); N.bench(334);
+    for (const x of [215, 216.5, 218, 335, 336.5, 338]) L0.seed(x, 2.7);
+    L0.carrot(282.5, 2.8);
+    (hard ? [208, 238, 266, 296, 322, 348] : [238, 296, 348]).forEach((x, i) => L0.foot(x, 0, 0.12 + i * 0.31));
+    L0.spider(252, 0, 244, 264);
+    L0.spider(314, 0, 304, 326, hard);
+    const bike = () => {
+      const g = new THREE.Group();
+      for (const x of [-0.85, 0.85]) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.09, 6, 16), new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: 0.7 })); w.position.set(x, 0.55, 0); g.add(w); }
+      const f = M.box(1.7, 0.1, 0.1, 0xe03131); f.position.y = 0.75; g.add(f);
+      const st = M.box(0.1, 0.6, 0.1, 0xe03131); st.position.set(-0.3, 1, 0); g.add(st);
+      const sd = M.box(0.5, 0.1, 0.22, 0x26292d); sd.position.set(-0.3, 1.32, 0); g.add(sd);
+      return g;
+    };
+    N.roller(bike(), 204, 356, hard ? 10 : 7, 2.2, 1.05);
+    if (hard) N.roller(bike(), 204, 356, 8, 2.2, 1.05);
+    for (let x = 204; x < 356; x += 4) if (!(x > 212 && x < 221) && !(x > 278 && x < 287) && !(x > 332 && x < 341)) L0.seed(x, x % 8 ? 1 : 2.4);
+    [202, 246, 290, 330].forEach((x) => L0.checkpoint(x, 0));
+    L0.hint(202, 216, 'Park je větší, než vypadal. Kolo přeskoč jako skateboard.');
+    L0.hint(288, 300, 'Kašna! Škola už je kousek, za dalším přechodem.');
+  }
+
   // konec: zazvoní, děti se vyhrnou ven, holky mezi nimi nejsou. Křeček se chytne lana za Mazdou.
+  const SX = L.m(292);
   const kids = [];
   for (let i = 0; i < 14; i++) kids.push({ g: L.decor(kid(), 292, 0, -3.4), t0: 1 + i * 0.22 + rnd() * 0.1, dir: i % 3 === 0 ? 1 : -1, zz: -2.6 + rnd() * 4.4, sp: 9 + rnd() * 5, ph: rnd() * 6 });
   let ph = 0, t0 = 0;
   L.goal([284, -1, -5, 292, 9, 5], {
     step(dt, { p, t, walkTo, sfx, toast }) {
-      if (ph === 0 && walkTo(284, 0, dt, 6)) { ph = 1; sfx.ding(); }
+      if (ph === 0 && walkTo(SX - 8, 0, dt, 6)) { ph = 1; sfx.ding(); }
       if (ph === 1 && t > 0.9) { ph = 2; sfx.ding(); }
       const k = Math.min(1, Math.max(0, (t - 0.7) / 0.5));
-      leaves[0].position.x = 289.5 - k * 4.6; leaves[1].position.x = 294.5 + k * 4.6;
+      leaves[0].position.x = SX - 2.5 - k * 4.6; leaves[1].position.x = SX + 2.5 + k * 4.6;
       for (const c of kids) {
         const u = t - c.t0;
         if (u < 0) continue;
         const out = Math.min(1, u / 0.5), run = Math.max(0, u - 0.5) * c.sp;
         if (run > 60) { c.g.visible = false; continue; }
         c.g.visible = true;
-        c.g.position.set(292 + (c.dir > 0 ? run : -run), Math.abs(Math.sin(u * 11 + c.ph)) * 0.3, -3.4 + (c.zz + 3.4) * out);
+        c.g.position.set(SX + (c.dir > 0 ? run : -run), Math.abs(Math.sin(u * 11 + c.ph)) * 0.3, -3.4 + (c.zz + 3.4) * out);
         c.g.rotation.y = out < 1 ? 0 : c.dir * Math.PI / 2;
         c.g.userData.legs[0].rotation.x = Math.sin(u * 11 + c.ph) * 0.9; c.g.userData.legs[1].rotation.x = -Math.sin(u * 11 + c.ph) * 0.9;
       }
       if (ph === 2 && t > 3.4 && t < 4.8) p.face = Math.sin((t - 3.4) * 4) > 0 ? 1 : -1;
       if (ph === 2 && t > 5) { ph = 3; p.face = 1; toast('Holky nikde. Ale to je přece tátova zelená Mazda! A visí z ní lano.'); }
-      if (ph === 3 && t > 6.4 && walkTo(312.6, -1.6, dt, 7)) { ph = 4; t0 = t; }
+      if (ph === 3 && t > 6.4 && walkTo(SX + 20.6, -1.6, dt, 7)) { ph = 4; t0 = t; }
       if (ph === 4) {
         const u = Math.min(1, (t - t0) / 0.45);
-        p.x = 312.6 + u * 1; p.y = Math.sin(u * Math.PI) * 1.5 + u * 0.3;
+        p.x = SX + 20.6 + u * 1; p.y = Math.sin(u * Math.PI) * 1.5 + u * 0.3;
         if (u >= 1) { ph = 5; t0 = t; sfx.ding(); }
       }
       if (ph === 5) {
         const u = t - t0, d = u < 0.5 ? 0 : 5 * (u - 0.5) * (u - 0.5);
-        mazda.position.x = 322 + d; p.x = 313.6 + d; p.y = 0.3 + (d > 0 ? Math.abs(Math.sin(u * 10)) * 0.5 : 0);
+        mazda.position.x = SX + 30 + d; p.x = SX + 21.6 + d; p.y = 0.3 + (d > 0 ? Math.abs(Math.sin(u * 10)) * 0.5 : 0);
         return u > 3;
       }
       return false;
@@ -444,9 +582,10 @@ export function buildSide4(L) {
 }
 
 // ======================================================================= Level 5: Cesta domů na laně
-export function buildSide5(L) {
-  const { THREE, M, hard } = L;
-  const T = tools(L), { bx, ground, facade, tree, lamp, rnd } = T;
+export function buildSide5(L0) {
+  const L = stretched(L0, 400, 480);                         // za mostem je vložený dlouhý kus Freyovy se třetím semaforem
+  const { THREE, M, hard } = L, m = L.m;
+  const T = tools(L), N = tools(L0), { bx, ground, facade, tree, lamp, rnd } = T;
   const END = 836, LANE = -2.7;
   T.outdoors();
   L.clock(13 * 60);
@@ -502,14 +641,23 @@ export function buildSide5(L) {
   const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1, 6).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xd9c49a, roughness: 0.9 }));
   L.raw(rope);
   const HITCH = 5.4, ROPE = 4.2, VMAX = hard ? 17.5 : 14.5;
-  const stops = [{ x: 196, wait: 3 }, { x: 512, wait: 3 }, { x: 805, final: true }];
+  // ---- vložený kus (x 400 až 880): domy, stromy, čáry a lampy; nástrahy a semafor jsou níž u ostatních
+  {
+    for (let x = 400; x < 880; x += 12) N.bx(x, 0, x + 6, 0.03, 0.4, 0xf4f4f0, -4.4, false);
+    for (let x = 414; x < 880; x += 22) N.lamp(x, -6.6);
+    [[404, 468, 50, CREAM], [476, 540, 42, 0xb7c4cf], [548, 604, 56, 0xe3c9a8], [612, 676, 46, 0xd5e3ee], [684, 750, 52, 0xd9cfc0], [758, 812, 40, 0xe8d9c4], [820, 876, 48, 0xcfd3d6]]
+      .forEach(([a, b, h, c], i) => N.facade(a, b, h, c, -14 - (i % 3) * 2));
+    for (const x of [472, 544, 608, 680, 754, 816]) N.tree(x, -10, 1);
+    N.bx(700, 0, 716, 5, 3, 0xd9480f, -9); L0.label('Pekárna', 708, 6.4, -7.4, { size: 1.2, color: '#ffffff', bg: '#d9480f' });
+  }
+  const stops = [{ x: 196, wait: 3 }, { x: 640, wait: 3 }, { x: m(512), wait: 3 }, { x: m(805), final: true }];
   for (const st of stops) {
     if (st.final) continue;
-    L.decor(M.cyl(0.2, 11, 0x3a3f45), st.x + 8, 5.5, -5.8, false);
-    L.decor(M.box(1.1, 3.2, 1.1, 0x1d1f22), st.x + 8, 10, -5.8, false);
-    st.red = L.decor(M.sph(0.48, 0xff3b30), st.x + 8, 10.8, -5.2, false);
-    st.green = L.decor(M.sph(0.48, 0x2f9e44), st.x + 8, 9.2, -5.2, false); st.green.visible = false;
-    bx(st.x + 6.2, 0, st.x + 6.7, 0.04, 8, 0xf4f4f0, 0, false);
+    L0.decor(M.cyl(0.2, 11, 0x3a3f45), st.x + 8, 5.5, -5.8, false);
+    L0.decor(M.box(1.1, 3.2, 1.1, 0x1d1f22), st.x + 8, 10, -5.8, false);
+    st.red = L0.decor(M.sph(0.48, 0xff3b30), st.x + 8, 10.8, -5.2, false);
+    st.green = L0.decor(M.sph(0.48, 0x2f9e44), st.x + 8, 9.2, -5.2, false); st.green.visible = false;
+    N.bx(st.x + 6.2, 0, st.x + 6.7, 0.04, 8, 0xf4f4f0, 0, false);
   }
 
   // nástrahy v předním pruhu: kužely a otevřené kanály, všechno se přeskakuje
@@ -519,19 +667,24 @@ export function buildSide5(L) {
     const b = M.box(1.2, 0.14, 1.2, 0x26292d); b.position.y = 0.07; g.add(b);
     const c = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.6, 12), new THREE.MeshStandardMaterial({ color: 0xf76707, roughness: 0.6 })); c.position.y = 0.9; g.add(c);
     const w = M.cyl(0.33, 0.28, 0xf4f4f0); w.position.y = 0.9; g.add(w);
-    L.decor(g, x, 0, 0); haz.push({ type: 'cone', x });
+    L0.decor(g, x, 0, 0); haz.push({ type: 'cone', x });
   };
   const hole = (x) => {
-    L.decor(M.cyl(1.5, 0.05, 0x8f9194), x, 0.04, 0, false); L.decor(M.cyl(1.2, 0.06, 0x0b0c0d), x, 0.06, 0, false);
-    L.decor(M.cyl(1.1, 0.18, 0x4a4f55), x + 1.2, 0.1, 2.4, false);
+    L0.decor(M.cyl(1.5, 0.05, 0x8f9194), x, 0.04, 0, false); L0.decor(M.cyl(1.2, 0.06, 0x0b0c0d), x, 0.06, 0, false);
+    L0.decor(M.cyl(1.1, 0.18, 0x4a4f55), x + 1.2, 0.1, 2.4, false);
     haz.push({ type: 'hole', x });
   };
-  const puddle = (x) => { L.decor(M.cyl(1.6, 0.04, 0x6fb2e0), x, 0.03, 0.4, false); };
-  [70, 150, 262, 318, 440, 566, 668, 742].forEach(cone);
-  [300, 468, 620].forEach((x) => cone(x + 1.5));
-  [110, 232, 290 + 56, 410, 540, 596, 706, 772].forEach(hole);
-  if (hard) { [92, 386, 642].forEach(cone); [132, 464, 688].forEach(hole); }
-  [56, 244, 430, 610].forEach(puddle);
+  const puddle = (x) => { L0.decor(M.cyl(1.6, 0.04, 0x6fb2e0), x, 0.03, 0.4, false); };
+  // původní nástrahy (souřadnice před vložením mezery) a nové ve vloženém kusu
+  [70, 150, 262, 318, 440, 566, 668, 742].map(m).forEach(cone);
+  [300, 468, 620].forEach((x) => cone(m(x + 1.5)));
+  [110, 232, 290 + 56, 410, 540, 596, 706, 772].map(m).forEach(hole);
+  if (hard) { [92, 386, 642].map(m).forEach(cone); [132, 464, 688].map(m).forEach(hole); }
+  [56, 244, 430, 610].map(m).forEach(puddle);
+  [430, 500, 560, 700, 770, 840].forEach(cone);
+  [465, 530, 590, 680, 735, 805, 860].forEach(hole);
+  if (hard) { [482, 720].forEach(cone); [545, 825].forEach(hole); }
+  [450, 575, 750].forEach(puddle);
   haz.sort((a, b) => a.x - b.x);
   // protijedoucí auta a tramvaj v zadním pruhu jsou jen kulisa, Mazda je objíždí
   const traffic = [[120, 0], [330, 0], [450, 0], [600, 1], [720, 1]].map(([x, isTram]) => {
@@ -543,9 +696,9 @@ export function buildSide5(L) {
   for (const t of traffic) if (!t.isTram) t.mesh.position.z = -6.6;
 
   // semínka v obloucích nad nástrahami a po zemi mezi nimi
-  for (const h of haz) for (const [dx, y] of [[-2.2, 2.2], [0, 3.1], [2.2, 2.2]]) L.seed(h.x + dx, y);
-  for (let x = 40; x < END - 60; x += 7) if (!haz.some((h) => Math.abs(h.x - x) < 6) && !stops.some((s) => Math.abs(s.x - 12 - x) < 6)) L.seed(x, 1);
-  for (const x of [200, 520, 660]) L.carrot(x - 14, 1.1);
+  for (const h of haz) for (const [dx, y] of [[-2.2, 2.2], [0, 3.1], [2.2, 2.2]]) L0.seed(h.x + dx, y);
+  for (let x = 40; x < m(END) - 60; x += 7) if (!haz.some((h) => Math.abs(h.x - x) < 6) && !stops.some((s) => Math.abs(s.x - 12 - x) < 6)) L0.seed(x, 1);
+  for (const x of [200, 644, m(520), m(660)]) L0.carrot(x - 14, 1.1);
 
   const dbg = { haz };
   let cx = 22, v = 0, shift = 0, vs = 0, wait = 1.4, cpX = 22, stopI = 0, told = 0, redo = false, ended = false;
@@ -572,7 +725,7 @@ export function buildSide5(L) {
       }
     }
     car.position.x = cx;
-    for (const t of traffic) { t.x -= (t.isTram ? 8 : 11) * dt; if (t.x < cx - 60) t.x = cx + 70 + rnd() * 60; if (t.isTram && (t.x < 534 || t.x > 764)) { t.mesh.visible = false; if (t.x < 534) t.x = 764; } else t.mesh.visible = true; t.mesh.position.x = t.x; }
+    for (const t of traffic) { t.x -= (t.isTram ? 8 : 11) * dt; if (t.x < cx - 60) t.x = cx + 70 + rnd() * 60; if (t.isTram && (t.x < m(534) || t.x > m(764))) { t.mesh.visible = false; if (t.x < m(534)) t.x = m(764); } else t.mesh.visible = true; t.mesh.position.x = t.x; }
 
     const side = G.towSide || 0;
     vs += (side * 7 - (side ? 0 : shift * 1.2) - vs) * Math.min(1, dt * 7);
@@ -588,22 +741,22 @@ export function buildSide5(L) {
       const d = Math.abs(h.x - p.x);
       if (h.type === 'cone' ? d < 0.85 && p.y < 1.4 : d < 1.1 && p.y < 0.25) { hurt(); if (G.state === 'dead') redo = true; }
     }
-    if (ended && !G.finishBox) L.goal([p.x - 10, -1, -6, p.x + 10, 12, 6], homeScene);
+    if (ended && !G.finishBox) L0.goal([p.x - 10, -1, -6, p.x + 10, 12, 6], homeScene);   // p.x už je ve výsledných souřadnicích
   });
 
   // konec: holky jsou doma
   const natalka = L.decor(T.girl(8.4, 0xd9662b, false, 0xc9a8ef, 0, 0x9cc9ee), 816.2, 0, -7.6);
   const terezka = L.decor(T.girl(6.8, 0x2a1c14, true, 0xf2c230, 0), 819.8, 0, -7.6);
   const hearts = [];
-  for (let i = 0; i < 10; i++) hearts.push({ m: L.decor(M.sph(0.26, 0xff4f7b, 1, 1, 0.5), 0, -50, 0, false), t0: 3.2 + i * 0.28, x: 814 + rnd() * 8, z: -3 + rnd() * 2 });
+  for (let i = 0; i < 10; i++) hearts.push({ m: L0.decor(M.sph(0.26, 0xff4f7b, 1, 1, 0.5), 0, -50, 0, false), t0: 3.2 + i * 0.28, x: m(814) + rnd() * 8, z: -3 + rnd() * 2 });
   let ph = 0, t0 = 0;
   const homeScene = {
     begin({ p }) { p.walking = false; rope.visible = false; },
     step(dt, { p, G, t, walkTo, sfx, toast }) {
-      if (ph === 0 && walkTo(818, -2.2, dt, 7)) { ph = 1; t0 = t; sfx.ding(); }
+      if (ph === 0 && walkTo(m(818), -2.2, dt, 7)) { ph = 1; t0 = t; sfx.ding(); }
       if (ph === 0) return false;
       const u = t - t0, k = Math.min(1, u / 0.5);
-      leaves[0].position.x = 816 - k * 3.8; leaves[1].position.x = 820 + k * 3.8;
+      leaves[0].position.x = m(816) - k * 3.8; leaves[1].position.x = m(820) + k * 3.8;
       const w = Math.min(1, Math.max(0, (u - 0.5) / 1.1));
       natalka.visible = terezka.visible = u > 0.45;
       natalka.position.z = -7.6 + w * 3; terezka.position.z = -7.6 + w * 3.4;
