@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#ffb3d1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Křečci HD">
+<title>Křečci na útěku HD</title>
+<meta name="claude:search" content="Křečci na útěku je 3D skákačka v prohlížeči. Hráč si vybere jednoho ze dvou křečků a pohled z boku nebo zezadu, běhá, skáče, střílí semínka po pavoucích a uhýbá dupajícím nohám na cestě z pokojíčku ven z domu. Plošinovka, hopsačka, dětská hra s ovládáním klávesnicí i dotykem.">
+<link rel="manifest" href="manifest.webmanifest">
+<script>
+// Aby prohlížeč po vydání nové verze nenechal starý skript u nové stránky, dostávají soubory hry
+// za adresu číslo, které se každou hodinu změní. Stránka, styly a všechny moduly se tak načtou znovu a spolu.
+(function () {
+  var v = Math.floor(Date.now() / 3600000);
+  window.__v = v;
+  var files = ['assets', 'audio', 'bonus1', 'comic', 'input', 'kit', 'level1', 'levels2d', 'main', 'models', 'world1', 'world2', 'world3', 'world4', 'world5', 'hdset', 'hdnoise', 'hdsky', 'hdmat', 'hdworld', 'hdpost', 'hdcar', 'hdfx', 'hdmenu'];
+  var imports = {
+    'three': 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',
+    'three/addons/': 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/'
+  };
+  files.forEach(function (f) { imports['./src/' + f + '.js'] = './src/' + f + '.js?v=' + v; });
+  document.write('<link rel="stylesheet" href="style.css?v=' + v + '">');
+  document.write('<script type="importmap">' + JSON.stringify({ imports: imports }) + '<\/script>');
+})();
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="hud-left">
+    <span id="hud-name"></span>
+    <span id="hud-hearts"></span>
+  </div>
+  <div class="hud-mid"><span id="hud-clock">7:40</span></div>
+  <div class="hud-right">
+    <span class="seedicon"></span><span id="hud-seeds">0</span>
+    <button class="mini fs" aria-label="Celá obrazovka">⛶</button>
+    <button id="btn-mute" class="mini" aria-label="Zvuk">♪</button>
+    <button id="btn-pause" class="mini" aria-label="Pauza">II</button>
+  </div>
+</div>
+<div id="trip" class="hidden">
+  <div class="trip-line"><span id="trip-text">Praha</span><span id="trip-km">0 km</span></div>
+  <div id="trip-bar"><b id="trip-fill"></b><span id="trip-dots"></span><em id="trip-car"></em></div>
+  <div class="trip-ends"><span>Praha</span><span>Lemešany</span></div>
+</div>
+<button id="btn-skip" class="hidden">Přeskočit</button>
+<div id="hint" class="hidden"></div>
+<div id="toast" class="hidden"></div>
+<div id="fade" class="hidden"><div id="fade-text"></div></div>
+
+<div id="touch" class="hidden">
+  <div id="look-zone"><div id="look-base" class="joy"><div id="look-knob" class="knob"></div></div></div>
+  <div id="joy-zone"><div id="joy-base"><div id="joy-knob"></div></div></div>
+  <div class="pad right">
+    <button data-key="spin" class="small" aria-label="Otočka">⟳</button>
+    <button data-key="shoot" class="small" aria-label="Semínko">●</button>
+    <button data-key="jump" aria-label="Skok">↟</button>
+  </div>
+</div>
+
+<div id="screen-title" class="screen">
+  <div class="card">
+    <h1>Křečci na útěku <em>HD</em></h1>
+    <p class="sub">Jeden den, dva křečci a velké dobrodružství</p>
+    <div id="title-art"></div>
+    <button id="btn-play" class="big" disabled>Načítám...</button>
+    <button id="btn-bonus" class="big alt" disabled>Bonus</button>
+    <button class="gfx-open link">Vzhled a výkon</button>
+    <button class="fs link">Na celou obrazovku</button>
+    <p class="credit">Hru vyrobil táta Marcel pro Natálku a Terezku</p>
+    <p id="version" class="version"></p>
+  </div>
+</div>
+
+<div id="screen-bonus" class="screen hidden">
+  <div class="card">
+    <h2>Bonus</h2>
+    <p class="sub">Levely navíc. S příběhem nesouvisí a dají se hrát hned.</p>
+    <button id="btn-bonus1" class="bonus-card">
+      <strong>1 · Cesta na Slovensko</strong>
+      <span>Křeček běží v kolečku celou cestu autem z Prahy do Lemešan za babičkou a dědou.</span>
+    </button>
+    <p class="credit">Další bonusy přibudou.</p>
+    <button class="to-title">Zpět</button>
+  </div>
+</div>
+
+<div id="screen-select" class="screen hidden">
+  <div class="card wide">
+    <div class="modes">
+      <button class="mode on" data-mode="3d"><strong>3D</strong> pohled zezadu</button>
+      <button class="mode" data-mode="2d"><strong>2D</strong> pohled z boku</button>
+    </div>
+    <div class="modes" id="levels">
+      <button class="mode lvl on" data-level="1"><strong>1</strong> Dům</button>
+      <button class="mode lvl" data-level="2"><strong>2</strong> Sídliště</button>
+      <button class="mode lvl" data-level="3"><strong>3</strong> Tramvaj</button>
+      <button class="mode lvl" data-level="4"><strong>4</strong> Škola</button>
+      <button class="mode lvl" data-level="5"><strong>5</strong> Domů</button>
+    </div>
+    <h2 id="select-title">Za koho budeš hrát?</h2>
+    <div class="choices">
+      <button class="choice" data-kind="lili">
+        <div class="portrait" id="portrait-lili"></div>
+        <strong>Lili</strong>
+        <span>lehčí hra, 5 srdíček</span>
+      </button>
+      <button class="choice" data-kind="faflik">
+        <div class="portrait" id="portrait-faflik"></div>
+        <strong id="name-faflik">Faflík</strong>
+        <span>těžší hra, 3 srdíčka</span>
+      </button>
+    </div>
+    <button class="to-title">Zpět do menu</button>
+  </div>
+</div>
+
+<div id="screen-comic" class="screen hidden">
+  <div class="card wide comic">
+    <div id="comic-art"></div>
+    <p id="comic-text"></p>
+    <button id="comic-next" class="big">Dál</button>
+  </div>
+</div>
+
+<div id="screen-pause" class="screen hidden">
+  <div class="card">
+    <h2>Pauza</h2>
+    <button id="btn-resume" class="big">Pokračovat</button>
+    <button class="gfx-open">Vzhled a výkon</button>
+    <button id="btn-quit">Vybrat jiného křečka</button>
+    <button class="to-title">Hlavní menu</button>
+  </div>
+</div>
+
+<div id="screen-gfx" class="screen hidden">
+  <div class="card wide">
+    <h2>Vzhled a výkon</h2>
+    <div class="modes">
+      <button class="mode" data-look="toy"><strong>Hračka</strong></button>
+      <button class="mode" data-look="real"><strong>Realismus</strong></button>
+    </div>
+    <div class="gfx-grid">
+      <label class="gfx-row"><input type="checkbox" data-fx="erosion"><span><strong>Eroze terénu</strong><small>kopce na obzoru a hlína v trávě</small></span></label>
+      <label class="gfx-row"><input type="checkbox" data-fx="pbr"><span><strong>Skutečné povrchy</strong><small>asfalt, dlažba, fasády, auta, tráva a listí</small></span></label>
+      <label class="gfx-row"><input type="checkbox" data-fx="waves"><span><strong>Vlny</strong><small>hladina jezírka a vítr v trávě a stromech</small></span></label>
+      <label class="gfx-row"><input type="checkbox" data-fx="sky"><span><strong>Atmosféra</strong><small>barva oblohy, slunce a opar v dálce</small></span></label>
+      <label class="gfx-row"><input type="checkbox" data-fx="clouds"><span><strong>Objemové mraky</strong><small>mraky, které plují a mění tvar</small></span></label>
+      <label class="gfx-row"><input type="checkbox" data-fx="post"><span><strong>Filmový obraz</strong><small>rozmazání při pohybu a barevné ladění</small></span></label>
+    </div>
+    <div class="modes gfx-q">
+      <button class="mode" data-q="auto">Automaticky</button>
+      <button class="mode" data-q="low">Úsporně</button>
+      <button class="mode" data-q="med">Středně</button>
+      <button class="mode" data-q="high">Naplno</button>
+    </div>
+    <label class="gfx-row one"><input type="checkbox" id="gfx-fps"><span><strong>Ukazovat plynulost</strong><small>snímky za vteřinu dole uprostřed</small></span></label>
+    <button id="gfx-done" class="big">Hotovo</button>
+  </div>
+</div>
+
+<div id="fps" class="hidden"></div>
+
+<div id="screen-win" class="screen hidden">
+  <div class="card">
+    <h2 id="win-title">Level 1 hotový!</h2>
+    <p id="win-text"></p>
+    <p id="win-stats"></p>
+    <button id="btn-next" class="big hidden">Další level</button>
+    <button id="btn-again" class="big">Hrát znovu</button>
+    <button id="btn-other">Vybrat jiného křečka</button>
+    <button class="to-title">Hlavní menu</button>
+  </div>
+</div>
+
+<div id="rotate">Na šířku se hraje líp.<br>Otoč telefon, nebo klepni a hraj takhle.</div>
+
+<script>document.write('<script type="module" src="src/main.js?v=' + window.__v + '"><\/script>');</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+// Nastavení verze HD: vzhled, šest efektů, kvalita. Pamatuje si ho telefon, původní hry se netýká.
+const KEY = 'krecci-hd';
+export const FX = ['erosion', 'pbr', 'waves', 'sky', 'clouds', 'post'];
+const DEF = { erosion: true, pbr: true, waves: true, sky: true, clouds: true, post: true, quality: 'auto', fps: true };
+export const HD = { ...DEF };
+try { Object.assign(HD, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* bez paměti se jede z výchozích hodnot */ }
+{ // pro měření: ?fx=pbr,sky&q=low v adrese přebije uložené nastavení
+  const q = new URLSearchParams(location.search);
+  if (q.has('fx')) { const on = q.get('fx').split(','); for (const k of FX) HD[k] = on.includes(k) || on[0] === 'all'; }
+  if (q.has('q')) HD.quality = q.get('q');
+}
+export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(HD)); } catch { /* nevadí */ } };
+export const look = () => (FX.every((k) => HD[k]) ? 'real' : FX.some((k) => HD[k]) ? 'mix' : 'toy');
+export const setLook = (real) => { for (const k of FX) HD[k] = real; save(); };
+
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+// pr = strop rozlišení, shadow = mapa stínů, msaa = vyhlazení hran, grass = trsy trávy, leaves = hustota listí,
+// tex = velikost povrchů, cloud = panorama mraků [šířka, výška, kroky], stripes = na kolik snímků se rozloží
+export const QUALITY = {
+  low: { pr: 1.2, shadow: 1024, msaa: 2, grass: 2200, leaves: 0.4, tex: 256, cloud: [256, 96, 22], stripes: 32, blur: 5, fur: 12 },
+  med: { pr: 1.7, shadow: 2048, msaa: 4, grass: 5500, leaves: 0.7, tex: 512, cloud: [448, 144, 32], stripes: 28, blur: 7, fur: 15 },
+  high: { pr: 2.2, shadow: 2048, msaa: 4, grass: 11000, leaves: 1, tex: 512, cloud: [768, 224, 44], stripes: 32, blur: 10, fur: 18 },
+};
+let autoQ = TOUCH ? 'med' : 'high';
+export const qualityName = () => (QUALITY[HD.quality] ? HD.quality : autoQ);
+export const quality = () => QUALITY[qualityName()];
+// automatická kvalita o stupeň níž, když nestačí ani menší rozlišení
+export const stepDown = () => { const next = { high: 'med', med: 'low' }[autoQ]; if (!next) return false; autoQ = next; return true; };
