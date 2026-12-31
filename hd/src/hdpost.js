@@ -1,7 +1,7 @@
 // Dokončení obrazu: rozmazání pohybem, měkká záře, filmové tóny a barevné ladění.
 import * as THREE from 'three';
 import { FULL, drawTo } from './hdnoise.js';
-import { quality } from './hdset.js';
+import { HD, quality } from './hdset.js';
 
 export class Post {
   constructor(renderer) {
@@ -12,8 +12,8 @@ export class Post {
     this.bright = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: FULL, uniforms: { t: { value: null }, px: { value: new THREE.Vector2() } },
       fragmentShader: `varying vec2 vUv; uniform sampler2D t; uniform vec2 px; void main() { vec3 c = min(texture2D(t, vUv + px).rgb, 12.0) + min(texture2D(t, vUv - px).rgb, 12.0) + min(texture2D(t, vUv + vec2(px.x, -px.y)).rgb, 12.0) + min(texture2D(t, vUv + vec2(-px.x, px.y)).rgb, 12.0); c *= 0.25; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(0.9, 2.4, l), 1.0); }` });
     this.fin = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: FULL,
-      uniforms: { t: { value: null }, tb: { value: null }, td: { value: null }, uPrev: { value: new THREE.Matrix4() }, uInv: { value: new THREE.Matrix4() }, uK: { value: 0 }, uNear: { value: 0.1 }, uFar: { value: 300 }, uKeep: { value: 6 }, uExp: { value: 1 }, uWarm: { value: 1 }, uAsp: { value: 1 } }, defines: { TAPS: 8 },
-      fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D t, tb; uniform highp sampler2D td; uniform mat4 uPrev, uInv; uniform float uK, uNear, uFar, uKeep, uExp, uWarm, uAsp;
+      uniforms: { t: { value: null }, tb: { value: null }, td: { value: null }, uPrev: { value: new THREE.Matrix4() }, uInv: { value: new THREE.Matrix4() }, uK: { value: 0 }, uNear: { value: 0.1 }, uFar: { value: 300 }, uKeep: { value: 6 }, uExp: { value: 1 }, uWarm: { value: 1 }, uAsp: { value: 1 }, uGrade: { value: 1 } }, defines: { TAPS: 8 },
+      fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D t, tb; uniform highp sampler2D td; uniform mat4 uPrev, uInv; uniform float uK, uNear, uFar, uKeep, uExp, uWarm, uAsp, uGrade;
         float lin(float z) { return uNear * uFar / (uFar - z * (uFar - uNear)); }
         float keep(float z) { return smoothstep(uKeep, uKeep + 2.2, lin(z)); }
         // ACES: filmová křivka, jasná místa se zlomí měkce a nepřepálí se
@@ -25,6 +25,11 @@ export class Post {
             float k0 = keep(z); v *= k0; float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
             if (dot(v, v) > 1e-7) { float n = 1.0; for (int i = 0; i < TAPS; i++) { vec2 q = vUv + v * ((float(i) + 0.5 + jit) / float(TAPS) - 0.5); float k = keep(texture2D(td, q).r); c += texture2D(t, q).rgb * k; n += k; } c /= n; }
           }
+          // samotné rozmazání: barvy zůstanou stejné jako bez dokončení
+          if (uGrade < 0.5) { gl_FragColor = vec4(c, 1.0);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+            return; }
           c += texture2D(tb, vUv).rgb * 0.16;
           c = aces(c * uExp * 1.25);
           c = pow(c, vec3(1.0 / 2.2));
@@ -47,13 +52,13 @@ export class Post {
     const tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping;
     r.setRenderTarget(this.rt); r.render(scene, camera); r.setRenderTarget(null);
     const B = this.bright.uniforms, X = this.blurM.uniforms, F = this.fin.uniforms, a = this.b1.width, b = this.b1.height;
-    B.t.value = this.rt.texture; B.px.value.set(1 / v.x, 1 / v.y); drawTo(r, this.bright, this.b1);
-    for (const m of [1, 2.2]) { X.t.value = this.b1.texture; X.d.value.set(m / a, 0); drawTo(r, this.blurM, this.b2); X.t.value = this.b2.texture; X.d.value.set(0, m / b); drawTo(r, this.blurM, this.b1); }
+    if (HD.post) { B.t.value = this.rt.texture; B.px.value.set(1 / v.x, 1 / v.y); drawTo(r, this.bright, this.b1);
+    for (const m of [1, 2.2]) { X.t.value = this.b1.texture; X.d.value.set(m / a, 0); drawTo(r, this.blurM, this.b2); X.t.value = this.b2.texture; X.d.value.set(0, m / b); drawTo(r, this.blurM, this.b1); } }
     const vp = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), cut = !this.has || this.prevPos.distanceTo(camera.position) > 4;
     F.t.value = this.rt.texture; F.tb.value = this.b1.texture; F.td.value = this.rt.depthTexture; F.uInv.value.copy(vp).invert(); F.uPrev.value.copy(this.prev); F.uKeep.value = keepDist; F.uNear.value = camera.near; F.uFar.value = camera.far; F.uAsp.value = camera.aspect;
     F.uExp.value = this.tone;
-    F.uK.value = cut || still ? 0 : Math.min(1.6, 0.6 * (1 / 60) / Math.max(dt, 1 / 240));   // závěrka otevřená přes polovinu snímku, stejně dlouhá při 30 i 120 snímcích
+    F.uK.value = !HD.blur || cut || still ? 0 : Math.min(1.6, 0.6 * (1 / 60) / Math.max(dt, 1 / 240));   // závěrka otevřená přes polovinu snímku, stejně dlouhá při 30 i 120 snímcích
     if (this.fin.defines.TAPS !== quality().blur) { this.fin.defines.TAPS = quality().blur; this.fin.needsUpdate = true; }
-    drawTo(r, this.fin, null); r.toneMapping = tm; this.prev.copy(vp); this.prevPos.copy(camera.position); this.has = true;
+    F.uGrade.value = HD.post ? 1 : 0; r.toneMapping = tm; drawTo(r, this.fin, null); this.prev.copy(vp); this.prevPos.copy(camera.position); this.has = true;
   }
 }

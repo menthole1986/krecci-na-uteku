@@ -1,6 +1,9 @@
 // Level 3: Tramvaj. Křeček naskočil na Poděbradské do zadních dveří a musí proběhnout
 // všechny tři vozy až dopředu k řidiči. Tramvaj jede k metru Vysočanská, kde holky vystupují.
 // Osa x míří dopředu ve směru jízdy, dveře jsou vpravo (z kladné).
+import { HD } from './hdset.js';
+import { seated, stepHurts, actor } from './hdpeople.js';
+import { passengers } from './hdplay.js';
 export function buildWorld3(L) {
   const { THREE, M, hard } = L;
   const W = 22, H = 46;                   // půlka šířky vozu a výška stropu
@@ -52,9 +55,9 @@ export function buildWorld3(L) {
   deco(X1 + 17, 0, -W, X1 + 18, 16, W, RED); deco(X1 + 17.3, 16, -W, X1 + 17.7, H, W, 0, { mat: glassMat });
   deco(X1 + 4, 0, -7, X1 + 10, 10, 7, 0x3a3f45);                         // sedačka řidiče
   deco(X1 + 4, 10, -7, X1 + 5.6, 26, 7, 0x3a3f45);
-  deco(X1 + 5.6, 10, -5.5, X1 + 10, 25, 5.5, 0x2f5fa8);                  // řidič v modré košili
-  L.put(M.sph(3.4, 0xf0c8a0), X1 + 8, 29, 0, false);
-  deco(X1 + 6.4, 30.6, -3.8, X1 + 10.4, 32.6, 3.8, 0x1f2a44);            // čepice
+  if (!HD.pbr) deco(X1 + 5.6, 10, -5.5, X1 + 10, 25, 5.5, 0x2f5fa8);                  // řidič v modré košili
+  if (!HD.pbr) L.put(M.sph(3.4, 0xf0c8a0), X1 + 8, 29, 0, false);
+  if (!HD.pbr) deco(X1 + 6.4, 30.6, -3.8, X1 + 10.4, 32.6, 3.8, 0x1f2a44);            // čepice
   deco(X1 + 12, 12, -14, X1 + 16, 18, 14, 0x2b2f36);                     // palubní deska
   L.label('Nemluvte za jízdy s řidičem', X1 - 0.1, 41.5, 0, { size: 1.5, color: '#ffffff', bg: '#59626b' }).rotation.y = -Math.PI / 2;
 
@@ -101,6 +104,11 @@ export function buildWorld3(L) {
     solid(x + 3, 0, side * 21, x + 5, 8, side * 19, SHELL);
     seats.push({ x, side, sitter });
     if (!sitter) return;
+    if (HD.pbr) {   // skutečný cestující; nohy zůstávají překážkou na stejném místě
+      seated(L, { x: x + 5.6, z: side * 17, yaw: Math.PI / 2, h: 36, seat: 9.6, hue: rnd() * 6 });
+      for (const z of [side * 14.8, side * 19]) unseen(x + 8, 0, z - 1.1, x + 12.6, 1.6, z + 1.1);
+      return;
+    }
     const coat = pick(COATS), trousers = pick([0x34506e, 0x3a3f45, 0x5b4636]);
     deco(x + 1.2, 9.6, side * 13.5, x + 6, 24, side * 20.5, coat);
     L.put(M.sph(3.2, pick([0xf0c8a0, 0xe0ac7e, 0xc68e63])), x + 3.6, 27.2, side * 17, false);
@@ -151,8 +159,19 @@ export function buildWorld3(L) {
   if (hard) { thing(96, 3, 100, 7, 6, 0x4d5257); thing(238, -9, 243, -4.5, 6.5, 0x2b8a3e); thing(404, -8, 408, -4, 6, 0xd9822b); }
 
   // ================= nohy stojících cestujících
-  (hard ? [44, 76, 108, 140, 222, 254, 290, 366, 398, 446] : [46, 108, 222, 276, 366, 430]).forEach((x, i) => L.walker(x, 0, 0, i * 0.37, -9, 9));
-  ARTS.forEach(([a, b], i) => L.walker((a + b) / 2, 0, 0, 0.6 + i * 0.3, -7, 7));
+  if (HD.pbr) {   // skuteční cestující: chodí uličkou, sedají si na volná místa a zase vstávají; ublíží jen noha v pohybu
+    L.narrow = (x) => ARTS.some(([a, b]) => x > a - 3 && x < b + 3);
+    const cars = [[4, 148], [170, 316], [338, X1 - 4]], rg = hard ? [0, 0, 0, 1, 1, 1, 2, 2, 2].map((i) => cars[i]).concat([[96, 222], [264, 390]]) : [0, 0, 1, 1, 2, 2].map((i) => cars[i]).concat([[110, 214]]);
+    const pax = passengers(L, { seats, ranges: rg, solids: [], side: hard ? 4.5 : 3, aim: hard });
+    actor((dt, t, g) => { pax.solids = g.solids; if (g.state === 'scene') pax.step(dt, g.player); }, null);
+    L.tick((dt, { p, G, hurt, sfx }) => {
+      G.hdPax = pax; pax.solids = G.solids; pax.step(dt, p);
+      const pb = [p.x - p.w / 2, p.y, p.z - p.d / 2, p.x + p.w / 2, p.y + p.h, p.z + p.d / 2]; for (const w of pax.list) if (w.mode !== 'seated') stepHurts(p, w, G, pb, dt, sfx, hurt);
+    });
+  } else {
+    (hard ? [44, 76, 108, 140, 222, 254, 290, 366, 398, 446] : [46, 108, 222, 276, 366, 430]).forEach((x, i) => L.walker(x, 0, 0, i * 0.37, -9, 9));
+    ARTS.forEach(([a, b], i) => L.walker((a + b) / 2, 0, 0, 0.6 + i * 0.3, -7, 7));
+  }
 
   // ================= drobky z rohlíku a zapomenuté hamburgery
   const crumbMat = new THREE.MeshStandardMaterial({ color: 0xe2b467, roughness: 0.9 });

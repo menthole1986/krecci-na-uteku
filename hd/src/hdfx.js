@@ -6,6 +6,8 @@ import { Sky, SUN, shared } from './hdsky.js';
 import { initMaterials, dress, clearPatched, refresh } from './hdmat.js';
 import { makeGrass, makeLeaves, wind, amb } from './hdworld.js';
 import { Post } from './hdpost.js';
+import * as PPL from './hdpeople.js';
+import { roundAll } from './hdround.js';
 
 export const fur = { value: 1 };
 let R, X, sky, post, G = null, root = null, grass = null, land = null, leaves = null, base = null, scale = 1;
@@ -26,9 +28,9 @@ function lights() {
 function apply(k) { X.sun.intensity = base.sun * k; X.fill.intensity = base.fill * k; X.hemi.intensity = base.hemi * k; X.scene.environmentIntensity = base.env * k; shared.uHdDim.value = G && G.level === 101 ? Math.max(0.03, (k - 0.26) / 0.74) : k; amb.uHdAmb.value = (HD.sky ? 0.55 : 0.12) * k; }
 export function dim(k) { if (!base || !HD.sky) return false; apply(k); return true; }
 
-export function leave() { if (grass) { grass.removeFromParent(); grass.userData.free(); grass = null; } if (leaves) { leaves.free(); leaves = null; } hidden.length = 0; clearPatched();
+export function leave() { PPL.clear(); PPL.reset(); if (grass) { grass.removeFromParent(); grass.userData.free(); grass = null; } if (leaves) { leaves.free(); leaves = null; } hidden.length = 0; clearPatched();
   // uklidit starý level z paměti grafiky; co je sdílené (modely), nahraje se samo znovu
-  if (root) root.traverse((o) => { if (!o.geometry) return; o.geometry.dispose(); for (const m of [].concat(o.material)) if (m && m.map && m.map.userData.kind !== 'steel') m.map.dispose(); });
+  if (root) root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); if (!o.geometry) return; o.geometry.dispose(); for (const m of [].concat(o.material)) if (m && m.map && m.map.userData.kind !== 'steel') m.map.dispose(); });
   root = null; G = null; }
 
 export function enter(g, r) {
@@ -47,13 +49,14 @@ export function look() {
   // původní kulaté mráčky pod novou oblohou schovat
   if (!hidden.length) root.traverse((o) => { if (o.isMesh && o.geometry.type === 'SphereGeometry' && o.material.isMeshBasicMaterial && o.material.color.getHex() === 0xffffff && o.scale.x === 1 && o.geometry.parameters.radius > 4) hidden.push(o); });
   for (const o of hidden) o.visible = !(show && HD.clouds);
+  roundAll(root, HD.pbr);
   if (HD.pbr && !leaves) leaves = makeLeaves(root); if (!HD.pbr && leaves) { leaves.free(); leaves = null; }
   if (grass) { grass.removeFromParent(); grass.userData.free(); grass = null; }
-  if (HD.pbr && G.level < 100) { grass = makeGrass(R, root, G.hdGround); if (grass) root.add(grass); }
+  if (HD.pbr && (G.level < 100 || G.lawn)) { grass = makeGrass(R, root, G.hdGround); if (grass) root.add(grass); }
   // louka za okrajem levelu, aby pod obzorem nebylo prázdno
   if (land) { land.removeFromParent(); land = null; }
-  if (show && G.outside && G.level < 100) { land = new THREE.Mesh(landGeo, landMat); land.frustumCulled = false; land.userData.hdSkip = true; root.add(land); }
-  refresh(root); if (!HD.post) post.free();
+  if (show && G.outside && (G.level < 100 || G.lawn || G.snow)) { landMat.color.set(G.snow ? 0xe9eef5 : 0x8b9070); land = new THREE.Mesh(landGeo, landMat); land.frustumCulled = false; land.userData.hdSkip = true; root.add(land); }
+  refresh(root); if (!HD.post && !HD.blur) post.free();
   X.resize();
 }
 export const link = (sh) => Object.assign(sh.uniforms, shared);
@@ -86,11 +89,11 @@ export function sunAt(p) { if (!HD.sky || !G || !G.outside) return false; X.sun.
 
 export function render(dt, g) {
   if (g && g.state === 'play') measure(dt);
-  shared.uHdTime.value += Math.min(dt, 0.05);
+  shared.uHdTime.value += Math.min(dt, 0.05); PPL.update(dt, g, X.camera.position);
   if (sky && sky.group.visible) sky.update(dt, X.camera);
   if (land && g) land.position.set(X.camera.position.x, g.hdGround - 0.6, X.camera.position.z);
   if (grass && g) { const p = g.player, c = X.camera, d = new THREE.Vector3(); c.getWorldDirection(d); d.y = 0; d.normalize(); const S = quality().grass > 8000 ? 17 : 12; if (g.is3d) grass.userData.follow(c.position.x + d.x * S, c.position.z + d.z * S); else grass.userData.follow(p.x + 3, p.z - 5); grass.userData.player(p.x, p.z, p.y, 0.7 * (g.scale || 1)); }
-  if (HD.post && g) { const p = g.player, k = X.camera.position.distanceTo(new THREE.Vector3(p.x, p.y + 0.5, p.z)); post.render(X.scene, X.camera, dt, k + (g.scale || 1) * 0.9, g.state === 'pause'); }
+  if ((HD.post || HD.blur) && g) { const p = g.player, k = X.camera.position.distanceTo(new THREE.Vector3(p.x, p.y + 0.5, p.z)); post.render(X.scene, X.camera, dt, k + (g.scale || 1) * 0.9, g.state === 'pause'); }
   else R.render(X.scene, X.camera);
 }
 // čistá cena jednoho snímku v ms: vykreslí jich n za sebou a počká, až je grafika opravdu dokončí

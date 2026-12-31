@@ -2,6 +2,10 @@
 // Souřadnice: x na východ, z na jih, y nahoru. Freyova vede podél západního okraje,
 // zastávka je na jihozápadě, škola na severovýchodě. Podle leteckých snímků, vzdálenosti jsou zkrácené.
 import { makeKit } from './kit.js';
+import { HD } from './hdset.js';
+import { grow, towbar } from './hdcar.js';
+import { rider, schoolKid } from './hdpeople.js';
+import { flock } from './hdlife.js';
 
 export function buildWorld4(L) {
   const { THREE, M, hard } = L;
@@ -54,9 +58,10 @@ export function buildWorld4(L) {
   deco(-17.2, 5, 168.3, -16.8, 8, 170.3, 0xe9d36a);                  // jízdní řád
   L.block(-17.4, 0, 167.6, -16.6, 14, 171, 0, { hide: true });
   // přístřešek s lavičkou, reklamou a modrou taškou
-  for (const z of [107, 129]) { L.put(M.cyl(0.3, 10.4, 0x8c97a1), -1, 5.2, z); L.block(-1.4, 0, z - 0.4, -0.6, 10, z + 0.4, 0, { hide: true }); }
-  deco(-7, 10.4, 105, 1.5, 10.9, 131, 0x8c97a1);
-  deco(0.6, 0.6, 107, 0.9, 10, 129, 0, { mat: L.glass(0.25), cast: false });
+  const SH = HD.pbr ? 13.4 : 10.4;
+  for (const z of [107, 129]) { L.put(M.cyl(0.3, SH, 0x8c97a1), -1, SH / 2, z); L.block(-1.4, 0, z - 0.4, -0.6, 10, z + 0.4, 0, { hide: true }); }
+  deco(-7, SH, 105, 1.5, SH + 0.5, 131, 0x8c97a1);
+  deco(0.6, 0.6, 107, 0.9, SH - 0.4, 129, 0, { mat: L.glass(0.25), cast: false });
   L.block(0.5, 0, 107, 1, 10, 129, 0, { hide: true });
   L.block(-5.5, 0.4, 105.6, 0.4, 9.6, 106.4, 0xe9e4d8);
   deco(-4.8, 2, 106.42, -0.3, 8.8, 106.5, 0x2f4f8f);
@@ -73,10 +78,11 @@ export function buildWorld4(L) {
     const b = L.put(M.box(40, 0.25, 2.6, 0x9aa4ad), 0, 13.6, z + 4.6, false); b.rotation.x = -0.9;
   }
   for (const [x0, z0, x1, z1, c, t] of [[4, 60, 16, 70, 0xf08c00, 'Pizza'], [4, 78, 16, 88, 0xd9480f, 'Gyros']]) {
-    L.block(x0, 0, z0, x1, 9, z1, 0xe9e4d8);
-    deco(x0 - 0.2, 6.6, z0 - 0.2, x1 + 0.2, 9.2, z1 + 0.2, c);
-    deco(x0 - 0.15, 2.6, z0 + 1.5, x0, 6, z1 - 1.5, 0x26323d, { cast: false });
-    label(t, x0 - 0.3, 7.9, (z0 + z1) / 2, 'e', { size: 1.5, color: '#ffffff' });
+    const q = HD.pbr ? 1.3 : 1;
+    L.block(x0, 0, z0, x1, 9 * q, z1, 0xe9e4d8);
+    deco(x0 - 0.2, 6.6 * q + (q - 1) * 4, z0 - 0.2, x1 + 0.2, 9.2 * q, z1 + 0.2, c);
+    deco(x0 - 0.15, HD.pbr ? 5 : 2.6, z0 + 1.5, x0, HD.pbr ? 9.4 : 6, z1 - 1.5, 0x26323d, { cast: false });
+    label(t, x0 - 0.3, HD.pbr ? 10.9 : 7.9, (z0 + z1) / 2, 'e', { size: 1.5, color: '#ffffff' });
   }
   L.block(-14, 0, 62, -6, 3.2, 90, 0x8c97a1);                          // zábradlí schodů do metra
   deco(-13, 0.05, 63, -7, 0.1, 89, 0x1d1f22, { cast: false });
@@ -121,19 +127,23 @@ export function buildWorld4(L) {
   for (const [x0, z0, x1, z1] of [[60, 156, 68, 158.5], [96, 141.5, 104, 144], [108, 84, 110.5, 92], [160, 36, 168, 38.5], [210, 50, 218, 52.5], [252, 6, 254.5, 14]]) slab(x0, z0, x1, z1);
   for (const [x, z] of [[64, 139], [122, 100], [150, 51], [200, 37], [239, 20]]) bin(x, z, 0x4d5257);
   for (const [x, z] of [[30, 158], [90, 158], [122, 120], [122, 70], [180, 51], [230, 51], [253, 30], [253, -8]]) {
-    L.put(M.cyl(0.22, 11, 0x3a3f45), x, 5.5, z, false);
-    L.put(M.sph(0.7, 0xfff3c4), x, 11.2, z, false);
+    const H = HD.pbr ? 18 : 11;
+    L.put(M.cyl(0.22, H, 0x3a3f45), x, H / 2, z, false);
+    L.put(M.sph(HD.pbr ? 0.95 : 0.7, 0xfff3c4), x, H + 0.2, z, false);
   }
+  // v realistickém vzhledu je v parku hřiště a louka, kde si děti kopou; tam stromy nerostou
+  const meadow = (x, z, m) => HD.pbr && ((x > 60 - m && x < 108 + m && z > 92 - m && z < 128 + m) || (x > 142 - m && x < 200 + m && z > 70 - m && z < 98 + m) || (x > 126 - m && x < 158 + m && z > 58 - m && z < 70 + m));
   // stromy a keře po trávnících, mimo cesty
   for (let i = 0, n = 0; n < 46 && i < 400; i++) {
     const x = -10 + rnd() * 280, z = -8 + rnd() * 194;
     if (onPath(x, z, 7) || (x < 30 && z > 48) || Math.hypot(x - 104, z - 32) < 9 || Math.hypot(x - 44, z - 172) < 9 || Math.hypot(x - 22, z - 134) < 9) continue;
+    if (meadow(x, z, 5)) { rnd(); n++; continue; }
     tree(x, z, 0.8 + rnd() * 0.5, rnd() < 0.5 ? 0x4f9d4a : 0x3f8f45, rnd() < 0.5 ? 0x5fb558 : 0x7aa84a);
     n++;
   }
   for (let i = 0; i < 26; i++) {
     const x = -10 + rnd() * 280, z = -8 + rnd() * 194;
-    if (!onPath(x, z, 3) && !(x < 26 && z > 50)) bush(x, z, 0.8 + rnd() * 0.6, rnd() < 0.5 ? 0x2f7a3a : 0x4f9d4a);
+    if (!onPath(x, z, 3) && !(x < 26 && z > 50) && !meadow(x, z, 2)) bush(x, z, 0.8 + rnd() * 0.6, rnd() < 0.5 ? 0x2f7a3a : 0x4f9d4a);
   }
   // hranice parku
   L.block(-22, 0, 192, 276, 4, 194, 0x3f8f45); unseen(-22, 192, 276, 194);
@@ -149,15 +159,15 @@ export function buildWorld4(L) {
   pad(60, -52, 330, -44, BRICK, 0.045, 'tile');
   house(24, -64, 60, -14, 48, 0xd9cfc0);
   house(330, -64, 372, -14, 48, 0xd9cfc0);
-  for (const x of [60, 328.6]) deco(x, 0, -44, x + 1.4, 9, -24, 0x26292d, { cast: false });   // tmavý průjezd, ze kterého auta vyjíždějí
+  for (const x of [60, 328.6]) deco(x, 0, -44, x + 1.4, HD.pbr ? 12.5 : 9, -24, 0x26292d, { cast: false });   // tmavý průjezd, ze kterého auta vyjíždějí
   unseen(276, -24.5, 330, -24); unseen(60, -64, 60.5, -44); unseen(329.5, -64, 330, -24);
-  for (const x of [132, 142, 152, 172, 182, 204, 214]) parked(x, -17.5, 0);
+  if (HD.pbr) [138, 162.5, 187, 211.5].forEach((x, i) => parked(x, -18.2, i % 2 ? Math.PI / 2 : -Math.PI / 2)); else for (const x of [132, 142, 152, 172, 182, 204, 214]) parked(x, -17.5, 0);
   pad(126, -23.9, 222, -11, 0x9a9da1, 0.035);
-  for (const [z, dir, n] of [[-29, 1, hard ? 3 : 2], [-39, -1, hard ? 3 : 2]]) {
+  for (const [z, dir, n] of [[HD.pbr ? -28.8 : -29, 1, hard ? 3 : 2], [HD.pbr ? -39.2 : -39, -1, hard ? 3 : 2]]) {
     for (let i = 0; i < n; i++) {
       const mesh = L.put(carMesh(nextColor()), 0, 0, z);
       mesh.rotation.y = dir > 0 ? -Math.PI / 2 : Math.PI / 2;
-      L.mover({ mesh, x: 62 + (266 * (i + rnd() * 0.3)) / n, y: 0, z, axis: 'x', min: 62, max: 328, speed: dir * 5 * L.speed, w: 10.2, h: 4, d: 4.2 });
+      L.mover({ mesh, x: 62 + (266 * (i + rnd() * 0.3)) / n, y: 0, z, axis: 'x', min: 62, max: 328, speed: dir * 5 * L.speed, w: HD.pbr ? 22 : 10.2, h: HD.pbr ? 8.4 : 4, d: HD.pbr ? 9 : 4.2 });
     }
   }
   house(64, -180, 186, -53, 48, 0xd9cfc0);                            // gymnázium vedle školy
@@ -186,14 +196,14 @@ export function buildWorld4(L) {
   tree(203, -62, 0.9); tree(302, -64, 1);
 
   // tátova zelená Mazda s lanem vzadu, stojí před školou čumákem na západ
-  const mazda = hatchback(0x2f9e44);
+  const mazda = hatchback(0x2f9e44), MK = HD.pbr ? 2.1 : 1, MX = 228 - (HD.pbr ? grow(mazda, MK) : 0), tow = HD.pbr ? towbar(mazda, MK) : mazda;
   {
-    const rope = M.cyl(0.14, 3.6, 0xd9c49a); rope.rotation.x = 1.2; rope.position.set(0, 0.8, 6.85); mazda.add(rope);
-    const knot = M.sph(0.3, 0xd9c49a); knot.position.set(0, 0.2, 8.5); mazda.add(knot);
-    const hook = M.box(0.5, 0.3, 0.5, 0x26292d); hook.position.set(0, 1.3, 5.4); mazda.add(hook);
+    const rope = M.cyl(0.14, 3.6, 0xd9c49a); rope.rotation.x = HD.pbr ? -1.2 : 1.2; rope.position.set(0, 0.8, 6.85); tow.add(rope);
+    const knot = M.sph(0.3, 0xd9c49a); knot.position.set(0, 0.2, 8.5); tow.add(knot);
+    const hook = M.box(0.5, 0.3, 0.5, 0x26292d); hook.position.set(0, 1.3, 5.4); tow.add(hook);
   }
-  L.put(mazda, 228, 0, -62).rotation.y = Math.PI / 2;
-  L.block(222.8, 1, -64.2, 233.2, 4.05, -59.8, 0, { hide: true });
+  L.put(mazda, MX, 0, -62).rotation.y = Math.PI / 2;
+  L.block(MX - 5.2 * MK, 1, -62 - 2.2 * MK, 233.2, 4.05 * MK, -62 + 2.2 * MK, 0, { hide: true });
 
   // ================= semínka a mrkve
   for (let x = 2; x < 112; x += 5) L.seed(x, 1, 150 + Math.sin(x * 0.2) * 2);
@@ -230,10 +240,13 @@ export function buildWorld4(L) {
     return g;
   }
   const bikes = (hard ? [['x', 44, 126, 238, 0x2f6fb5], ['z', 116, 54, 140, 0x2b8a3e]] : [['x', 44, 126, 238, 0x2f6fb5]]).map(([axis, fixed, min, max, color], i) => {
-    const mesh = L.put(bikeMesh(color), 0, 0, 0);
-    return { axis, fixed, min, max, mesh, pos: min + (max - min) * (0.3 + i * 0.4), dir: 1, off: i ? -2.4 : 2.4 };
+    let mesh, man = null;
+    if (HD.pbr) { man = rider(L, { name: i ? 'Female_Adult_04' : 'Male_Adult_17', color }); mesh = new THREE.Group(); man.o.rotation.y = Math.PI / 2; mesh.add(man.o); L.raw(mesh); man.v = hard ? 15 : 12; } else mesh = L.put(bikeMesh(color), 0, 0, 0);
+    return { axis, fixed, min, max, mesh, man, pos: min + (max - min) * (0.3 + i * 0.4), dir: 1, off: i ? -2.4 : 2.4 };
   });
-  const flocks = [[72, 149], [117, 66], [205, 45]].map(([fx, fz]) => {
+  const FL = [[72, 149], [117, 66], [205, 45]];
+  if (HD.pbr) for (const [x, z] of FL) flock(L, x, z, 6);
+  const flocks = (HD.pbr ? [] : FL).map(([fx, fz]) => {
     const birds = [];
     for (let i = 0; i < 6; i++) {
       const g = new THREE.Group();
@@ -249,7 +262,7 @@ export function buildWorld4(L) {
   L.tick((dt, { p, hurt, G }) => {
     if (G.state !== 'play') return;
     for (const b of bikes) {
-      b.pos += b.dir * (hard ? 15 : 12) * dt;
+      b.pos += b.dir * (hard ? 15 : 12) * dt; if (b.man) b.man.step(dt);
       if (b.pos > b.max) { b.pos = b.max; b.dir = -1; }
       if (b.pos < b.min) { b.pos = b.min; b.dir = 1; }
       const x = b.axis === 'x' ? b.pos : b.fixed + b.off, z = b.axis === 'x' ? b.fixed + b.off : b.pos;
@@ -290,8 +303,8 @@ export function buildWorld4(L) {
     return g;
   }
   const kids = [];
-  for (let i = 0; i < 16; i++) {
-    const g = L.put(kidMesh(), 272, 0, -88);
+  for (let i = 0; i < (HD.pbr ? 12 : 16); i++) {
+    const g = HD.pbr ? schoolKid(L, i) : L.put(kidMesh(), 272, 0, -88);
     const tx = 250 + rnd() * 56, tz = -18;
     kids.push({ g, t0: 1.1 + i * 0.2 + rnd() * 0.1, sx: 269 + rnd() * 6, tx: Math.abs(tx - 252) < 5 ? tx + 12 : tx, tz, sp: 14 + rnd() * 6, ph: rnd() * 6 });
   }
@@ -328,7 +341,7 @@ export function buildWorld4(L) {
         }
         if (ph === 5) {
           const u = t - t0, d = u < 0.5 ? 0 : 5 * (u - 0.5) * (u - 0.5);
-          mazda.position.x = 228 - d;
+          mazda.position.x = MX - d;
           p.x = 236.8 - d; p.z = -62 + Math.sin(u * 5) * Math.min(1, d / 6) * 1.2;
           p.y = 0.3 + (d > 0 ? Math.abs(Math.sin(u * 10)) * 0.5 : 0);
           p.hx = -1; p.hz = 0;

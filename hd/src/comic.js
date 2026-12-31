@@ -1,4 +1,15 @@
 // Komiksové obrázky kreslené jako SVG a přehrávač panelů.
+// V realismu se místo kresby ukáže obrázek vyfocený přímo ve hře (tools/comic_shots.js), bubliny a hodiny jsou nad ním.
+import { HD } from './hdset.js';
+
+const pic = (n) => new URL(`../comic/${n}.webp`, import.meta.url).href;
+const over = (inner) => `<svg class="over" viewBox="0 0 400 240" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+const photo = (n, inner = '', move = 'in') => `<div class="photo"><img class="${move}" src="${pic(n)}" alt="">${inner ? over(inner) : ''}</div>`;
+const word = (x, y, size, str, rot = 0, fill = '#ffd43b') => `<text x="${x}" y="${y}" font-size="${size}" font-weight="900" fill="${fill}" stroke="#1d1420" stroke-width="${size * 0.16}" stroke-linejoin="round" paint-order="stroke" font-family="Nunito, sans-serif" text-anchor="middle" transform="rotate(${rot} ${x} ${y})" class="pop">${str}</text>`;
+const clock = (time) => `<g class="pop"><rect x="16" y="16" width="84" height="34" rx="9" fill="#14161a" stroke="#5d646d" stroke-width="2"/><text x="58" y="41" font-size="23" font-weight="700" fill="#ff5a4d" font-family="ui-monospace, Menlo, monospace" text-anchor="middle">${time}</text></g>`;
+const say = (x, y, w, str, tx, ty) => `<g class="pop"><path d="M${x + w * 0.35} ${y + 34} L${tx} ${ty} L${x + w * 0.55} ${y + 34} Z" fill="#fff"/><rect x="${x}" y="${y}" width="${w}" height="38" rx="19" fill="#fff"/><text x="${x + w / 2}" y="${y + 26}" font-size="19" font-weight="900" fill="#d6336c" font-family="Nunito, sans-serif" text-anchor="middle">${str}</text></g>`;
+// panelům z kresby se přidá fotka; texty zůstávají stejné
+const shots = (panels, list) => panels.map((p, i) => ({ ...p, hd: list[i] }));
 const FUR = {
   lili: { fur: '#e3b574', belly: '#ffffff' },
   faflik: { fur: '#8d8176', belly: '#f4f1ec' },
@@ -67,6 +78,7 @@ function cageSvg(open) {
 const wrap = (bg, inner) => `<svg viewBox="0 0 400 240" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="240" fill="${bg}"/>${inner}</svg>`;
 
 export function titleArt() {
+  if (HD.pbr) return photo('title');
   return wrap('#fff3e2',
     `<ellipse cx="200" cy="212" rx="170" ry="16" fill="#ffd9a8"/>
      ${hamsterSvg('lili', 130, 150, 1.35)}
@@ -74,6 +86,7 @@ export function titleArt() {
 }
 
 export function portrait(kind) {
+  if (HD.pbr) return photo('p-' + kind, '', 'still');
   return `<svg viewBox="0 0 200 170" xmlns="http://www.w3.org/2000/svg">
     <ellipse cx="100" cy="150" rx="70" ry="10" fill="#ffe3ee"/>
     ${hamsterSvg(kind, 100, 90, kind === 'lili' ? 1.45 : 1.75)}</svg>`;
@@ -81,7 +94,7 @@ export function portrait(kind) {
 
 export function introPanels(kind, name) {
   const she = kind === 'lili';
-  return [
+  return shots([
     {
       svg: wrap('#dff1ff',
         `<rect x="0" y="200" width="400" height="40" fill="#e8c9a0"/>
@@ -107,7 +120,7 @@ export function introPanels(kind, name) {
         }).join('')}</g>${hamsterSvg(kind, 200, 128, 1.7)}`),
       text: `„Jdu holky najít!“ A velké dobrodružství může začít.`,
     },
-  ];
+  ], [photo('i1', clock('7:40')), photo('i2-' + kind), photo('i3-' + kind, word(338, 92, 56, '!', 8), 'left'), photo('i4-' + kind, '', 'in')]);
 }
 
 // ---------- komiksy mezi levely
@@ -161,7 +174,7 @@ const VOC = { lili: 'Lili', faflik: 'Faflíku' };
 export function levelPanels(level, kind, names) {
   const she = kind === 'lili', name = names[kind];
   const other = she ? 'faflik' : 'lili';
-  if (level === 2) return [
+  if (level === 2) return shots([
     {
       svg: wrap('#cdeeff',
         `${sunSvg(338, 48)}${cloudSvg(196, 44)}
@@ -191,8 +204,8 @@ export function levelPanels(level, kind, names) {
         ${T(326, 72, 20, '#d6336c', 'Běž!', 'middle')}`),
       text: `Doma v kleci drží palce ${names[other]}: „Běž, ${VOC[kind]}, běž!“`,
     },
-  ];
-  if (level === 3) return [
+  ], [photo('21-' + kind, '', 'out'), photo('22-' + kind, `<defs><clipPath id="bub"><ellipse cx="96" cy="66" rx="84" ry="50"/></clipPath></defs><g class="pop"><circle cx="158" cy="150" r="5" fill="#fff"/><circle cx="147" cy="130" r="8" fill="#fff"/><ellipse cx="96" cy="66" rx="89" ry="55" fill="#fff"/><image href="${pic('22t')}" x="4" y="10" width="184" height="111" clip-path="url(#bub)" preserveAspectRatio="xMidYMid slice"/></g>`, 'still'), photo('23-' + kind, say(270, 26, 88, 'Běž!', 214, 110), 'still')]);
+  if (level === 3) return shots([
     {
       svg: wrap('#cdeeff',
         `${cloudSvg(40, 40)}<rect x="0" y="190" width="400" height="50" fill="#b9b3a8"/>${railsSvg(206)}
@@ -225,8 +238,8 @@ export function levelPanels(level, kind, names) {
          ${T(150, 132, 40, '#d6336c', '?')}`),
       text: 'Uvnitř je les nohou. Holky vystupují na Vysočanské, honem dopředu k řidiči!',
     },
-  ];
-  if (level === 4) return [
+  ], [photo('31-' + kind, word(72, 44, 30, 'CINK!', -8) + word(130, 76, 22, 'CINK!', 5), 'in'), photo('32-' + kind, word(330, 66, 42, 'HOP!', -9), 'left'), photo('33-' + kind, word(212, 148, 40, '?', 6), 'in')]);
+  if (level === 4) return shots([
     {
       svg: wrap('#cdeeff',
         `${sunSvg(346, 44)}<rect x="0" y="190" width="400" height="50" fill="#b9b3a8"/>${railsSvg(206)}
@@ -256,8 +269,8 @@ export function levelPanels(level, kind, names) {
          ${T(228, 96, 54, '#d6336c', '!')}`),
       text: 'Jejda, už je po poledni! Rychle přes park ke škole.',
     },
-  ];
-  if (level === 5) return [
+  ], [photo('41-' + kind, '', 'out'), photo('42-' + kind, word(232, 122, 20, 'z', 0, '#a5c8ff') + word(252, 100, 27, 'z', 0, '#a5c8ff') + word(280, 72, 36, 'Z', 0, '#a5c8ff') + clock('8:30'), 'in'), photo('43-' + kind, clock('12:20') + word(306, 172, 48, '!', 8), 'in')]);
+  if (level === 5) return shots([
     {
       svg: wrap('#cdeeff',
         `${cloudSvg(300, 36)}<rect x="0" y="196" width="400" height="44" fill="#d9d2c5"/>
@@ -290,7 +303,7 @@ export function levelPanels(level, kind, names) {
          ${T(200, 48, 28, '#d6336c', 'Jedeme domů!', 'middle')}`),
       text: `Drž se, ${VOC[kind]}! Pozor na kužely a díry v silnici.`,
     },
-  ];
+  ], [photo('51-' + kind, '', 'out'), photo('52-' + kind, word(300, 170, 46, '!', 8), 'in'), photo('53-' + kind, word(200, 40, 28, 'Jedeme domů!', -3), 'in')]);
   return null;
 }
 
@@ -342,11 +355,23 @@ export function tripPanels() {
      ${tip(20, 'Uhni', `${pileArt(58, 128, 0.8)}${hamsterSvg('lili', 100, 132, 0.26)}<path d="M72 96 q16 -16 30 0" fill="none" stroke="#4dabf7" stroke-width="4" stroke-linecap="round"/><path d="M96 90 l8 7 l-10 3 z" fill="#4dabf7"/>`)}
      ${tip(144, 'Přeskoč', `${pileArt(200, 142, 0.8)}${hamsterSvg('faflik', 200, 96, 0.26)}<path d="M168 128 q32 -62 64 0" fill="none" stroke="#4dabf7" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 7"/>`)}
      ${tip(268, 'Rozbij otočkou', `<g opacity="0.75">${pileArt(302, 112, 0.35)}${pileArt(348, 104, 0.3)}${pileArt(296, 148, 0.3)}${pileArt(352, 146, 0.35)}</g>${hamsterSvg('lili', 324, 128, 0.26)}<path d="M300 128 a24 24 0 1 1 10 20" fill="none" stroke="#f06595" stroke-width="4" stroke-linecap="round"/><path d="M304 152 l9 -6 l1 11 z" fill="#f06595"/>`)}`);
-  return [
+  // mapa s reliéfem: vlnitý povrch dělá filtr, trasa a auto jedou stejně jako v kresbě
+  const land = (pts, c) => `<polygon points="${poly(pts)}" fill="${c}" filter="url(#relief)"/><polygon points="${poly(pts)}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.3" stroke-linejoin="round"/>`;
+  const relief = (id, freq, c, k) => `<filter id="${id}" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="5" seed="4" result="n"/><feDiffuseLighting in="n" surfaceScale="${k}" lighting-color="${c}" result="l"><feDistantLight azimuth="225" elevation="52"/></feDiffuseLighting><feComposite in="l" in2="SourceGraphic" operator="in" result="m"/><feBlend in="m" in2="SourceGraphic" mode="multiply"/></filter>`;
+  const town = ROUTE.map(([n, lo, la, dx, dy], i) => { const end = i === 0 || i === ROUTE.length - 1; return `<circle cx="${X(lo)}" cy="${Y(la)}" r="${end ? 5 : 3}" fill="${end ? '#e8204f' : '#fff'}" stroke="#1d1f22" stroke-width="1.4"/><text x="${X(lo) + dx}" y="${Y(la) + dy}" font-size="${end ? 13 : 9.5}" font-weight="800" fill="#fff" stroke="#1b2a1c" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke" font-family="Nunito, sans-serif">${n}</text>`; }).join('');
+  const country = (x, y, t) => `<text x="${x}" y="${y}" font-size="15" font-weight="900" fill="#fff" fill-opacity=".6" letter-spacing="3" font-family="Nunito, sans-serif">${t}</text>`;
+  const mapHd = `<div class="photo"><svg class="map" viewBox="0 0 400 240" xmlns="http://www.w3.org/2000/svg"><defs>${relief('relief', 0.035, '#fff6e0', 7)}${relief('ground', 0.02, '#ffffff', 5)}<linearGradient id="car" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fd07a"/><stop offset="1" stop-color="#1d6b30"/></linearGradient></defs>
+    <rect width="400" height="240" fill="#a9b7a0" filter="url(#ground)"/>${land(CZ, '#7fa65a')}${land(SK, '#a6a052')}${country(X(14.1), Y(49.35), 'ČESKO')}${country(X(17.5), Y(48.42), 'SLOVENSKO')}
+    <path d="${path}" fill="none" stroke="#1d1f22" stroke-opacity=".35" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${path}" fill="none" stroke="#3b8bff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"><animate attributeName="stroke-dashoffset" from="1" to="0" begin="0.5s" dur="4.5s" fill="freeze"/></path>${town}
+    <g><ellipse cx="0" cy="1" rx="13" ry="2.6" fill="#000" opacity=".35"/><path d="M-13 -1 L-13.500 -5 L-10 -10 Q-8.500 -12 -5 -12 L1 -12 Q4 -12 6 -9.500 L8 -7 L12 -6 Q13.500 -5 13.500 -1 Z" fill="url(#car)" stroke="#123c1c" stroke-width=".6"/><path d="M-9.500 -7 L-7.500 -10.500 L-2.500 -10.700 L-2.500 -7 Z M-1.500 -7 L-1.500 -10.700 L1.500 -10.700 L5.500 -7 Z" fill="#1c2a35"/><circle cx="-7.500" cy="-1" r="3" fill="#17181a"/><circle cx="-7.500" cy="-1" r="1.500" fill="#c4cad0"/><circle cx="8" cy="-1" r="3" fill="#17181a"/><circle cx="8" cy="-1" r="1.500" fill="#c4cad0"/><animateMotion begin="0.5s" dur="4.5s" fill="freeze" path="${path}"/></g>
+    <rect x="262" y="198" width="126" height="30" rx="8" fill="#14161a" fill-opacity=".85"/><text x="325" y="218" text-anchor="middle" font-size="14" font-weight="800" fill="#fff" font-family="Nunito, sans-serif">610 km · 6 h 50</text></svg></div>`;
+  const rulesHd = `<div class="photo trio">${[['t3a', 'Uhni'], ['t3b', 'Přeskoč'], ['t3c', 'Rozbij otočkou']].map(([n, t]) => `<figure><img src="${pic(n)}" alt=""><figcaption>${t}</figcaption></figure>`).join('')}</div>`;
+  return shots([
     { svg: map, text: 'Z Prahy do Lemešan je to 610 kilometrů. Skoro sedm hodin v autě!' },
     { svg: cageArt, text: 'Co budou křečci celou cestu dělat? Přece běhat v kolečku!' },
     { svg: rules, text: 'Pozor na chuchvalce pilin! Uhni jim do strany, přeskoč je, nebo je rozbij otočkou. Sbírej semínka, mrkev vrací srdíčko.' },
-  ];
+  ], [mapHd, photo('t2', '', 'in'), rulesHd]);
 }
 
 export function playComic(panels, onDone) {
@@ -354,8 +379,11 @@ export function playComic(panels, onDone) {
   const text = document.getElementById('comic-text');
   const next = document.getElementById('comic-next');
   let i = 0;
+  const real = HD.pbr && panels.every((p) => p.hd);
+  if (real) for (const p of panels) for (const [, u] of p.hd.matchAll(/(?:src|href)="([^"]+\.webp)"/g)) new Image().src = u;   // načíst předem, ať další panel naskočí hned
   const show = () => {
-    art.innerHTML = panels[i].svg;
+    art.innerHTML = real ? panels[i].hd : panels[i].svg;
+    if (real) { const at = i; for (const m of art.querySelectorAll('img')) m.onerror = () => { if (at === i) art.innerHTML = panels[i].svg; }; }   // bez fotky aspoň kresba
     const svg = art.querySelector('svg');
     if (svg && svg.setCurrentTime) svg.setCurrentTime(0);   // animace v obrázku začne od začátku
     text.textContent = panels[i].text;

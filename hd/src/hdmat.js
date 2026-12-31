@@ -15,7 +15,11 @@ THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG
 #endif`;
 THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
  float fogFactor = smoothstep(fogNear, fogFar, vFogDepth); vec3 hdFogC = fogColor;
- if (uHdFog > 0.5) { vec3 fd = normalize(vHdFogDir); hdFogC = hdSky(vec3(fd.x, max(fd.y, 0.015), fd.z)) * uHdDim; float dd = max(0.0, vFogDepth - 12.0); fogFactor = max(fogFactor, (1.0 - exp(-dd * 0.0017)) * 0.62); }
+ if (uHdFog > 0.5) { vec3 fd = normalize(vHdFogDir); hdFogC = hdSky(vec3(fd.x, max(fd.y, 0.015), fd.z)) * uHdDim;
+  #ifdef TONE_MAPPING
+   hdFogC = toneMapping(hdFogC);
+  #endif
+  hdFogC = linearToOutputTexel(vec4(hdFogC, 1.0)).rgb; float dd = max(0.0, vFogDepth - 12.0); fogFactor = max(fogFactor, (1.0 - exp(-dd * 0.0017)) * 0.62); }
  gl_FragColor.rgb = mix(gl_FragColor.rgb, hdFogC, fogFactor);
 #endif`;
 

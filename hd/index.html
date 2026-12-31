@@ -15,9 +15,9 @@
 // Aby prohlížeč po vydání nové verze nenechal starý skript u nové stránky, dostávají soubory hry
 // za adresu číslo, které se každou hodinu změní. Stránka, styly a všechny moduly se tak načtou znovu a spolu.
 (function () {
-  var v = Math.floor(Date.now() / 3600000);
+  var v = (/[?&]t=(\d+)/.exec(location.search) || [])[1] || Math.floor(Date.now() / 3600000);   // ?t=číslo vynutí čerstvé soubory při zkoušení
   window.__v = v;
-  var files = ['assets', 'audio', 'bonus1', 'comic', 'input', 'kit', 'level1', 'levels2d', 'main', 'models', 'world1', 'world2', 'world3', 'world4', 'world5', 'hdset', 'hdnoise', 'hdsky', 'hdmat', 'hdworld', 'hdpost', 'hdcar', 'hdfx', 'hdmenu'];
+  var files = ['assets', 'audio', 'bonus1', 'bonuskit', 'bonus2', 'bonus3', 'bonus4', 'bonus5', 'bonus6', 'bonus7', 'bonus8', 'comic', 'input', 'kit', 'level1', 'levels2d', 'main', 'models', 'world1', 'world2', 'world3', 'world4', 'world5', 'hdset', 'hdnoise', 'hdsky', 'hdmat', 'hdworld', 'hdpost', 'hdcar', 'hdfx', 'hdpeople', 'hdlife', 'hdmenu', 'hdfamily', 'hdround', 'hdplay', 'hdhazards'];
   var imports = {
     'three': 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',
     'three/addons/': 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/'
@@ -79,14 +79,43 @@
 </div>
 
 <div id="screen-bonus" class="screen hidden">
-  <div class="card">
+  <div class="card wide">
     <h2>Bonus</h2>
     <p class="sub">Levely navíc. S příběhem nesouvisí a dají se hrát hned.</p>
+    <div class="bonus-grid">
     <button id="btn-bonus1" class="bonus-card">
       <strong>1 · Cesta na Slovensko</strong>
       <span>Křeček běží v kolečku celou cestu autem z Prahy do Lemešan za babičkou a dědou.</span>
     </button>
-    <p class="credit">Další bonusy přibudou.</p>
+    <button class="bonus-card" data-bonus="102">
+      <strong>2 · Sheldon na zahradě</strong>
+      <span>Posbírej zeleninu do polévky a schovej se, když tě čivava ucítí.</span>
+    </button>
+    <button class="bonus-card" data-bonus="103">
+      <strong>3 · Vánoční noc</strong>
+      <span>Všichni spí. Vyšplhej na stromeček a rozsviť hvězdu.</span>
+    </button>
+    <button class="bonus-card" data-bonus="104">
+      <strong>4 · Bruslení</strong>
+      <span>Led klouže! Sbírej semínka, dělej piruety a objížděj díry.</span>
+    </button>
+    <button class="bonus-card" data-bonus="105">
+      <strong>5 · Školní jídelna</strong>
+      <span>Jeď na tácu a poskládej hamburger ve správném pořadí.</span>
+    </button>
+    <button class="bonus-card" data-bonus="106">
+      <strong>6 · Závod v koulích</strong>
+      <span>Lili proti Faflíkovi, tři kola po bytě. Kdo bude první?</span>
+    </button>
+    <button class="bonus-card" data-bonus="107">
+      <strong>7 · Na lyžích z hor</strong>
+      <span>Slalom mezi brankami a pak rychlý sjezd přes skokánky až do cíle.</span>
+    </button>
+    <button class="bonus-card" data-bonus="108">
+      <strong>8 · Rogalem nad lesem</strong>
+      <span>Uhni ptákům, letadlu i vrtulníku a bezpečně přistaň na louce.</span>
+    </button>
+    </div>
     <button class="to-title">Zpět</button>
   </div>
 </div>
@@ -152,7 +181,8 @@
       <label class="gfx-row"><input type="checkbox" data-fx="waves"><span><strong>Vlny</strong><small>hladina jezírka a vítr v trávě a stromech</small></span></label>
       <label class="gfx-row"><input type="checkbox" data-fx="sky"><span><strong>Atmosféra</strong><small>barva oblohy, slunce a opar v dálce</small></span></label>
       <label class="gfx-row"><input type="checkbox" data-fx="clouds"><span><strong>Objemové mraky</strong><small>mraky, které plují a mění tvar</small></span></label>
-      <label class="gfx-row"><input type="checkbox" data-fx="post"><span><strong>Filmový obraz</strong><small>rozmazání při pohybu a barevné ladění</small></span></label>
+      <label class="gfx-row"><input type="checkbox" data-fx="post"><span><strong>Filmový obraz</strong><small>měkká záře a barevné ladění</small></span></label>
+      <label class="gfx-row"><input type="checkbox" data-fx="blur"><span><strong>Rozmazání pohybu</strong><small>okolí se při běhu a otáčení lehce rozmaže</small></span></label>
     </div>
     <div class="modes gfx-q">
       <button class="mode" data-q="auto">Automaticky</button>

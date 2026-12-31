@@ -3,6 +3,8 @@
 // a celou cestu běží v kolečku. Kolečko se točí samo, hráč uhýbá doleva a doprava a skáče.
 // Souřadnice v kolečku: křeček běží k +x, dráhy jsou vedle sebe podél osy z, střed kolečka je v [0, R, 0].
 import { makeKit } from './kit.js';
+import { HD } from './hdset.js';
+import { relative, hdCage, carryCage, hdDog, heart, sawdust } from './hdfamily.js';
 
 export const TRIP_KM = 610;
 export const STOPS = [
@@ -19,7 +21,7 @@ const NAMES = { lili: 'Lili', faflik: 'Faflík' };
 // ---------- postavy a rekvizity společné pro úvod i závěr
 
 // Člověk z kvádrů a koulí. yaw 0 se dívá k +z. style: long, curly, short, bun, bald.
-function person(L, o) {
+export function person(L, o) {
   const { THREE, M } = L;
   const g = new THREE.Group(), k = o.h / 8, skin = o.skin ?? 0xf3cdb0;
   const add = (m, x, y, z) => { m.position.set(x * k, y * k, z * k); m.scale.multiplyScalar(k); g.add(m); return m; };
@@ -55,7 +57,7 @@ function person(L, o) {
   if (o.mustache) add(M.box(0.9, 0.22, 0.2, o.mustache), 0, 6.68, 1.06);
   return g;
 }
-const FAMILY = {
+export const FAMILY = {
   dad: { h: 11.6, hair: 0x3a2a20, style: 'short', top: 0x2f6fb5, legs: 0x34506e, shoes: 0x3a3f45 },
   deny: { h: 10.8, hair: 0xf2d77e, style: 'long', top: 0xd6303a, legs: 0x1b1b1f, shoes: 0xf4f4f0 },   // teta: blondýna, červené tričko, černé legíny
   natalka: { h: 8.4, hair: 0xd9662b, style: 'long', top: 0xc9a8ef, legs: 0x9cc9ee, bare: true },      // světle fialový top, světle modré džíny
@@ -94,8 +96,13 @@ function carry(girl, cageMesh, h) {
   girl.userData.arms.forEach((a) => { a.rotation.x = -1.15; });
 }
 
+// v realismu hrají skutečné postavy, v hračkovém režimu původní panáčci
+const human = (L, who, x, z) => { if (!HD.pbr) return L.put(person(L, FAMILY[who]), x, 0, z); const o = relative(L, who); o.position.set(x, 0, z); return o; };
+const giveCage = (L, girl, kind, h) => { if (HD.pbr) { const c = hdCage(L, kind); carryCage(girl, c, h); girl.userData.cage = c; } else carry(girl, cage(L, kind), h); };
+const driver = (car, on) => { for (const m of car.userData.driver || []) m.visible = on; };
+
 // Čivava Sheldon: béžová, bílý čumák a náprsenka, velké uši s třásněmi. Dívá se k +z.
-function sheldon(L) {
+export function sheldon(L) {
   const { THREE, M } = L;
   const TAN = 0xd9a56c, WHITE = 0xfff6ea;
   const g = new THREE.Group();
@@ -136,13 +143,16 @@ function stepActor(a, t, dt, bobSpeed = 9) {
   if (!a.done) {
     const [tx, tz] = a.path[a.i + 1], dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz);
     const step = Math.min(d, a.speed * dt);
-    if (d > 1e-4) { a.x += dx / d * step; a.z += dz / d * step; a.g.rotation.y = Math.atan2(dx, dz); }
+    if (d > 1e-4) { a.x += dx / d * step; a.z += dz / d * step; a.yaw = Math.atan2(dx, dz); }
     if (d - step < 0.05 && ++a.i >= a.path.length - 1) { a.done = true; arrived = true; }
   }
   const base = a.yOf ? a.yOf(a.x, a.z) : 0;
-  a.g.position.set(a.x, base + (a.done ? 0 : Math.abs(Math.sin(t * bobSpeed)) * 0.22), a.z);
+  if (a.yaw !== undefined) { if (!HD.pbr || !a.turned) a.g.rotation.y = a.yaw; else { const d = a.yaw - a.g.rotation.y; a.g.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 6); } a.turned = true; }
+  a.y = HD.pbr && a.y !== undefined ? a.y + (base - a.y) * Math.min(1, dt * 9) : base;
+  a.g.position.set(a.x, a.y + (a.done || (HD.pbr && bobSpeed < 12) ? 0 : Math.abs(Math.sin(t * bobSpeed)) * 0.22), a.z);
   return arrived;
 }
+const BIG = 2.3;                                           // Mazda vedle dospělých: dva a půl táty na délku, jako doopravdy
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const smooth = (v) => { const u = clamp01(v); return u * u * (3 - 2 * u); };
 
@@ -177,36 +187,37 @@ export function buildBonus1Intro(L) {
   for (const [x, z] of [[-36, -4], [30, -3], [-70, 46], [-20, 50], [36, 48], [84, 44]]) tree(x, z, 0.9);
   for (const [x, z] of [[-20, -5], [-16, -5.5], [12, -5], [16, -5.4]]) bush(x, z, 0.8);
 
-  const car = L.put(hatchback(0x2f9e44), 4, 0, 10);
+  const CX = HD.pbr ? 13 : 4;                         // ať rodinu při odchodu z domu nezakrývá
+  const car = L.put(hatchback(0x2f9e44), CX, 0, HD.pbr ? 13 : 10); if (HD.pbr) car.scale.setScalar(BIG);
   car.rotation.y = -Math.PI / 2;                      // předek k +x
-  for (const [x, c] of [[-34, 0x9aa4ad], [40, 0x2f6fb5]]) L.put(carMesh(c), x, 0, 10).rotation.y = -Math.PI / 2;
+  for (const [x, c] of [[HD.pbr ? -42 : -34, 0x9aa4ad], [HD.pbr ? 88 : 40, 0x2f6fb5]]) { const m = L.put(carMesh(c), x, 0, HD.pbr ? 12.6 : 10); m.rotation.y = -Math.PI / 2; if (HD.pbr) m.scale.setScalar(1.12); }
 
-  const mk = (who) => L.put(person(L, FAMILY[who]), -8, 0, -9);
+  const mk = (who) => human(L, who, -8, -9); driver(car, false);
   const dad = mk('dad'), deny = mk('deny'), natalka = mk('natalka'), terezka = mk('terezka');
-  carry(natalka, cage(L, 'faflik'), FAMILY.natalka.h);   // Natálka nese Faflíka
-  carry(terezka, cage(L, 'lili'), FAMILY.terezka.h);     // Terezka nese Lili
+  giveCage(L, natalka, 'faflik', FAMILY.natalka.h);   // Natálka nese Faflíka
+  giveCage(L, terezka, 'lili', FAMILY.terezka.h);     // Terezka nese Lili
   const actors = [
-    actor(dad, 0.5, [[-8, -9], [-8, 1], [4.6, 6.6]]),
-    actor(natalka, 1.6, [[-8, -9], [-9, 2], [1.4, 6.5]], 5.4),
-    actor(deny, 2.7, [[-8, -9], [-8, 2], [-3.8, 6], [-3.8, 14.2], [4.6, 13.7]]),
-    actor(terezka, 3.8, [[-8, -9], [-7, 2], [-4.6, 6], [-4.6, 14.6], [1.4, 13.8]], 5.2),
+    actor(dad, 0.5, HD.pbr ? [[-8, -9], [-8, 1], [14.4, 6]] : [[-8, -9], [-8, 1], [4.6, 6.6]]),
+    actor(natalka, 1.6, HD.pbr ? [[-8, -9], [-8, 1], [8, 5.8]] : [[-8, -9], [-9, 2], [1.4, 6.5]], 5.4),
+    actor(deny, 2.7, HD.pbr ? [[-8, -9], [-8, 1], [-4, 7], [-3.4, 20], [14.4, 20.2]] : [[-8, -9], [-8, 2], [-3.8, 6], [-3.8, 14.2], [4.6, 13.7]], HD.pbr ? 8 : 6),
+    actor(terezka, 3.8, HD.pbr ? [[-8, -9], [-8, 1], [-4.6, 7], [-4, 20.4], [8, 20.2]] : [[-8, -9], [-7, 2], [-4.6, 6], [-4.6, 14.6], [1.4, 13.8]], HD.pbr ? 7.4 : 5.2),
   ];
   const says = [[0.7, '„Všichni do auta, jedeme za babičkou!“'], [3.4, '„Faflík jede se mnou.“'], [6.6, '„A Lili se mnou!“']];
   let inCar = 0, leave = null, sayI = 0;
 
   L.intro({
-    cam: [4, 9, 41, 0, 5, 1],
+    cam: HD.pbr ? [8, 10, 49, 5, 5, 3] : [4, 9, 41, 0, 5, 1],
     begin({ p }) { p.hidden = true; },
     step(dt, { t, sfx, toast }) {
       const open = t < 6.2 ? smooth((t - 0.15) / 0.5) : 1 - smooth((t - 6.2) / 0.6);
       leaves[0].position.x = -9.9 - open * 3.6; leaves[1].position.x = -6.1 + open * 3.6;
       while (sayI < says.length && t > says[sayI][0]) toast(says[sayI++][1], 2300);
-      for (const a of actors) if (stepActor(a, t, dt)) { a.g.visible = false; inCar++; sfx.stomp(); }
+      for (const a of actors) if (!a.g.userData.in && stepActor(a, t, dt)) { a.g.userData.in = true; a.g.visible = false; inCar++; sfx.stomp(); if (a.g === dad) driver(car, true); }
       if (inCar === actors.length && leave === null) { leave = t + 0.7; }
       if (leave !== null && t > leave) {
         const u = t - leave;
         if (!car.userData.go) { car.userData.go = true; sfx.ding(); toast('Směr Slovensko!', 2200); }
-        car.position.x = 4 + 5.5 * u * u;
+        car.position.x = CX + 5.5 * u * u;
       }
       return leave !== null && t > leave + 3;
     },
@@ -433,6 +444,7 @@ export function buildBonus1(L) {
   // ---------- trať: řady chuchvalců pilin, semínka ve volné dráze, občas mrkev
   const items = [];
   const pileMesh = () => {
+    if (HD.pbr) { const q = sawdust(); q.rotation.y = rnd() * 6; const g = new THREE.Group(); g.add(q); return g; }
     const g = new THREE.Group();
     for (let i = 0; i < 6; i++) {
       const m = M.sph(0.55 + rnd() * 0.28, i % 2 ? 0xf2deaa : 0xdcc081, 1.1, 0.8, 1);
@@ -783,26 +795,26 @@ export function buildBonus1(L) {
   deco(ax(13), 0, 21.6, ax(15), 3.2, 23.6, 0x26262a);                    // popelnice
   label('218', ax(14), 2, 23.65, 'n', { size: 0.9, color: '#e03131' });
 
-  const car2 = L.put(hatchback(0x2f9e44), ax(-90), 0, 38);
+  const car2 = L.put(hatchback(0x2f9e44), ax(-90), 0, HD.pbr ? 41 : 38); if (HD.pbr) car2.scale.setScalar(BIG);
   car2.rotation.y = -Math.PI / 2;
-  const mk = (who, x, z) => L.put(person(L, FAMILY[who]), ax(x), 0, z);
-  const dad = mk('dad', -17.4, 34.6), deny = mk('deny', -17.4, 41.5), natalka = mk('natalka', -20.4, 34.6), terezka = mk('terezka', -20.4, 41.5);
-  const marika = mk('marika', 10, -6.6), marian = mk('marian', 10, -6.6), dog = L.put(sheldon(L), ax(10), 0, -6.6);
-  carry(natalka, cage(L, 'faflik'), FAMILY.natalka.h);
-  carry(terezka, cage(L, 'lili'), FAMILY.terezka.h);
+  const mk = (who, x, z) => human(L, who, ax(x), z);
+  const dad = mk('dad', -17.4, 34.6), deny = mk('deny', -17.4, 41.5), natalka = mk('natalka', -20.4, 34.6), terezka = mk('terezka', -20.4, 41.5), FAR = HD.pbr ? 64 : 72;
+  const marika = mk('marika', 10, -6.6), marian = mk('marian', 10, -6.6), dog = HD.pbr ? hdDog(L) : L.put(sheldon(L), ax(10), 0, -6.6); dog.position.set(ax(10), 0, -6.6);
+  giveCage(L, natalka, 'faflik', FAMILY.natalka.h);
+  giveCage(L, terezka, 'lili', FAMILY.terezka.h);
   const P = (pts) => pts.map(([x, z]) => [ax(x), z]);
   const down = [[10, -6.6], [10, 3], [5, 12], [5, 19]];
   const cast = [
-    actor(dad, 4.0, P([[-17.4, 34.6], [-15, 31], [-9.5, 28.4]])),
-    actor(natalka, 4.6, P([[-20.4, 34.6], [-18, 31.5], [-2, 26.4]]), 6.5),
-    actor(deny, 5.2, P([[-17.4, 41.5], [-11, 41], [-10.5, 32], [-6, 27.2]]), 7),
-    actor(terezka, 5.8, P([[-20.4, 41.5], [-24.6, 40.5], [-24.6, 32.5], [1, 28.6]]), 7.5),
+    actor(dad, 4.0, P(HD.pbr ? [[-24.6, 34], [-19, 31], [-9.5, 28.4]] : [[-17.4, 34.6], [-15, 31], [-9.5, 28.4]]), HD.pbr ? 6.6 : 6),
+    actor(natalka, 4.6, P(HD.pbr ? [[-31, 34], [-26, 30], [-2, 26.4]] : [[-20.4, 34.6], [-18, 31.5], [-2, 26.4]]), HD.pbr ? 7.4 : 6.5),
+    actor(deny, HD.pbr ? 4.4 : 5.2, P(HD.pbr ? [[-24.6, 48], [-11, 48], [-10, 34], [-6, 27.2]] : [[-17.4, 41.5], [-11, 41], [-10.5, 32], [-6, 27.2]]), HD.pbr ? 9 : 7),
+    actor(terezka, HD.pbr ? 5.2 : 5.8, P(HD.pbr ? [[-31, 48], [-10, 49], [-9.4, 34], [1, 28.6]] : [[-20.4, 41.5], [-24.6, 40.5], [-24.6, 32.5], [1, 28.6]]), HD.pbr ? 9.5 : 7.5),
     actor(marika, 4.9, P([...down, [6.4, 25.6]]), 5.2, stairY),
     actor(marian, 5.7, P([...down, [11.4, 27]]), 5, stairY),
   ];
   const dogA = actor(dog, 4.1, P([...down, [4, 25], [7, 31.6]]), 15, stairY);
   const hearts = [];
-  for (let i = 0; i < 12; i++) hearts.push({ m: L.put(M.sph(0.3, 0xff4f7b, 1, 1, 0.5), 0, -80, 0, false), t0: 10.6 + i * 0.26, x: ax(-6 + rnd() * 16), z: 25 + rnd() * 4 });
+  for (let i = 0; i < 12; i++) hearts.push({ m: L.put(HD.pbr ? heart(0.42) : M.sph(0.3, 0xff4f7b, 1, 1, 0.5), 0, -80, 0, false), t0: 10.6 + i * 0.26, x: ax(-6 + rnd() * 16), z: 25 + rnd() * 4 });
   const CAM_A = [X0 - 6, 10, 70, X0 - 5, 5, 18], CAM_B = [X0 - 2, 9, 61, X0 - 3, 5.6, 20];
   const says = [[6.9, '„Haf! Haf! Haf!“'], [8.6, '„Babi! Dědo!“'], [10.6, '„Vítejte v Lemešanech!“']];
   let sayI = 0, honk = false, faded = true;
@@ -823,7 +835,7 @@ export function buildBonus1(L) {
       else if (faded) { faded = false; fade(null); }
       // Mazda přijede a zastaví u plotu
       const u = smooth((t - 0.9) / 2.8);
-      car2.position.x = ax(-90 + 72 * (1 - (1 - clamp01((t - 0.9) / 2.8)) ** 2));
+      car2.position.x = ax(-90 + FAR * (1 - (1 - clamp01((t - 0.9) / 2.8)) ** 2));
       if (!honk && u >= 1) { honk = true; sfx.ding(); }
       door.visible = t < 3.9;
       const e = smooth((t - 6.4) / 2.2);
@@ -832,12 +844,16 @@ export function buildBonus1(L) {
 
       for (const a of cast) {
         if (!a.shown && t >= a.t0 && a.path[0][1] > 30) sfx.stomp();   // bouchnutí dveří auta
-        if (stepActor(a, t, dt)) a.g.rotation.y = a.g === marika || a.g === marian ? -1.05 : 1.15;
+        if (stepActor(a, t, dt)) a.yaw = a.g === marika || a.g === marian ? -1.05 : HD.pbr ? 0.75 : 1.15;
+        if (a.g === dad && a.shown) driver(car2, false);
       }
       // dospělí mávají, holky zvedají klece
       const wave = clamp01((t - 8.6) / 0.5);
-      for (const g of [dad, deny, marika, marian]) g.userData.arms.forEach((arm, i) => { arm.rotation.z = (i ? 1 : -1) * wave * (2.3 + Math.sin(t * 9 + i) * 0.35); });
-      for (const g of [natalka, terezka]) if (cast.find((a) => a.g === g).done) g.position.y = Math.abs(Math.sin(t * 6 + g.position.x)) * 0.25 * wave;
+      if (HD.pbr) {
+        dad.userData.fam.wave = wave; deny.userData.fam.wave = clamp01(wave * 2 - 0.6); marika.userData.fam.up = wave; marian.userData.fam.wave = wave;
+        for (const [g, h, q] of [[natalka, 8.4, 0], [terezka, 6.8, 2]]) { const y = wave * (0.05 + Math.sin(t * 5 + q) * 0.02); g.userData.cage.position.y = h * (0.36 + y); g.userData.fam.carry.y = 0.36 + 0.45 / h + y; }
+      } else for (const g of [dad, deny, marika, marian]) g.userData.arms.forEach((arm, i) => { arm.rotation.z = (i ? 1 : -1) * wave * (2.3 + Math.sin(t * 9 + i) * 0.35); });
+      if (!HD.pbr) for (const g of [natalka, terezka]) if (cast.find((a) => a.g === g).done) g.position.y = Math.abs(Math.sin(t * 6 + g.position.x)) * 0.25 * wave;
       // Sheldon vyletí první a pak skáče kolem holek
       if (!dogA.done) stepActor(dogA, t, dt, 16);
       else {

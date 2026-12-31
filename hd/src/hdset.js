@@ -1,7 +1,7 @@
-// Nastavení verze HD: vzhled, šest efektů, kvalita. Pamatuje si ho telefon, původní hry se netýká.
+// Nastavení verze HD: vzhled, sedm efektů, kvalita. Pamatuje si ho telefon, původní hry se netýká.
 const KEY = 'krecci-hd';
-export const FX = ['erosion', 'pbr', 'waves', 'sky', 'clouds', 'post'];
-const DEF = { erosion: true, pbr: true, waves: true, sky: true, clouds: true, post: true, quality: 'auto', fps: true };
+export const FX = ['erosion', 'pbr', 'waves', 'sky', 'clouds', 'post', 'blur'];
+const DEF = { erosion: true, pbr: true, waves: true, sky: true, clouds: true, post: true, blur: true, quality: 'auto', fps: true };
 export const HD = { ...DEF };
 try { Object.assign(HD, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* bez paměti se jede z výchozích hodnot */ }
 { // pro měření: ?fx=pbr,sky&q=low v adrese přebije uložené nastavení
@@ -26,3 +26,11 @@ export const qualityName = () => (QUALITY[HD.quality] ? HD.quality : autoQ);
 export const quality = () => QUALITY[qualityName()];
 // automatická kvalita o stupeň níž, když nestačí ani menší rozlišení
 export const stepDown = () => { const next = { high: 'med', med: 'low' }[autoQ]; if (!next) return false; autoQ = next; return true; };
+
+// Level 5: silnice je širší než v hračkové verzi, okolí se od ní odsune o 4,5 jednotky. Kus u domova zůstává na místě.
+const D5 = 4.5;
+export function W5(x, z) {
+  if (x > 150 && z < 449) return [x, z];
+  return [x <= -211 ? x - D5 : x < -189 ? -200 + (x + 200) * (15.5 / 11) : x < 200 ? x + D5 * (1 - (x + 189) / 389) : x,
+    z <= -11 ? z - D5 : z < 11 ? z * (15.5 / 11) : z < 449 ? z + D5 - 2 * D5 * ((z - 11) / 438) : z < 471 ? 460 + (z - 460) * (15.5 / 11) : z + D5];
+}

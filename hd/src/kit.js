@@ -1,7 +1,8 @@
 // Stavební pomůcky pro venkovní levely: dlažba, domy, ploty, auta, stromy, lavice.
 // Vznikly v levelu 2 (world2.js má vlastní kopii), další venkovní levely berou tyhle.
 import { HD } from './hdset.js';
-import { hdCar } from './hdcar.js';
+import { hdCar, empty } from './hdcar.js';
+import { facade, faceUV, binMesh } from './hdlife.js';
 export function makeKit(L) {
   const { THREE, M } = L;
   // ---------- pomůcky
@@ -51,12 +52,14 @@ export function makeKit(L) {
     L.block(x - s, 0, z - s * 0.8, x + s, s * 1.2, z + s * 0.8, 0, { hide: true });
   }
   function bin(x, z, color) {
+    if (HD.pbr) { L.put(binMesh(color), x, 0, z); L.block(x - 0.9, 0, z - 0.9, x + 0.9, 4.4, z + 0.9, 0, { hide: true }); return; }
     L.put(M.cyl(0.9, 2.6, color, 1.05), x, 1.3, z);
     L.block(x - 0.8, 0, z - 0.8, x + 0.8, 2.6, z + 0.8, 0, { hide: true });
   }
   function sign(x, z, side, color) {
-    L.put(M.cyl(0.14, 8, 0x8c97a1), x, 4, z, false);
-    turn(L.put(M.box(2.2, 2.2, 0.12, color), x, 8, z, false), FACE[side]);
+    const H = HD.pbr ? 13 : 8, W = HD.pbr ? 3.2 : 2.2;
+    L.put(M.cyl(0.14, H, 0x8c97a1), x, H / 2, z, false);
+    turn(L.put(M.box(W, W, 0.12, color), x, H, z, false), FACE[side]);
   }
   const unseen = (x0, z0, x1, z1, h = 30) => L.block(x0, 0, z0, x1, h, z1, 0, { hide: true });
   const turn = (mesh, rotY) => { mesh.rotation.y = rotY; return mesh; };
@@ -66,6 +69,7 @@ export function makeKit(L) {
   let ts = 11;
   const rnd = () => (ts = (ts * 16807) % 2147483647) / 2147483647;
 
+  const PLAIN = new Set([0xf4f1ea, 0xbcd0ec, 0xe0502f, 0xb5503c, 0xb5392f]);   // domy s vlastním vchodem nebo nápisy: bez balkonů
   const winTex = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 128;
     const g = c.getContext('2d');
@@ -78,7 +82,8 @@ export function makeKit(L) {
     const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.9, map: winTex.clone() });
     mat.map.repeat.set(Math.max(x1 - x0, z1 - z0) / 48, h / 48);
     mat.map.needsUpdate = true;
-    L.block(x0, 0, z0, x1, h, z1, color, { mat, ghost: !!o.far, cast: !o.far });
+    const wall = L.block(x0, 0, z0, x1, h, z1, color, { mat, ghost: !!o.far, cast: !o.far });
+    if (HD.pbr) { faceUV(wall.mesh || wall, x0, z0, x1, z1, h); facade(L, x0, z0, x1, z1, h, color, { plain: PLAIN.has(color), ...o }); }
     deco(x0 - 0.15, 0, z0 - 0.15, x1 + 0.15, 1.6, z1 + 0.15, 0x8f8a84, { cast: false });   // sokl
   }
 
@@ -177,15 +182,16 @@ export function makeKit(L) {
     g.rotation.y = yaw; g.visible = false;
     return g;
   }
-  const CAR_COLORS = [0xd6303a, 0x2f6fb5, 0xf2f2f0, 0x3a3f45, 0xf2c94c, 0x9aa4ad, 0x2b8a3e, 0x7a4fb5];
+  // v realistickém vzhledu je zelená jenom tátova Mazda
+  const CAR_COLORS = HD.pbr ? [0xf2c230, 0xd6303a, 0x2f6fb5, 0xf2f2f0, 0xf5b81c, 0x3a3f45, 0x9aa4ad, 0xe0662a, 0x7a4fb5] : [0xd6303a, 0x2f6fb5, 0xf2f2f0, 0x3a3f45, 0xf2c94c, 0x9aa4ad, 0x2b8a3e, 0x7a4fb5];
   let carNo = 0;
   const nextColor = () => CAR_COLORS[carNo++ % CAR_COLORS.length];
   // zaparkované auto; pod podvozkem křeček proběhne. rot 0 = předek k severu, Math.PI / 2 = k západu
   function parked(x, z, rot, color = nextColor(), solid = true) {
-    const m = L.put(carMesh(color), x, 0, z);
+    const m = L.put(empty(carMesh(color)), x, 0, z);
     m.rotation.y = rot;
-    const lx = Math.abs(Math.sin(rot)) > 0.5 ? 5.2 : 2.2, lz = lx > 3 ? 2.2 : 5.2;
-    if (solid) L.block(x - lx, 1.0, z - lz, x + lx, 4.05, z + lz, 0, { hide: true });
+    const side = Math.abs(Math.sin(rot)) > 0.5, A = HD.pbr ? 11.1 : 5.2, B = HD.pbr ? 4.5 : 2.2, lx = side ? A : B, lz = side ? B : A;
+    if (solid) L.block(x - lx, HD.pbr ? 1.7 : 1.0, z - lz, x + lx, HD.pbr ? 8.4 : 4.05, z + lz, 0, { hide: true });
   }
   // jedoucí auta v pruhu podél osy z; dir -1 jede na sever
   function traffic(x, dir, n, z0, z1, k = 1) {
@@ -193,11 +199,12 @@ export function makeKit(L) {
     for (let i = 0; i < n; i++) {
       const mesh = L.put(carMesh(nextColor()), x, 0, z0);
       if (dir > 0) mesh.rotation.y = Math.PI;
-      L.mover({ mesh, x, y: 0, z: z0 + (z1 - z0) * ((i + rnd() * 0.35) / n), axis: 'z', min: z0, max: z1, speed: speed * dir, w: 4.2, h: 4, d: 10.2 });
+      L.mover({ mesh, x, y: 0, z: z0 + (z1 - z0) * ((i + rnd() * 0.35) / n), axis: 'z', min: z0, max: z1, speed: speed * dir, w: HD.pbr ? 9 : 4.2, h: HD.pbr ? 8.4 : 4, d: HD.pbr ? 22 : 10.2 });
     }
   }
 
   function tree(x, z, s = 1, crown = 0x4f9d4a, crown2 = 0x5fb558) {
+    if (HD.pbr) s *= 1.3;
     L.put(M.cyl(0.9 * s, 9 * s, 0x7a5236), x, 4.5 * s, z);
     L.put(M.sph(5 * s, crown, 1, 1.1, 1), x, 12 * s, z);
     L.put(M.sph(3.4 * s, crown2, 1, 1, 1), x + 2.5 * s, 15 * s, z + 1.5 * s);

@@ -1,4 +1,4 @@
-// Obrazovka Vzhled a výkon: dva hotové vzhledy, šest vypínačů a kvalita.
+// Obrazovka Vzhled a výkon: dva hotové vzhledy, sedm vypínačů a kvalita.
 import { HD, FX, save, look, setLook } from './hdset.js';
 import { look as apply, resetMeter } from './hdfx.js';
 
