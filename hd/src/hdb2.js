@@ -164,7 +164,7 @@ function drawGarden(D) {
 // zelenina ze skutečných tvarů; každá je z jednoho až dvou kusů
 const lobed = (r, n, k, sy, dent = 0.25, seg = 30) => { const g = new THREE.SphereGeometry(r, seg, Math.round(seg * 0.6)), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i) / r, z = p.getZ(i), a = Math.atan2(z, x), c = Math.hypot(x, z) / r, m = 1 - k * (0.5 - 0.5 * Math.cos(a * n)) * (0.35 + 0.65 * Math.abs(y)); p.setXYZ(i, x * m, (y - dent * Math.exp(-c * c * 9) * Math.sign(y) * (y > 0 ? 1 : 0.5)) * r * sy, z * m); } g.computeVertexNormals(); return g; };
 function cabbageParts(B, Q, head = true, base = 0xffffff) {
-  const out = [], rnd = random(17), nx = Q > 1 ? 6 : 4, ny = Q > 1 ? 7 : 5, put = (g, c, o) => out.push([g, c, { rough: 0.5, ...o }]);
+  const out = [], rnd = random(17), nx = Q > 1 ? 6 : 3, ny = Q > 1 ? 7 : 3, put = (g, c, o) => out.push([g, c, { rough: 0.5, ...o }]);
   const ring = (n, w, h, tilt, r, y, c, o = {}) => { for (let i = 0; i < n; i++) { const g = B.card('kale', w * (0.92 + rnd() * 0.16), h * (0.92 + rnd() * 0.16), { bend: o.bend ?? 0.9, cup: o.cup ?? 0.16, ruffle: o.ruffle ?? 0.045, nx, ny, seed: i * 2 + n }); g.rotateX(tilt + (rnd() - 0.5) * 0.18).translate(0, y, r).rotateY(i / n * 6.283 + tilt * 3 + rnd() * 0.25); put(g, c); } };
   if (head) {
     ring(7, 1.15, 1.15, 0.95, 0.1, 0.06, 0x9db39a, { bend: 0.35 }); ring(6, 1.05, 1.02, 0.5, 0.16, 0.08, 0xb4c9a4, { bend: -0.25, cup: -0.22 });
@@ -175,7 +175,7 @@ function cabbageParts(B, Q, head = true, base = 0xffffff) {
 }
 
 export function makeGarden(L, { BEDS, BW, BD, BH }) {
-  const Q = level(), B = kit(L.raw, { CELL, draw: drawGarden, L, chunk: 56, cast: Q > 1 ? null : ['wood', 'gloss'], recv: Q > 1 ? null : ['soil', 'stone', 'plaster'] }), C = kit(null, { clean: true }), rnd = random(23), E = PI / 2, garden = { B };
+  const Q = level(), B = kit(L.raw, { CELL, draw: drawGarden, L, chunk: 56, cast: Q > 1 ? null : ['wood', 'gloss'], recv: Q > 1 ? null : ['soil', 'stone', 'plaster'] }), C = kit(null, { clean: true, cast: Q > 1 ? null : ['gloss', 'metal', 'stone', 'wood', 'cloth'] }), rnd = random(23), E = PI / 2, garden = { B };
   C.mats.leaf = B.mats.leaf; C.mats.sign = B.mats.sign; C.cell = B.cell; C.card = B.card;
   const PLANK = 0x8d7355, GREY = 0x8b8073, WHITE = 0xe9e5da, GREEN = 0x3d6b38, IRON = 0x33373a, ZINC = 0x98a0a5;
 
