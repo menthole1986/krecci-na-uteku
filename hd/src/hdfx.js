@@ -19,6 +19,8 @@ export const pixelRatio = () => Math.max(0.6, Math.min(devicePixelRatio, quality
 
 function lights() {
   const out = G.outside, s = X.sun;
+  if (G.noSky) { base = { sun: 2.4, fill: 0.5, hemi: 0.8, env: 0.5, ...G.light }; s.color.set((G.light && G.light.color) || 0xffffff); X.scene.environment = X.roomEnv; post.tone = 1; }
+  else
   if (HD.sky && out) { base = { sun: 6.2, fill: 0, hemi: 0.15, env: 1.25 }; s.color.set(0xfff0d8); X.scene.environment = sky.environment(); post.tone = 0.95; }
   else if (HD.sky) { base = { sun: 2.6, fill: 0.5, hemi: 0.95, env: 0.75 }; s.color.set(0xffe6c4); X.scene.environment = X.roomEnv; post.tone = 1.0; }
   else { base = { ...TOY, hemi: G.hemiBuilt }; s.color.set(0xffe9cc); X.scene.environment = X.roomEnv; post.tone = 1; }
@@ -42,7 +44,7 @@ export function enter(g, r) {
 // nastaví vzhled podle přepínačů; volá se při startu levelu i po změně v nastavení
 export function look() {
   if (!G) return;
-  const bonus = G.level === 101, show = HD.sky && (G.is3d || G.outside);
+  const bonus = G.level === 101, show = HD.sky && !G.noSky && (G.is3d || G.outside);
   sky.setLevel(show, bonus ? 34 : 15, bonus ? 1 : 0);
   shared.uHdFog.value = show ? 1 : 0; wind.uWind.value = HD.waves ? 1 : 0;
   fur.value = HD.pbr ? 1 : 0; lights();

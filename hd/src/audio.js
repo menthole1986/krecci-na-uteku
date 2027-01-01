@@ -57,3 +57,34 @@ export const sfx = {
   stomp: () => tone(120, 40, 0.25, 'sine', 0.2),
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.22, 'square', 0.07, i * 0.14)),
 };
+
+// Pro hudební levely: přesné hodiny zvuku a tón naplánovaný na daný čas (when je čas z now()).
+// Na telefonu zvuk vychází z reproduktoru o chvilku později, latency() říká o kolik.
+export const now = () => (ctx && ctx.state === 'running' ? ctx.currentTime : null);
+export const latency = () => (ctx ? Math.min(0.25, ctx.outputLatency || ctx.baseLatency || 0) : 0);
+export function note(f, dur = 0.3, type = 'triangle', vol = 0.1, when = 0) {
+  if (!ctx || muted) return;
+  const t = Math.max(ctx.currentTime, when), o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(vol * 0.45, t + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + 0.03);
+}
+// bicí: kopák, virbl a činel
+let hiss = null;
+export function drum(kind, when = 0, vol = 1) {
+  if (!ctx || muted) return;
+  const t = Math.max(ctx.currentTime, when), g = ctx.createGain(); g.connect(ctx.destination);
+  if (kind === 'kick') { const o = ctx.createOscillator(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.13); g.gain.setValueAtTime(0.28 * vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2); o.connect(g); o.start(t); o.stop(t + 0.22); return; }
+  if (!hiss) { hiss = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), len = kind === 'snare' ? 0.16 : 0.05; s.buffer = hiss; f.type = 'highpass'; f.frequency.value = kind === 'snare' ? 1400 : 7000;
+  g.gain.setValueAtTime((kind === 'snare' ? 0.12 : 0.045) * vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); s.connect(f).connect(g); s.start(t); s.stop(t + len + 0.02);
+}
+// štěknutí
+export function bark(when = 0, vol = 1) {
+  if (!ctx || muted) return;
+  const t = Math.max(ctx.currentTime, when), o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter(); o.type = 'sawtooth'; f.type = 'bandpass'; f.frequency.value = 800; f.Q.value = 1.1;
+  o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(520, t + 0.04); o.frequency.exponentialRampToValueAtTime(190, t + 0.16);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22 * vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18); o.connect(f).connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.2);
+}
+// provede fn potichu (přeskočená animace)
+export function quietly(fn) { const m = muted; muted = true; try { fn(); } finally { muted = m; } }

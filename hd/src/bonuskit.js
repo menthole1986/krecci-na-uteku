@@ -1,4 +1,4 @@
-// Společné pomůcky bonusů 2 až 8: rodina, úvodní scéna s replikami, srdíčka, jehličnan, sníh, ukazatele.
+// Společné pomůcky bonusů 2 až 14: rodina, úvodní scéna s replikami, srdíčka, jehličnan, sníh, ukazatele.
 import * as PEOPLE from './hdpeople.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -141,8 +141,8 @@ export function forest(L, list, { snow = false, chunk = 90, fine = !L.touch } = 
 // pletená šála kolem krku s volným koncem
 export const scarf = (p, c) => { const g = new THREE.Group(), m = std(c, { roughness: 1 }), a = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.021, 10, 26).rotateX(Math.PI / 2).scale(1.05, 1.25, 1.1), m), b = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.15, 0.014), m); a.position.set(0, 0.006, 0.004); b.position.set(0.03, -0.075, 0.075); b.rotation.x = -0.12; g.add(a, b); skip(g); (p.gear = p.gear || []).push([PEOPLE.BONE.Neck ?? PEOPLE.BONE.Spine2, g]); p.o.add(g); };
 // sníh nebo listí odletující od křečka
-export function sprayer(L, n, color, size = 0.1, g = 16) {
-  const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(size, 0), std(color, { roughness: 1 }), n), o = new THREE.Object3D(), P = Array.from({ length: n }, () => ({ t: 9, l: 1, x: 0, y: -999, z: 0, a: 0, b: 0, c: 0 })); m.frustumCulled = false; m.userData.hdSkip = true; L.raw(m); let k = 0;
+export function sprayer(L, n, color, size = 0.1, g = 16, geo = null) {
+  const m = new THREE.InstancedMesh(geo || new THREE.IcosahedronGeometry(size, 0), std(color, { roughness: 1 }), n), o = new THREE.Object3D(), P = Array.from({ length: n }, () => ({ t: 9, l: 1, x: 0, y: -999, z: 0, a: 0, b: 0, c: 0 })); m.frustumCulled = false; m.userData.hdSkip = true; L.raw(m); let k = 0;
   return { add(x, y, z, vx, vy, vz, l = 0.7) { const s = P[k = (k + 1) % n]; s.t = 0; s.l = l; s.x = x; s.y = y; s.z = z; s.a = vx; s.b = vy; s.c = vz; },
     step(dt) { P.forEach((s, i) => { s.t += dt; if (s.t > s.l) o.scale.setScalar(0); else { s.b -= g * dt; s.x += s.a * dt; s.y += s.b * dt; s.z += s.c * dt; o.scale.setScalar(1.3 - s.t / s.l); } o.position.set(s.x, s.y, s.z); o.rotation.set(i, s.t * 5, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.instanceMatrix.needsUpdate = true; } };
 }
@@ -150,3 +150,48 @@ export function sprayer(L, n, color, size = 0.1, g = 16) {
 export function magnet(G, p, r) { for (const k of G.pickups) if (Math.hypot(k.x - p.x, k.z - p.z) < r && Math.abs(k.y - p.y - 0.4) < r) { k.x = p.x; k.y = p.y + 0.4; k.z = p.z; } }
 export function canvasTex(w, h, draw, repeat) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
 export function banner(text, w, h, bg, fg = '#fff') { return new THREE.Mesh(new THREE.PlaneGeometry(w, h), std(0xffffff, { side: THREE.DoubleSide, map: canvasTex(1024, Math.round(1024 * h / w), (g, W, H) => { g.fillStyle = bg; g.fillRect(0, 0, W, H); for (let i = 0; i < 2; i++) for (let j = 0; j < W / 24; j++) { g.fillStyle = (i + j) % 2 ? '#111' : '#fff'; g.fillRect(j * 24, i ? H - 14 : 0, 24, 14); } g.fillStyle = fg; g.font = `900 ${Math.round(H * 0.62)}px "Avenir Next", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, H * 0.53, W * 0.92); }) })); }
+
+// ---------- pomůcky bonusů 9 až 14
+// own: kus přímo do levelu, mesh: kus do skupiny, kit(skupina): krátké přidávání dílů
+export function maker(L) {
+  const mesh = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; o.userData.hdSkip = true; return o; };
+  return { mesh, own: (g, m, x = 0, y = 0, z = 0, sh = true) => { const o = new THREE.Mesh(g, m); o.userData.hdSkip = true; return L.put(o, x, y, z, sh); }, kit: (parent) => (g, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = mesh(g, m, x, y, z); o.rotation.set(rx, ry, rz); parent.add(o); return o; } };
+}
+export const sphere = (r, a = 22, b = 16) => new THREE.SphereGeometry(r, a, b);
+export const cyl = (r, h, r2 = r, n = 22) => new THREE.CylinderGeometry(r2, r, h, n);
+export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+export const light = (color, o = {}) => new THREE.MeshBasicMaterial({ color, ...o });
+// hvězdy na kouli kolem kamery
+export function stars(L, n = 900, R = 900, size = 3) {
+  const r = random(43), p = [], c = []; for (let i = 0; i < n; i++) { const y = r() * 2 - 1, a = r() * 6.283, q = Math.sqrt(1 - y * y), k = 0.35 + r() * 0.65; p.push(Math.cos(a) * q * R, y * R, Math.sin(a) * q * R); c.push(k, k, k * (0.85 + r() * 0.3)); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+  const m = new THREE.Points(g, new THREE.PointsMaterial({ size, map: L.glowTexture(), vertexColors: true, transparent: true, depthWrite: false, fog: false })); m.frustumCulled = false; m.userData.hdSkip = true; m.renderOrder = -2; return L.raw(m);
+}
+// mnoho stejných kusů najednou: list [x, y, z, měřítko, otočení y, barva]
+export function many(L, geo, mat, list, shadow = true) {
+  const m = new THREE.InstancedMesh(geo, mat, list.length), o = new THREE.Object3D(), c = new THREE.Color(); list.forEach(([x, y, z, s = 1, ry = 0, col], i) => { o.position.set(x, y, z); o.rotation.set(0, ry, 0); if (Array.isArray(s)) o.scale.set(...s); else o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (col !== undefined) m.setColorAt(i, c.set(col)); });
+  m.computeBoundingSphere(); m.castShadow = shadow; m.receiveShadow = true; m.userData.hdSkip = true; return L.raw(m);
+}
+// ohňostroj: fire(x, y, z, barva) vypustí kouli jisker
+export function fireworks(L, bursts = 7, per = 70) {
+  const n = bursts * per, r = random(12), p = new Float32Array(n * 3).fill(-9999), c = new Float32Array(n * 3), v = new Float32Array(n * 3), B = Array.from({ length: bursts }, () => ({ t: 9 })), g = new THREE.BufferGeometry(), col = new THREE.Color(); let k = 0;
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.5, map: L.glowTexture(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.frustumCulled = false; m.userData.hdSkip = true; L.raw(m);
+  return { fire(x, y, z, color, power = 13) { const b = B[k = (k + 1) % bursts]; b.t = 0; b.c = color; for (let i = k * per; i < (k + 1) * per; i++) { const yy = r() * 2 - 1, a = r() * 6.283, q = Math.sqrt(1 - yy * yy), s = power * (0.85 + r() * 0.2); p.set([x, y, z], i * 3); v.set([Math.cos(a) * q * s, yy * s, Math.sin(a) * q * s], i * 3); } },
+    step(dt) { B.forEach((b, j) => { b.t += dt; if (b.t > 3) return; const f = Math.max(0, 1 - b.t / 2.4); col.set(b.c || 0xffffff).multiplyScalar(f * 1.6); for (let i = j * per; i < (j + 1) * per; i++) { const a = i * 3, d = Math.exp(-dt * 1.3); v[a] *= d; v[a + 1] = v[a + 1] * d - 3.5 * dt; v[a + 2] *= d; p[a] += v[a] * dt; p[a + 1] += v[a + 1] * dt; p[a + 2] += v[a + 2] * dt; c[a] = col.r; c[a + 1] = col.g; c[a + 2] = col.b; } }); g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true; } };
+}
+// dětský pokoj v noci pro závěrečné scény; s holčičími postelemi, oknem a kobercem. Podlaha je v y = 0, postel míří čelem k -z
+export function bedroom(L, X, Z, { wall = 0x8fa6d8 } = {}) {
+  const { own } = maker(L), W = 23, D = 18, H = 19, flat = (w, h, m, x, y, z, rx, ry) => { const o = own(new THREE.PlaneGeometry(w, h), m, X + x, y, Z + z, false); o.rotation.set(rx, ry, 0); o.receiveShadow = true; return o; };
+  const wood = canvasTex(512, 512, (g) => { g.fillStyle = '#b98757'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 8; i++) { g.fillStyle = `rgba(90,52,24,${0.05 + (i % 3) * 0.06})`; g.fillRect(i * 64, 0, 64, 512); g.fillStyle = 'rgba(50,28,12,.5)'; g.fillRect(i * 64, 0, 2, 512); } }, true); wood.repeat.set(4, 3);
+  const dots = canvasTex(256, 256, (g) => { g.fillStyle = '#' + wall.toString(16).padStart(6, '0'); g.fillRect(0, 0, 256, 256); g.fillStyle = 'rgba(255,255,255,.5)'; for (const [x, y] of [[40, 50], [170, 120], [90, 200]]) { g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 6 : 14, a = i * 0.628; g.lineTo(x + Math.sin(a) * r, y - Math.cos(a) * r); } g.fill(); } }, true); dots.repeat.set(6, 3);
+  flat(W * 2, D * 2, std(0xffffff, { map: wood, roughness: 0.6 }), 0, 0, 0, -Math.PI / 2, 0); const wm = std(0xffffff, { map: dots, roughness: 0.95 }); flat(W * 2, H, wm, 0, H / 2, -D, 0, 0); flat(D * 2, H, wm, -W, H / 2, 0, 0, Math.PI / 2); flat(D * 2, H, wm, W, H / 2, 0, 0, -Math.PI / 2);
+  const view = canvasTex(512, 512, (g) => { const k = g.createLinearGradient(0, 0, 0, 512); k.addColorStop(0, '#0b1638'); k.addColorStop(1, '#3d5591'); g.fillStyle = k; g.fillRect(0, 0, 512, 512); const r = random(5); for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${0.3 + r() * 0.7})`; g.fillRect(r() * 512, r() * 400, 2.5, 2.5); } g.shadowColor = '#fff'; g.shadowBlur = 46; g.fillStyle = '#fdf6da'; g.beginPath(); g.arc(350, 150, 62, 0, 7); g.fill(); g.shadowBlur = 0; g.fillStyle = 'rgba(190,180,150,.5)'; for (const [x, y, q] of [[330, 130, 12], [372, 160, 16], [345, 180, 8]]) { g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); } });
+  const pane = own(new THREE.PlaneGeometry(10, 9), new THREE.MeshBasicMaterial({ map: view }), X + 9, 11, Z - D + 0.06, false), fr = std(0xf6f4ee, { roughness: 0.5 }); void pane; for (const [w, h, x, y] of [[11, 0.5, 9, 15.6], [11.6, 0.7, 9, 6.4], [0.5, 9.4, 4, 11], [0.5, 9.4, 14, 11], [0.35, 9, 9, 11], [10, 0.35, 9, 11]]) own(box(w, h, 0.5), fr, X + x, y, Z - D + 0.2);
+  for (const [s, c] of [[-1, 0xe2739b], [1, 0xe2739b]]) for (let i = 0; i < 4; i++) own(cyl(0.45, 12, 0.35, 10), std(c, { roughness: 1 }), X + 9 + s * (5.4 + i * 0.62), 10.4, Z - D + 0.9);
+  own(new THREE.CircleGeometry(8.5, 48).rotateX(-Math.PI / 2), std(0xf0c24e, { roughness: 1 }), X + 3, 0.03, Z + 6, false).receiveShadow = true; own(new THREE.RingGeometry(6.4, 7.4, 48).rotateX(-Math.PI / 2), std(0xffffff, { roughness: 1 }), X + 3, 0.05, Z + 6, false).receiveShadow = true;
+  // dvě postele vedle sebe
+  const beds = [[-13.6, 0x6fb7a8], [-3.4, 0xd98bb4]].map(([x, c]) => { const wd = std(0xd9b382, { roughness: 0.6 }), x0 = X + x, z0 = Z - 9; own(box(8, 1.2, 15), wd, x0, 1.8, z0); own(box(8.4, 5.4, 0.7), wd, x0, 2.9, z0 - 7.6); own(box(8.4, 3, 0.7), wd, x0, 1.9, z0 + 7.6); for (const q of [-3.6, 3.6]) own(box(0.7, 1.4, 0.7), wd, x0 + q, 0.7, z0 + 7.2); own(box(7.4, 1.1, 14.4), std(0xfaf7f0, { roughness: 1 }), x0, 2.9, z0); const pl = own(new THREE.SphereGeometry(1, 26, 16), std(0xffffff, { roughness: 1 }), x0, 3.75, z0 - 5.3); pl.scale.set(3, 0.75, 1.7); return { x: x0, z: z0, c }; });
+  // noční lampička
+  const lamp = new THREE.PointLight(0xffc98a, 170, 46, 1.7); lamp.position.set(X + 3.6, 8, Z - 12); L.raw(lamp); own(box(3.2, 4, 3.2), std(0xf3ead8), X + 3.7, 2, Z - 15); own(cyl(0.7, 0.3), std(0xc9a24a, { metalness: 0.7, roughness: 0.3 }), X + 3.7, 4.15, Z - 15); own(cyl(0.12, 1.6), std(0xc9a24a), X + 3.7, 5, Z - 15); own(cyl(1.3, 1.5, 0.8), light(0xffe0a8), X + 3.7, 6.3, Z - 15, false);
+  return { beds, lamp };
+}

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { keys, axis, axis2, look, consume, set as setKey, bindTouch, bindJoystick, bindLook, setInputEnabled } from './input.js';
-import { sfx, initAudio, toggleMute } from './audio.js';
+import { quietly, sfx, initAudio, toggleMute } from './audio.js';
 import * as M from './models.js';
 import * as A from './assets.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -27,6 +27,16 @@ import { buildBonus5 } from './bonus5.js';
 import { buildBonus6 } from './bonus6.js';
 import { buildBonus7 } from './bonus7.js';
 import { buildBonus8 } from './bonus8.js';
+import { buildBonus9 } from './bonus9.js';
+import { addScenes } from './story.js';
+import * as RW from './rewards.js';
+import { dress } from './rewards.js';
+import * as MENU from './menu.js';
+import { buildBonus10 } from './bonus10.js';
+import { buildBonus11 } from './bonus11.js';
+import { buildBonus12 } from './bonus12.js';
+import { buildBonus13 } from './bonus13.js';
+import { buildBonus14 } from './bonus14.js';
 
 // Jména na jednom místě, ať se dají snadno opravit.
 const NAMES = { lili: 'Lili', faflik: 'Faflík' };
@@ -44,7 +54,7 @@ let MODE = '3d';                  // '3d' pohled zezadu, '2d' pohled z boku
 let LEVEL = 1;
 // Číslo verze je vidět na úvodní obrazovce. Při každé změně hry ho zvyš: prostřední číslo za nový level
 // nebo větší novinku, poslední za úpravy a opravy. Píše ho skript, takže ukazuje to, co se opravdu načetlo.
-const VERSION = 'HD 1.3';
+const VERSION = 'HD 1.4';
 document.getElementById('version').textContent = `verze ${VERSION}`;
 let SECTION = 'story';            // 'story' je příběh, 'bonus' jsou levely navíc
 const BONUS_INTRO = 100, BONUS1 = 101;   // bonusové levely mají čísla od 100, jsou jen ve 3D
@@ -53,6 +63,8 @@ const BONUSES = {
   102: [buildBonus2, 'Kdo půjde na zahradu?'], 103: [buildBonus3, 'Kdo poleze na stromeček?'], 104: [buildBonus4, 'Kdo bude bruslit?'],
   105: [buildBonus5, 'Kdo postaví hamburger?'], 106: [buildBonus6, 'Za koho budeš závodit?'],
   107: [buildBonus7, 'Kdo pojede na lyžích?'], 108: [buildBonus8, 'Kdo poletí?'],
+  109: [buildBonus9, 'Kdo bude kapitán ponorky?'], 110: [buildBonus10, 'Kdo půjde v noci pro dárek?'], 111: [buildBonus11, 'Kdo bude pirátský kapitán?'], 112: [buildBonus12, 'Kdo poletí na Měsíc?'],
+  113: [buildBonus13, 'Kdo povede kapelu?'], 114: [buildBonus14, 'Kdo pojede na horské dráze?'],
 };
 let BONUS = BONUS1;               // který bonus se právě hraje
 const LEVELS = 5;
@@ -330,6 +342,7 @@ function startLevel(kind, level = 1) {
     player: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, w: 0.8, h: 0.8, d: 0.8, face: 1, hx: 1, hz: 0, onGround: false, inv: 0, spin: 0, spinCd: 0, shootCd: 0, coyote: 0, jumpBuf: 0 },
     cam: { x: 0, y: 0, z: 0, lift: 0, yaw: 0, pitch: 0.3, k: 1, blend: 0 },
   };
+  if (camera.far !== 300) { camera.far = 300; camera.updateProjectionMatrix(); }
   scene.background = new THREE.Color(is3d ? 0xa9d4f2 : 0x2c2430);
   scene.fog = null;
   hemi.intensity = is3d ? 1.0 : 0.55;   // uvnitř místností je potřeba víc rozptýleného světla
@@ -361,11 +374,10 @@ function startLevel(kind, level = 1) {
   G.cam.x = p.x; G.cam.y = p.y + (is3d ? 0 : 2); G.cam.z = p.z; G.cam.lift = p.y + 2.8;
   G.cam.yaw = G.cp.yaw || 0;
   p.hx = Math.cos(G.cam.yaw); p.hz = Math.sin(G.cam.yaw);
-  $('hud-name').textContent = NAMES[kind];
+  $('hud-name').textContent = NAMES[kind]; $('hud-clock').textContent = '';
   drawHud();
   setInputEnabled(false);
   setInputEnabled(true);
-  if (level > 1 && !bonus) toast(`Level ${level}: ${LEVEL_NAMES[level - 1]}`, 1800);
   document.body.classList.toggle('noshoot', !!G.noShoot);
   if (G.scale) { const q = G.player; q.w = q.d = q.h = 0.8 * G.scale; }
   if (G.camPitch) G.cam.pitch = G.camPitch;
@@ -378,7 +390,17 @@ function startLevel(kind, level = 1) {
   if (!bonus) LIFE.populate({ raw: (o) => { levelRoot.add(o); return o; } }, G, level, is3d);
   if (!bonus) hazards(makeApi(G), G, level, is3d);
   HDFX.enter(G, levelRoot);
+  if (!bonus) addScenes(G, level, is3d, NAMES[kind], kind === 'lili', (o) => levelRoot.add(o));
+  dress(G.mesh, kind, { skipHat: [107, 108, 111, 112].includes(level) });
   if (G.introScene) { startScene(G.introScene); G.cam.sb = 1; }
+}
+
+// křeček mimo hru (šatník)
+function loneHamster(kind, shells = 14) {
+  const g = new THREE.Group(), b = A.instance(kind); if (!b) return M.makeHamster(kind);
+  addFur(b, 0.034, shells); g.add(b);
+  b.traverse((o) => { if (o.isMesh && o.material.name === 'Skin') { o.scale.set(0.84, 1.5, 0.8); o.position.y += 0.05; } });   // z nízkého pohledu v šatníku mají tlapky držet u těla
+  return g;
 }
 
 const hard = (g) => (g.kind === 'faflik' ? 0.72 : 0.56);
@@ -622,12 +644,16 @@ function makeApi(G) {
     pickup(type, mesh, x, y, z) { if (type === 'seed') G.seedsTotal++; else { mesh.scale.multiplyScalar(1.7); halo(mesh, 1.7); y += 0.35; } G.pickups.push({ type, big: type !== 'seed', x, y, z, mesh: add(mesh, x, y, z) }); },
     // funkce, která se volá každý snímek; level si v ní hýbe vlastními věcmi
     tick(fn) { G.tickers.push(fn); },
-    tow() { G.tow = true; },
+    tow(on = true) { G.tow = on; },
+    // svět bez oblohy: vesmír, voda, noční pouť; o: vlastní síla světel { sun, fill, hemi, env, color }
+    air(color, near, far, o) { G.noSky = true; G.light = o || null; scene.background = new THREE.Color(color); scene.fog = far ? new THREE.Fog(color, near, far) : null; },
+    far(v) { camera.far = v; camera.updateProjectionMatrix(); },   // jak daleko kamera dohlédne
+    fogAt(near, far) { if (scene.fog) { scene.fog.near = near; scene.fog.far = far; } },
     outdoor() { hemi.intensity = 1.0; },
     lead(n) { G.camLead = n; },
     cam({ back, pitch, up, lookUp, fixed }) { if (back) G.camBack = back; if (pitch) G.camPitch = pitch; if (up) G.camUp = up; if (lookUp) G.camLookUp = lookUp; if (fixed) G.camFixed = true; },
     // ---- bonusové levely
-    noShoot() { G.noShoot = true; },
+    noShoot(off = true) { G.noShoot = off; document.body.classList.toggle('noshoot', off); },
     // věc, která už není potřeba: jen se vyndá ze scény
     drop(o) { if (o && o.parent) o.parent.remove(o); },
     flag(o) { Object.assign(G, o); },   // nastavení bonusu: tráva, sníh, klouzání, nadpis výhry
@@ -667,8 +693,9 @@ function toast(text, ms = 1100) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $('toast').classList.add('hidden'), ms);
 }
-const SCREENS = ['title', 'gfx', 'bonus', 'select', 'comic', 'pause', 'win'];
+const SCREENS = ['title', 'levels', 'bonus', 'wear', 'gfx', 'select', 'comic', 'pause', 'win'];
 function show(name) {
+  if (['title', 'levels', 'bonus'].includes(name)) MENU.refresh();
   for (const s of SCREENS) $('screen-' + s).classList.toggle('hidden', s !== name);
   const playing = name === null;
   $('hud').classList.toggle('hidden', !playing && name !== 'pause');
@@ -751,7 +778,7 @@ function movePlayer(dt) {
   const k = Math.min(1, dt * (G.grip ? G.grip(p) : p.onGround ? 14 : 8));   // na ledě se rozjíždí a brzdí pomalu
   p.vx += (ix * cfg.speed * (G.pace || 1) - p.vx) * k;
   p.vz += (iz * cfg.speed * (G.pace || 1) - p.vz) * k;
-  p.vy = Math.max(-30, p.vy - GRAVITY * dt);
+  p.vy = Math.max(-30, p.vy - GRAVITY * (G.grav || 1) * dt);
 
   const jumpPressed = consume('jump'), upPressed = consume('up');
   if (jumpPressed || (!G.is3d && upPressed)) p.jumpBuf = 0.12;
@@ -1131,6 +1158,7 @@ function win() {
   $('btn-again').classList.toggle('big', !more);
   const secs = Math.round(G.time);
   $('win-stats').textContent = (G.winStats ? `${G.winStats} · ` : '') + `Semínka: ${G.seeds} z ${G.seedsTotal} · Čas: ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} · Zásahy: ${G.hits}`;
+  MENU.result(G.level, G);
   show('win');
 }
 
@@ -1151,7 +1179,7 @@ function updateVisuals(dt) {
   m.userData.feet.forEach((f, i) => { f.position.y = 0.07 + (run ? Math.max(0, Math.sin(G.time * 22 + i * 1.6)) * 0.1 : 0); });
   const s = p.onGround ? 1 : 1 + Math.min(0.18, Math.abs(p.vy) * 0.012);
   const big = G.scale || 1;
-  m.scale.set(big / s, big * s, big / s);
+  m.scale.set(big / s, big * s * (p.nap || 1), big / s);   // p.nap: schoulený spící křeček
 
   // stín pod křečkem na nejbližší ploše pod ním
   const topAt = (x, z, maxY) => {
@@ -1201,6 +1229,8 @@ function updateVisuals(dt) {
     // na širokém nízkém displeji (telefon na šířku) se kamera dívá níž, ať křeček v kolečku není u spodního okraje
     const lookUp = (G.camLookUp || 0) * (G.camFixed && camera.aspect > 1.7 ? 0.55 : 1);
     camLook.set(c.x + fx * lead, c.y + 0.9 + lookUp, c.z + fz * lead);
+    // level si může kameru vést sám (raketa, horská dráha)
+    if (G.camAt) { camPos.set(G.camAt[0], G.camAt[1], G.camAt[2]); camLook.set(G.camAt[3], G.camAt[4], G.camAt[5]); }
     // při jízdě výtahem se kamera postaví před dveře
     c.blend = THREE.MathUtils.clamp(c.blend + (G.state === 'ride' ? 1.8 : -1.8) * dt, 0, 1);
     if (c.blend > 0 && G.lift) {
@@ -1225,6 +1255,12 @@ function updateVisuals(dt) {
     const up = (G.camUp || 0) * Math.max(1, 1.5 / camera.aspect);
     camera.position.set(c.x, c.y + 1.6 + up, dist);
     camera.lookAt(c.x, c.y + up, 0);
+    c.sb = THREE.MathUtils.clamp((c.sb || 0) + (G.state === 'scene' || (G.state === 'win' && G.sceneCam) ? 1.6 : -1.6) * dt, 0, 1);
+    if (c.sb > 0 && G.sceneCam) {
+      const v = G.sceneCam, e = c.sb * c.sb * (3 - 2 * c.sb);
+      camera.position.lerp(tmpV.set(v[0], v[1], v[2]), e);
+      camera.lookAt(tmpV.set(c.x, c.y + up, 0).lerp(camLook.set(v[3], v[4], v[5]), e));
+    }
   }
   if (G.debugView) { camera.position.set(...G.debugView.slice(0, 3)); camera.lookAt(...G.debugView.slice(3)); }
   if (!HDFX.sunAt(p)) sun.position.set(p.x - 9, p.y + 24, p.z + 13);
@@ -1233,7 +1269,7 @@ function updateVisuals(dt) {
 
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmpV = new THREE.Vector3();
 
-let last = performance.now(), cineOn = false;
+let last = performance.now(), cineOn = false, skipOn = false;
 function frame(now) {
   // Na pomalém zařízení se čas nezpomalí: delší snímek se dopočítá po menších krocích.
   const dt = Math.min(0.1, (now - last) / 1000);
@@ -1245,6 +1281,8 @@ function frame(now) {
     if (G.state !== 'pause') updateVisuals(dt);
   }
   const cine = HD.pbr && !!G && G.state === 'scene';   // při animaci filmové pruhy a žádné ovládání
+  const sk = !!G && G.state === 'scene' && (G.level === BONUS_INTRO || (!!G.scene && G.scene.t > 1));
+  if (sk !== skipOn) $('btn-skip').classList.toggle('hidden', !(skipOn = sk));
   if (cine !== cineOn) document.body.classList.toggle('cine', cineOn = cine);
   HDFX.render(dt, G);
   requestAnimationFrame(frame);
@@ -1253,6 +1291,7 @@ requestAnimationFrame(frame);
 
 // ---------- ovládání obrazovek
 let chosen = 'lili';
+MENU.refresh();
 scene.background = new THREE.Color(0x8fb9d9);
 const drawArt = () => { $('title-art').innerHTML = titleArt(); for (const k of ['lili', 'faflik']) $('portrait-' + k).innerHTML = portrait(k); };
 drawArt();
@@ -1269,14 +1308,12 @@ function setMode(mode) {
 }
 function setLevel(level) {
   LEVEL = level;
-  document.querySelectorAll('.lvl').forEach((b) => b.classList.toggle('on', +b.dataset.level === level));
 }
-document.querySelectorAll('.lvl').forEach((b) => { b.onclick = () => setLevel(+b.dataset.level); });
 document.querySelectorAll('.mode[data-mode]').forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });
 
 // výběr křečka: v příběhu i s pohledem a levelem, v bonusu jen křeček
 function openSelect() {
-  document.body.classList.toggle('pick-bonus', SECTION === 'bonus');
+  MENU.describe(SECTION === 'bonus' ? BONUS : LEVEL);
   $('select-title').textContent = SECTION === 'bonus' ? (BONUSES[BONUS] ? BONUSES[BONUS][1] : 'Kdo poběží v kolečku?') : 'Za koho budeš hrát?';
   show('select');
 }
@@ -1299,15 +1336,37 @@ function afterBonusIntro() {
   show('comic');
   playComic(tripPanels(), openSelect);
 }
-$('btn-play').onclick = () => { initAudio(); SECTION = 'story'; openSelect(); };
-$('btn-bonus').onclick = () => { initAudio(); show('bonus'); };
-$('btn-bonus1').onclick = () => { initAudio(); BONUS = BONUS1; playBonusIntro(); };
-document.querySelectorAll('[data-bonus]').forEach((b) => { b.onclick = () => { initAudio(); SECTION = 'bonus'; BONUS = +b.dataset.bonus; openSelect(); }; });
-$('btn-skip').onclick = () => { if (G && G.level === BONUS_INTRO) { G.cutDone = null; afterBonusIntro(); } };
+// seznam levelů: příběh nebo bonusy; po kliknutí na dlaždici se vybírá křeček
+const openList = () => show(SECTION === 'bonus' ? 'bonus' : 'levels');
+MENU.bindTiles((n) => {
+  initAudio();
+  if (n === BONUS1) { BONUS = BONUS1; playBonusIntro(); return; }
+  if (n >= 100) { SECTION = 'bonus'; BONUS = n; } else { SECTION = 'story'; setLevel(n); }
+  openSelect();
+});
+MENU.bindWear({ renderer, hamster: loneHamster });
+let wearFrom = 'title';
+const openWear = (from) => { initAudio(); wearFrom = from; MENU.openWear(from === 'win' ? chosen : null); show('wear'); };
+$('btn-wear').onclick = () => openWear('title');
+$('btn-prize').onclick = () => openWear('win');
+$('wear-back').onclick = () => show(wearFrom);
+$('select-back').onclick = openList;
+$('btn-list').onclick = () => { leaveGame(); openList(); };
+$('btn-restart').onclick = () => { startLevel(chosen, G.level); show(null); };
+$('btn-play').onclick = () => { initAudio(); SECTION = 'story'; openList(); };
+$('btn-bonus').onclick = () => { initAudio(); SECTION = 'bonus'; openList(); };
+$('btn-skip').onclick = () => { if (G && G.level === BONUS_INTRO) { G.cutDone = null; afterBonusIntro(); } else skipScene(); };
+// animaci jde přeskočit: dopočítá se potichu až do konce
+function skipScene() {
+  if (!G || G.state !== 'scene') return;
+  quietly(() => { for (let i = 0; i < 3000 && G.state === 'scene'; i++) updateScene(1 / 30); });
+  $('fade').classList.add('hidden'); $('toast').classList.add('hidden');
+  if (G.state === 'play') { G.cam.sb = 0; G.cam.x = G.player.x; G.cam.z = G.player.z; }
+}
 document.querySelectorAll('.to-title').forEach((b) => { b.onclick = () => { leaveGame(); show('title'); }; });
 A.preload().finally(() => {
-  for (const id of ['btn-play', 'btn-bonus']) $(id).disabled = false;
-  $('btn-play').textContent = 'Hrát příběh'; $('btn-bonus').textContent = 'Bonus';
+  for (const id of ['btn-play', 'btn-bonus', 'btn-wear']) $(id).disabled = false;
+  $('btn-play').textContent = 'Hrát příběh'; $('btn-bonus').textContent = 'Bonusy';
   window.__ready = true;
 });
 document.querySelectorAll('.choice').forEach((b) => {
@@ -1326,12 +1385,12 @@ $('btn-pause').onclick = () => {
 };
 $('btn-resume').onclick = () => { G.state = 'play'; setInputEnabled(true); show(null); };
 bindGfx((from) => { drawArt(); show(from); }, () => show('gfx'), () => (G && G.state === 'pause' ? 'pause' : 'title'));
-$('btn-quit').onclick = () => { leaveGame(); openSelect(); };
+$('btn-quit').onclick = () => { leaveGame(); openList(); };
 $('btn-again').onclick = () => { startLevel(chosen, G ? G.level : 1); show(null); };
 // mezi levely příběhu se přehraje krátký komiks
 $('btn-next').onclick = () => {
   const level = G.level + 1;
-  const go = () => { startLevel(chosen, level); show(null); };
+  const go = () => { setLevel(level); startLevel(chosen, level); show(null); };
   const panels = levelPanels(level, chosen, NAMES);
   if (!panels) { go(); return; }
   $('toast').classList.add('hidden');
@@ -1376,6 +1435,8 @@ addEventListener('keydown', (e) => {
 
 // pro ladění v konzoli
 window.__game = {
+  vis: (dt) => updateVisuals(dt),
+  ham: loneHamster,
   ppl: PPL, fam: FAM, THREE, assets: A, scene, camera, renderer,
   get api() { return makeApi(G); },
   hd: HDFX,
