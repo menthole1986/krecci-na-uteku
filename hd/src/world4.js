@@ -126,7 +126,7 @@ export function buildWorld4(L) {
   // historická zvonička a křížek
   if (park) { park.belfry(44, 172); bare(44, 172, 4.6); bare(52, 175, 3); hidden(42, 0, 170, 46, 9, 174); hidden(51, 0, 174, 53, 2.4, 176); } else {
     for (const [dx, dz] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) L.put(M.cyl(0.3, 9, 0x7a5236), 44 + dx, 4.5, 172 + dz);
-    const roof = L.put(M.cyl(0.2, 3.4, 0x8b3a2e, 3.6), 44, 10.7, 172); roof.rotation.y = Math.PI / 4;
+    const roof = L.put(M.cyl(3.6, 3.4, 0x8b3a2e, 0.2), 44, 10.7, 172); roof.rotation.y = Math.PI / 4;
     L.put(M.sph(1, 0xc9a23a, 1, 1.1, 1), 44, 7.6, 172);
     L.block(42, 0, 170, 46, 9, 174, 0, { hide: true });
     L.block(51, 0, 174, 53, 2.4, 176, 0x9a9790);
