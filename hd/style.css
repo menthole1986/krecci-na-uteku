@@ -312,3 +312,22 @@ body.duo #hud { justify-content: center; z-index: 3; }
 .card > button.duo-pick { display: block; width: 100%; max-width: 576px; margin: 12px auto 0; padding: 10px 16px; border: 4px solid #cfc6ea; border-radius: 22px; background: #fff; text-decoration: none; color: #3a2a35; }
 .duo-pick strong { display: block; font-size: 22px; color: #5a4bd0; } .duo-pick span { font-size: 15px; }
 .tile .two { position: absolute; right: 8px; top: 8px; padding: 4px 10px; border-radius: 14px; background: #5a4bd0; color: #fff; font-size: 13px; font-style: normal; font-weight: 800; }
+
+/* závod na dvou telefonech */
+#net-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+#net-menu.hidden { display: none; }
+.net-side { background: #fff; border: 4px solid #cfc6ea; border-radius: 22px; padding: 12px; }
+.net-side h3 { margin: 0; font-size: 20px; color: #5a4bd0; } .net-side p { margin: 4px 0 10px; font-size: 15px; }
+.net-who { display: block; width: 100%; margin-top: 10px; padding: 14px 8px; border: 0; border-radius: 20px; background: #ff5c93; color: #fff; font-size: 19px; font-weight: 900; }
+.net-who.blue { background: #2f7fd0; }
+#net-typed { display: flex; justify-content: center; gap: 8px; }
+#net-typed i { width: 40px; height: 46px; line-height: 46px; border-radius: 12px; background: #f1ecfb; font-style: normal; font-size: 28px; font-weight: 900; color: #3a2a35; }
+#net-typed i.on { box-shadow: inset 0 0 0 3px #7a6ff0; }
+#net-keys { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 10px; }
+#net-keys button { min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: #7a6ff0; color: #fff; font-size: 21px; font-weight: 900; touch-action: manipulation; }
+#net-text { margin: 12px 0 0; font-size: 22px; font-weight: 800; } #net-help, #net-why { max-width: 480px; margin: 10px auto; font-size: 18px; }
+#net-code { font-size: 76px; line-height: 1.15; font-weight: 900; letter-spacing: .16em; margin-right: -.16em; color: #5a4bd0; } #net-code:empty { display: none; }
+@media (max-width: 560px) { #net-menu { grid-template-columns: 1fr; } }
+@media (max-height: 480px) { .card.net h2 { font-size: 22px; margin: 0; } .net-side { padding: 8px 10px; } .net-side p { margin: 2px 0 6px; } .net-who { padding: 11px 8px; } .card.net > button:not(.big) { margin-top: 6px; } }
+body.net #hud-hearts, body.net #hint, body.net #btn-photo, body.net #btn-photo2, body.net #btn-restart, body.net #btn-other, body.net #btn-prize, body.net #win-stars, body.net #win-prize { display: none !important; }
+@media (min-width: 561px) { .card > button.duo-pick:not(.hidden) { display: inline-block; vertical-align: top; width: calc(50% - 10px); max-width: 280px; min-height: 92px; margin: 12px 4px 0; padding: 8px 10px; } }

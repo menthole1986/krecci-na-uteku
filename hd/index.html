@@ -17,7 +17,7 @@
 (function () {
   var v = (/[?&]t=(\d+)/.exec(location.search) || [])[1] || Math.floor(Date.now() / 3600000);   // ?t=číslo vynutí čerstvé soubory při zkoušení
   window.__v = v;
-  var files = ['assets', 'audio', 'bonus1', 'bonuskit', 'bonus2', 'bonus3', 'bonus4', 'bonus5', 'bonus6', 'bonus7', 'bonus8', 'bonus9', 'bonus10', 'bonus11', 'bonus12', 'bonus13', 'bonus14', 'comic', 'input', 'kit', 'level1', 'levels2d', 'main', 'models', 'world1', 'world2', 'world3', 'world4', 'world5', 'hdset', 'hdnoise', 'hdsky', 'hdmat', 'hdworld', 'hdpost', 'hdcar', 'hdfx', 'hdpeople', 'hdlife', 'hdmenu', 'hdfamily', 'hdround', 'hdplay', 'hdhazards', 'hdmore', 'hdpart', 'hdbonus', 'hdsound', 'hdphoto', 'hdduo', 'hdscan', 'hdcesta', 'hdpark', 'hdtram', 'hdbyt', 'hdb1', 'hdb2', 'hdb3', 'hdb4', 'hdb5', 'hdb6', 'hdb7', 'hdb8', 'hdb9', 'hdb10', 'hdb11', 'hdb12', 'hdb13', 'hdb14', 'story', 'rewards', 'menu'];
+  var files = ['assets', 'audio', 'bonus1', 'bonuskit', 'bonus2', 'bonus3', 'bonus4', 'bonus5', 'bonus6', 'bonus7', 'bonus8', 'bonus9', 'bonus10', 'bonus11', 'bonus12', 'bonus13', 'bonus14', 'comic', 'input', 'kit', 'level1', 'levels2d', 'main', 'models', 'world1', 'world2', 'world3', 'world4', 'world5', 'hdset', 'hdnoise', 'hdsky', 'hdmat', 'hdworld', 'hdpost', 'hdcar', 'hdfx', 'hdpeople', 'hdlife', 'hdmenu', 'hdfamily', 'hdround', 'hdplay', 'hdhazards', 'hdmore', 'hdpart', 'hdbonus', 'hdsound', 'hdphoto', 'hdduo', 'hdnet', 'hdlobby', 'hdscan', 'hdcesta', 'hdpark', 'hdtram', 'hdbyt', 'hdb1', 'hdb2', 'hdb3', 'hdb4', 'hdb5', 'hdb6', 'hdb7', 'hdb8', 'hdb9', 'hdb10', 'hdb11', 'hdb12', 'hdb13', 'hdb14', 'story', 'rewards', 'menu'];
   var imports = {
     'three': 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',
     'three/addons/': 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/'
@@ -128,9 +128,33 @@
         <span>těžší hra, 3 srdíčka</span>
       </button>
     </div>
-    <button id="btn-duo" class="duo-pick hidden"><strong>Hra pro dva</strong><span>Lili vlevo, Faflík vpravo, na jednom tabletu nebo počítači</span></button>
+    <button id="btn-duo" class="duo-pick hidden"><strong>Hra pro dva</strong><span>Spolu na jednom tabletu nebo počítači</span></button>
+    <button id="btn-net" class="duo-pick hidden"><strong>Na dvou telefonech</strong><span>Každá na svém telefonu, spojí vás kód</span></button>
     <ul id="select-stars" class="goals"></ul>
     <button id="select-back">Zpět na výběr levelů</button>
+  </div>
+</div>
+
+<div id="screen-net" class="screen hidden">
+  <div class="card wide net">
+    <h2>Závod na dvou telefonech</h2>
+    <div id="net-menu">
+      <div class="net-side">
+        <h3>První telefon</h3>
+        <p>Vyber si křečka. Hra ti ukáže kód.</p>
+        <button class="net-who" data-net="lili">Pojedu za Lili</button>
+        <button class="net-who blue" data-net="faflik">Pojedu za Faflíka</button>
+      </div>
+      <div class="net-side">
+        <h3>Druhý telefon</h3>
+        <p>Opiš kód z prvního telefonu.</p>
+        <div id="net-typed"></div>
+        <div id="net-keys"></div>
+      </div>
+    </div>
+    <div id="net-wait" class="hidden"><p id="net-text"></p><div id="net-code"></div><p id="net-help"></p></div>
+    <div id="net-note" class="hidden"><p id="net-why"></p><button id="net-retry" class="big">Zkusit znovu</button></div>
+    <button id="net-back">Zpět</button>
   </div>
 </div>
 

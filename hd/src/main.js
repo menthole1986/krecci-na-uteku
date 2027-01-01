@@ -35,6 +35,8 @@ import * as MENU from './menu.js';
 import * as SND from './hdsound.js';
 import * as PHOTO from './hdphoto.js';
 import * as DUO from './hdduo.js';
+import { net } from './hdnet.js';
+import * as LOBBY from './hdlobby.js';
 import { buildBonus10 } from './bonus10.js';
 import { buildBonus11 } from './bonus11.js';
 import { buildBonus12 } from './bonus12.js';
@@ -57,7 +59,7 @@ let MODE = '3d';                  // '3d' pohled zezadu, '2d' pohled z boku
 let LEVEL = 1;
 // Číslo verze je vidět na úvodní obrazovce. Při každé změně hry ho zvyš: prostřední číslo za nový level
 // nebo větší novinku, poslední za úpravy a opravy. Píše ho skript, takže ukazuje to, co se opravdu načetlo.
-const VERSION = 'HD 2.0.2';
+const VERSION = 'HD 2.1';
 document.getElementById('version').textContent = `verze ${VERSION}`;
 let SECTION = 'story';            // 'story' je příběh, 'bonus' jsou levely navíc
 const BONUS_INTRO = 100, BONUS1 = 101;   // bonusové levely mají čísla od 100, jsou jen ve 3D
@@ -329,6 +331,7 @@ if (uHdFur > 0.5) { float fl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722
 
 // ---------- stav hry
 
+let netRun = false;   // závod na dvou telefonech
 let forTwo = false;   // závod v koulích pro dvě hráčky
 function startLevel(kind, level = 1) {
   if (level !== 106) forTwo = false;
@@ -337,7 +340,8 @@ function startLevel(kind, level = 1) {
   scene.remove(levelRoot);
   levelRoot = new THREE.Group();
   scene.add(levelRoot);
-  const cfg = DIFF[kind];
+  if (!netRun) LOBBY.leave();
+  const cfg = DIFF[netRun ? 'lili' : kind];   // v závodě proti sobě jsou oba křečci stejně rychlí
   const bonus = level >= 100;
   const is3d = MODE === '3d' || bonus;
   G = {
@@ -351,6 +355,8 @@ function startLevel(kind, level = 1) {
     cam: { x: 0, y: 0, z: 0, lift: 0, yaw: 0, pitch: 0.3, k: 1, blend: 0 },
   };
   if (forTwo) G.duo = DUO.create(G.player);
+  if (netRun) G.net = net;
+  netRun = false; document.body.classList.toggle('net', !!G.net);
   DUO.start(G);
   if (camera.far !== 300) { camera.far = 300; camera.updateProjectionMatrix(); }
   scene.background = new THREE.Color(is3d ? 0xa9d4f2 : 0x2c2430);
@@ -451,7 +457,7 @@ function makeApi(G) {
     return mesh;
   };
   const L = {
-    THREE, M, duo: !!G.duo, hard: G.kind === 'faflik', touch: TOUCH, is3d: G.is3d && !G.free,
+    THREE, M, duo: !!G.duo, net: G.net, hard: G.kind === 'faflik', touch: TOUCH, is3d: G.is3d && !G.free,
     solid(x0, y0, x1, y1, color, o = {}) {
       const d = o.d ?? 3, z = o.z ?? 0;
       const s = { x0, y0, x1, y1, z0: z - d / 2, z1: z + d / 2, bouncy: !!o.bouncy };
@@ -705,7 +711,7 @@ function toast(text, ms = 1100) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $('toast').classList.add('hidden'), ms);
 }
-const SCREENS = ['title', 'levels', 'bonus', 'wear', 'gfx', 'select', 'comic', 'pause', 'win', 'photo'];
+const SCREENS = ['title', 'levels', 'bonus', 'wear', 'gfx', 'select', 'net', 'comic', 'pause', 'win', 'photo'];
 function show(name) {
   if (['title', 'levels', 'bonus'].includes(name)) MENU.refresh();
   for (const s of SCREENS) $('screen-' + s).classList.toggle('hidden', s !== name);
@@ -1182,8 +1188,10 @@ function win() {
   $('btn-next').classList.toggle('hidden', !more);
   $('btn-again').classList.toggle('big', !more);
   const secs = Math.round(G.time);
-  $('win-stats').textContent = G.duo ? G.winStats : (G.winStats ? `${G.winStats} · ` : '') + `Semínka: ${G.seeds} z ${G.seedsTotal} · Čas: ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} · Zásahy: ${G.hits}`;
-  if (!G.duo) MENU.result(G.level, G);   // ve dvou se hvězdy nesbírají, každá hráčka má jiný počet semínek
+  $('win-stats').textContent = G.duo || G.net ? G.winStats : (G.winStats ? `${G.winStats} · ` : '') + `Semínka: ${G.seeds} z ${G.seedsTotal} · Čas: ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} · Zásahy: ${G.hits}`;
+  if (G.net) { const b = $('btn-again'); b.disabled = !G.net.on; b.textContent = !G.net.on ? 'Druhý telefon odešel' : G.net.his ? 'Přijmout odvetu' : 'Odveta'; }
+  else if (!G.duo) { $('btn-again').disabled = false; $('btn-again').textContent = 'Hrát znovu'; }
+  if (!G.duo && !G.net) MENU.result(G.level, G);   // ve dvou se hvězdy nesbírají, každá hráčka má jiný počet semínek
   show('win');
 }
 
@@ -1360,11 +1368,12 @@ document.querySelectorAll('.mode[data-mode]').forEach((b) => { b.onclick = () =>
 function openSelect() {
   MENU.describe(SECTION === 'bonus' ? BONUS : LEVEL);
   $('select-title').textContent = SECTION === 'bonus' ? (BONUSES[BONUS] ? BONUSES[BONUS][1] : 'Kdo poběží v kolečku?') : 'Za koho budeš hrát?';
-  $('btn-duo').classList.toggle('hidden', !(SECTION === 'bonus' && BONUS === 106));
+  for (const id of ['btn-duo', 'btn-net']) $(id).classList.toggle('hidden', !(SECTION === 'bonus' && BONUS === 106));
   show('select');
 }
 function leaveGame() {
   if (G) G.state = 'over';
+  LOBBY.leave();
   $('fade').classList.add('hidden'); $('toast').classList.add('hidden'); $('btn-skip').classList.add('hidden');
   document.body.classList.remove('cut');
 }
@@ -1426,13 +1435,29 @@ document.querySelectorAll('.choice').forEach((b) => {
   };
 });
 $('btn-duo').onclick = () => { initAudio(); chosen = 'lili'; forTwo = true; startLevel('lili', 106); show(null); };
+// závod na dvou telefonech: spojení, odveta a co se stane, když druhý telefon odejde
+$('btn-net').onclick = () => { initAudio(); leaveGame(); LOBBY.open(); show('net'); };
+LOBBY.bind({
+  version: VERSION, sound: initAudio, back: openSelect,
+  start: (kind) => { chosen = kind; SECTION = 'bonus'; BONUS = 106; forTwo = false; netRun = true; startLevel(kind, 106); show(null); },
+  wants: () => { if (G && G.net && G.state === 'win' && !net.mine) $('btn-again').textContent = 'Přijmout odvetu'; },
+  pause: (on) => { if (G && G.net && G.state === 'play') toast(on ? `${chosen === 'lili' ? 'Faflík' : 'Lili'} má pauzu` : 'Jede se dál!', 1600); },
+  lost: (why) => {
+    if (!$('screen-net').classList.contains('hidden')) { LOBBY.gone(why); return; }
+    if (!G || !G.net) return;
+    if (G.state === 'win') { $('btn-again').disabled = true; $('btn-again').textContent = 'Druhý telefon odešel'; return; }
+    if (G.netOver) return;   // oba už dojeli, závěrečná animace se dohraje
+    leaveGame(); LOBBY.gone(why); show('net');
+  },
+});
 $('btn-pause').onclick = () => {
   if (!G || G.state !== 'play') return;
   G.state = 'pause'; setInputEnabled(false); show('pause');
+  if (G.net) net.pause(true);
 };
 // fotorežim: z lišty i z pauzy
 const openPhoto = () => {
-  if (!G || G.duo || (G.state !== 'play' && G.state !== 'pause')) return;
+  if (!G || G.duo || G.net || (G.state !== 'play' && G.state !== 'pause')) return;
   G.state = 'pause'; setInputEnabled(false); show('photo'); PHOTO.open(G);
 };
 $('btn-photo').onclick = $('btn-photo2').onclick = openPhoto;
@@ -1444,7 +1469,7 @@ PHOTO.bind({
     HDFX.render(0.0001, G); canvas.toBlob(done, 'image/jpeg', 0.93); resize();
   },
 });
-$('btn-resume').onclick = () => { G.state = 'play'; setInputEnabled(true); show(null); };
+$('btn-resume').onclick = () => { if (G.net) net.pause(false); G.state = 'play'; setInputEnabled(true); show(null); };
 // Telefon může hře vzít grafiku (málo paměti, dlouhá pauza na pozadí): hra se zastaví, po obnovení se vzhled spočítá znovu.
 let lost = 0;
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); $('btn-pause').onclick(); lost = setInterval(() => { if (!document.hidden && ++lostFor > 8) location.reload(); }, 1000); });
@@ -1452,7 +1477,9 @@ let lostFor = 0;
 canvas.addEventListener('webglcontextrestored', () => { clearInterval(lost); lostFor = 0; HDFX.restore(makeEnv()); });
 bindGfx((from) => { drawArt(); show(from); }, () => show('gfx'), () => (G && G.state === 'pause' ? 'pause' : 'title'));
 $('btn-quit').onclick = () => { leaveGame(); openList(); };
-$('btn-again').onclick = () => { startLevel(chosen, G ? G.level : 1); show(null); };
+$('btn-again').onclick = () => {
+  if (G && G.net) { $('btn-again').disabled = true; $('btn-again').textContent = 'Čekám na druhý telefon...'; net.again(); return; }
+  startLevel(chosen, G ? G.level : 1); show(null); };
 // mezi levely příběhu se přehraje krátký komiks
 $('btn-next').onclick = () => {
   const level = G.level + 1;

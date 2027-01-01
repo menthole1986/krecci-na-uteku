@@ -7,7 +7,7 @@ import { byt } from './hdb6.js';
 const LAPS = 3, CX = 43, CZ = 27, CR = 12, H = 17, BR = 1.12;   // střed dráhy, zaoblení rohů, výška stropu, poloměr koule
 
 export function buildBonus6(L) {
-  const { THREE, M, hard } = L, { std, smooth, clamp } = BK, rnd = BK.random(91), me = hard ? 'faflik' : 'lili', foe = hard ? 'lili' : 'faflik', ME = BK.NAMES[me], FOE = BK.NAMES[foe], COL = { lili: 0xff5fa2, faflik: 0x2f8fe5 };
+  const { THREE, M, hard: faf } = L, hard = faf && !L.net, { std, smooth, clamp } = BK, rnd = BK.random(91), me = faf ? 'faflik' : 'lili', foe = faf ? 'lili' : 'faflik', ME = BK.NAMES[me], FOE = BK.NAMES[foe], COL = { lili: 0xff5fa2, faflik: 0x2f8fe5 };
   L.bounds(-40); L.noShoot(); L.fullJump(); L.bg(0xf1ece4); L.flag({ pace: 0.0001, grip: () => 2.5, winTitle: 'Cíl!' });
   const own = (g, m, x, y, z, sh = true) => { const o = new THREE.Mesh(g, m); o.userData.hdSkip = true; return L.put(o, x, y, z, sh); }, deco = (a, b, c, d, e, f, col, o = {}) => L.block(a, b, c, d, e, f, col, { ghost: true, ...o });
 
@@ -64,16 +64,17 @@ export function buildBonus6(L) {
   const vacs = [[0.5, 0]].concat(hard ? [[0.94, 2]] : []).map(([u, ph]) => { const v = vac.clone(); L.raw(v); return { v, s: u * LEN, ph, x: 0, z: 0 }; });
   const cube = (s, off, k, text, col) => { const q = at(s, off), c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#f3dfb8'; g.fillRect(0, 0, 128, 128); g.strokeStyle = col; g.lineWidth = 12; g.strokeRect(10, 10, 108, 108); g.fillStyle = col; g.font = '900 78px "Avenir Next", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 64, 70); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; own(new THREE.BoxGeometry(k, k, k), std(0xffffff, { map: t, roughness: 0.6 }), q.x, k / 2, q.z); L.block(q.x - k / 2, 0, q.z - k / 2, q.x + k / 2, k, q.z + k / 2, 0, { hide: true }); };
   cube(0.27 * LEN, -3.4, 2, 'N', '#d6336c'); cube(0.3 * LEN, 3.6, 2, 'T', '#1c7ed6'); cube(0.72 * LEN, -3.8, 1.8, 'A', '#2f9e44'); if (hard) cube(0.2 * LEN, 3.4, 2, 'B', '#e8590c');
-  for (let i = 0; i < 18; i++) { const q = at((i + 0.7) / 18 * LEN, [3, 0, -3, 1.6, -1.6][i % 5]); L.seed(q.x, 0.8, q.z); } if (!hard && !L.duo) { const q = at(0.8 * LEN, 0); L.carrot(q.x, 0.05, q.z); }
+  for (let i = 0; i < 18; i++) { const q = at((i + 0.7) / 18 * LEN, [3, 0, -3, 1.6, -1.6][i % 5]); L.seed(q.x, 0.8, q.z); } if (!hard && !L.duo && !L.net) { const q = at(0.8 * LEN, 0); L.carrot(q.x, 0.05, q.z); }
 
   // ---------- závod
-  const side = L.duo ? -2.6 : 2.6, my0 = at(-4, side), R = { s: -4, off: -side, v: 0, x: 0, z: 0, done: 0, hit: 0, skid: 0 }; L.spawn(my0.x, 0, my0.z, 0); { const q = at(-4, -side); L.flag({ cp2: { x: q.x, y: 0, z: q.z } }); }
+  const side = L.duo || (L.net && !faf) ? -2.6 : 2.6, my0 = at(-4, side), R = { s: -4, off: -side, v: 0, x: 0, z: 0, done: 0, hit: 0, skid: 0 }; L.spawn(my0.x, 0, my0.z, 0); { const q = at(-4, -side); L.flag({ cp2: { x: q.x, y: 0, z: q.z } }); }
   let my = -4, clock = 0, boost = 0, seeds = 0, state = 0, place = 0, lap = 0, bang = 0, last = null, yaw = 0; const BASE = hard ? 12 : 10.6;
   const showRival = () => { const q = at(R.s, R.off); rollBy(his, q.x - R.x, q.z - R.z); R.x = q.x; R.z = q.z; his.position.set(R.x, BR, R.z); rival.position.set(R.x, 0.14 + (R.v > 1 ? Math.abs(Math.sin(clock * 18)) * 0.06 : 0), R.z); rival.rotation.y = Math.atan2(q.dx, q.dz); tag.position.set(R.x, 3.1, R.z); tag.rotation.y = Math.atan2(-Math.cos(yaw), -Math.sin(yaw)); };
   const myBall = (p) => { if (last) rollBy(mine, p.x - last[0], p.z - last[1]); last = [p.x, p.z]; mine.position.set(p.x, p.y + BR - 0.1, p.z); };
   const race = (dt) => { const gap = R.s - my, want = R.done ? 0 : BASE * (gap > 16 ? 0.8 : gap > 6 ? 0.93 : gap < -22 ? 1.16 : gap < -8 ? 1.06 : 1) * (R.skid > 0 ? 0.35 : 1); R.skid -= dt; R.v += (want - R.v) * Math.min(1, dt * 1.8); R.s += R.v * dt; let off = Math.sin(R.s * 0.045) * 2.6; for (const v of vacs) { const d = ((v.s - R.s) % LEN + LEN) % LEN; if (d < 15) off = v.o > 0 ? -3.6 : 3.6; } for (const [u, o] of [[0.27, 3], [0.3, -3], [0.72, 2.6], [0.2, -2]]) { const d = ((u * LEN - R.s) % LEN + LEN) % LEN; if (d < 11) off = o; } R.off += clamp(off - R.off, -4 * dt, 4 * dt); };
 
-  if (L.duo) two(); else L.tick((dt, { p, G, hurt, toast, sfx }) => {
+  const result = () => place === 1 ? `${ME} ${faf ? 'dokutálel' : 'dokutálela'} kouli do cíle jako první. ${FOE} ${faf ? 'gratulovala' : 'gratuloval'} a mrkev dostali oba.` : `${FOE} ${faf ? 'byla' : 'byl'} o fous rychlejší. Mrkev ale dostali oba a odveta může začít hned!`;
+  if (L.duo) two(); else if (L.net) online(); else L.tick((dt, { p, G, hurt, toast, sfx }) => {
     clock += dt; boost -= dt; bang -= dt; yaw = G.cam.yaw; G.scale = 0.92;
     // odpočet
     if (state < 4) { G.pace = 0.0001; const n = Math.floor(clock / 0.9); if (n >= state && state < 3) { toast(String(3 - state), 800); sfx.pop(); state++; } else if (n >= 3 && state === 3) { state = 4; toast('Start!', 900); sfx.ding(); } G.status = 'Připravit...'; my = nearS(p.x, p.z, my); showRival(); myBall(p); return; }
@@ -88,7 +89,7 @@ export function buildBonus6(L) {
     myBall(p); const l = clamp(Math.floor(my / LEN) + 1, 1, LAPS); if (l > lap) { if (lap) { toast(l === LAPS ? 'Poslední kolo!' : `Kolo ${l}`, 1300); sfx.ding(); } lap = l; }
     if (!R.done && R.s >= LAPS * LEN) { R.done = 1; if (!place) { place = 2; toast(`${FOE} už je v cíli. Dojeď taky!`, 1700); } }
     const c = at(my); G.cp = { x: c.x, y: 0, z: c.z, yaw: Math.atan2(c.dz, c.dx) }; G.status = `Kolo ${l}/${LAPS} · ${place === 2 || R.s > my ? '2.' : '1.'} místo`; G.race = { my, his: R.s, at, len: LEN, vacs, here };
-    if (my >= LAPS * LEN && G.state === 'play' && !G.finishBox) { if (!place) place = 1; G.winTitle = place === 1 ? 'Zlato!' : 'Stříbro!'; G.winStats = `${place}. místo`; L.winText(place === 1 ? `${ME} ${hard ? 'dokutálel' : 'dokutálela'} kouli do cíle jako první. ${FOE} ${hard ? 'gratulovala' : 'gratuloval'} a mrkev dostali oba.` : `${FOE} ${hard ? 'byla' : 'byl'} o fous rychlejší. Mrkev ale dostali oba a odveta může začít hned!`); L.goal([-99, -9, -99, 99, 30, 99], end); }
+    if (my >= LAPS * LEN && G.state === 'play' && !G.finishBox) { if (!place) place = 1; G.winTitle = place === 1 ? 'Zlato!' : 'Stříbro!'; G.winStats = `${place}. místo`; L.winText(result()); L.goal([-99, -9, -99, 99, 30, 99], end); }
     G.hints = clock < 9 ? [{ x0: -99, x1: 99, text: 'Koule se rozjíždí a brzdí pomalu. Semínka a zelené šipky přidají rychlost.' }] : [];
   });
 
@@ -127,6 +128,58 @@ export function buildBonus6(L) {
     });
   }
 
+  // ---------- závod na dvou telefonech: každý telefon počítá svou kouli, cizí dokresluje z toho, co přišlo po síti
+  function online() {
+    const N = L.net, S = { my: -4, boost: 0, bang: 0, slow: 0, lap: 0, done: 0, last: null }, F = { x: 0, y: 0, z: 0, my: -4, last: null, told: false }; let pick = null;
+    { const q = at(-4, -side); F.x = q.x; F.z = q.z; }
+    L.tick((dt, { p, G, toast, sfx }) => {
+      yaw = G.cam.yaw; G.scale = 0.92; G.hints = []; N.ready(); if (!pick) { pick = [...G.pickups]; }
+      clock = N.t0 == null ? 0 : Math.max(0, (N.now() - N.t0) / 1000);   // hodiny mají oba telefony stejné
+      if (N.t0 != null && state < 4) { const n = Math.floor(clock / 0.9); if (n >= 3) { state = 4; toast('Start!', 900); sfx.ding(); } else if (n >= state) { toast(String(3 - n), 800); sfx.pop(); state = n + 1; } }
+      const go = state >= 4;
+      for (const v of vacs) { v.o = Math.sin(clock * 0.7 + v.ph) * 4; const e = at(v.s, v.o); v.x = e.x; v.z = e.z; v.v.position.set(e.x, 0, e.z); v.v.rotation.y += dt * 1.2; const g = v.v.children; g[g.length - 1].material.opacity = 0.4 + Math.sin(clock * 8) * 0.3; }
+      // cizí koule: poslední známé místo se posune o dobu, kterou zpráva letěla, a dojede se tam plynule
+      const q = N.peer; let fv = [0, 0, 0];
+      if (q) {
+        const age = clamp((N.now() - q.t) / 1000, 0, 0.3), live = N.now() - q.t < 400; if (live) fv = [q.vx, q.vy, q.vz];
+        const tx = q.x + q.vx * age, tz = q.z + q.vz * age, ty = q.y > 0.02 ? Math.max(0, q.y + q.vy * age - 17 * age * age) : q.y, k = Math.hypot(tx - F.x, tz - F.z) > 7 ? 1 : 1 - Math.exp(-dt * 11);
+        F.x += fv[0] * dt; F.z += fv[2] * dt; F.x += (tx - F.x) * k; F.z += (tz - F.z) * k; F.y += (ty - F.y) * Math.min(1, dt * 20); F.my = q.my;
+      }
+      for (const i of N.seeds.splice(0)) { const k = pick[i]; if (k && !k.got) { k.got = true; L.drop(k.mesh); } }
+      if (pick.sent === undefined) pick.sent = new Set();
+      if (G.seeds > seeds) { seeds = G.seeds; S.boost = Math.max(S.boost, 0.9); pick.forEach((k, i) => { if (k.got && !pick.sent.has(i) && Math.hypot(k.x - p.x, k.z - p.z) < 3) { pick.sent.add(i); N.seed(i); } }); }
+      S.boost -= dt; S.bang -= dt; S.slow -= dt; S.my = nearS(p.x, p.z, S.my);
+      pads.forEach((m, i) => { m.material.opacity = 0.65 + Math.sin(clock * 7 + i) * 0.3; if (go && !S.done && S.boost < 0.9 && Math.hypot(p.x - m.position.x, p.z - m.position.z) < 2.2) { S.boost = 1.5; sfx.bounce(); toast('Turbo!', 700); } });
+      const c = at(S.my), off = (p.x - c.x) * -c.dz + (p.z - c.z) * c.dx; if (Math.abs(off) > 5.4) { const k = Math.sign(off), nx = -c.dz * k, nz = c.dx * k, d = p.vx * nx + p.vz * nz, over = Math.abs(off) - 5.4; p.x -= nx * over; p.z -= nz * over; if (d > 0) { p.vx -= nx * d * 1.35; p.vz -= nz * d * 1.35; if (d > 5 && S.bang <= 0) { S.bang = 0.5; sfx.bounce(); } } }
+      if (go && !S.done) for (const v of vacs) if (S.slow <= 0 && p.y < 1 && Math.hypot(p.x - v.x, p.z - v.z) < 2.6) { const a = Math.atan2(p.z - v.z, p.x - v.x); p.vx = Math.cos(a) * 9; p.vz = Math.sin(a) * 9; S.slow = 1; sfx.hit(); toast('Pozor na vysavač!', 1000); }
+      // srážka: každý telefon odstrčí jen svou kouli, druhou odstrčí ten druhý
+      { const dx = p.x - F.x, dz = p.z - F.z, d = Math.hypot(dx, dz) || 1e-3; if (q && d < BR * 2 && Math.abs(p.y - F.y) < 1.8) { const nx = dx / d, nz = dz / d, o = (BR * 2 - d) / 2, k = Math.max(0, 3 - (p.vx - fv[0]) * nx - (p.vz - fv[2]) * nz) / 2; p.x += nx * o; p.z += nz * o; p.vx += nx * k; p.vz += nz * k; if (S.bang <= 0) { S.bang = 0.5; sfx.pop(); } } }
+      if (go && !S.done) {
+        const l = clamp(Math.floor(S.my / LEN) + 1, 1, LAPS); if (l > S.lap) { if (S.lap) { toast(l === LAPS ? 'Poslední kolo!' : `Kolo ${l}`, 1300); sfx.ding(); } S.lap = l; }
+        if (S.my >= LAPS * LEN) { S.done = Math.round(clock * 1000) / 1000; N.done(S.done); sfx.win(); toast('V cíli!', 1800); }
+      }
+      if (N.peerDone && !S.done && !F.told) { F.told = true; toast(`${FOE} už je v cíli. Dojeď taky!`, 1900); }
+      const gap = N.peerDone ? 0 : F.my - S.my;
+      G.pace = !go || S.done ? 0.0001 : 1.66 * (S.boost > 0 ? 1.32 : 1) * (S.slow > 0 ? 0.6 : 1) * (gap > 22 ? 1.14 : gap > 9 ? 1.07 : 1); G.grip = () => (S.boost > 0 ? 3.2 : 2.5);
+      N.send(p, S.my);
+      if (S.last) rollBy(mine, p.x - S.last[0], p.z - S.last[1]); S.last = [p.x, p.z]; mine.position.set(p.x, p.y + BR - 0.1, p.z);
+      if (F.last) rollBy(his, F.x - F.last[0], F.z - F.last[1]); F.last = [F.x, F.z]; his.position.set(F.x, F.y + BR - 0.1, F.z);
+      const sp = Math.hypot(fv[0], fv[2]); rival.position.set(F.x, F.y + (F.y < 0.1 && sp > 1 ? Math.abs(Math.sin(clock * 18)) * 0.06 : 0), F.z);
+      const fc = at(F.my), turn = (sp > 1 ? Math.atan2(fv[0], fv[2]) : Math.atan2(fc.dx, fc.dz)) - rival.rotation.y; rival.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 12);
+      tag.position.set(F.x, F.y + 3.1, F.z); tag.visible = (F.x - p.x) * Math.cos(yaw) + (F.z - p.z) * Math.sin(yaw) > 0.5;   // těsně u kamery by jmenovka zakryla obraz
+      tag.rotation.y = Math.atan2(-Math.cos(yaw), -Math.sin(yaw));
+      // kdo byl první, rozhodují časy ze společných hodin, takže oba telefony dojdou ke stejnému výsledku
+      const A = S.done, B = N.peerDone, first = A && B ? A < B || (A === B && !faf) : A ? true : B ? false : S.my >= F.my, lead = A && B ? Math.min(A, B) : A || B;
+      if (A && B) G.netOver = true;
+      G.status = N.t0 == null ? `Čekám na ${faf ? 'Lili' : 'Faflíka'}` : !go ? 'Připravit...' : N.quiet && !B ? 'Slabé spojení...' : A && !B ? 'V cíli!' : `${first ? 1 : 2}. místo` + (A ? '' : ` · kolo ${S.lap || 1}/${LAPS}`);
+      G.race = { my: S.my, his: F.my, at, len: LEN, vacs, S, F };
+      if (!G.finishBox && lead && ((A && B && clock - Math.max(A, B) > 1.8) || clock - lead > 45)) {
+        G.netOver = true; place = first ? 1 : 2; const t = (x, w) => (x ? `${(x - 2.7).toFixed(1).replace('.', ',')} s` : w === 'lili' ? 'nedojela' : 'nedojel');
+        G.winTitle = first ? 'Zlato!' : 'Stříbro!'; G.winStats = `${ME}: ${t(A, me)} · ${FOE}: ${t(B, foe)}`; L.winText(result()); L.goal([-99, -9, -99, 99, 30, 99], end);
+      }
+    });
+  }
+
   // ---------- stupně vítězů z kostek, medaile v podobě mrkve pro oba
   const fly = BK.hearts(L, 10, 0.34), conf = Array.from({ length: 70 }, (_, i) => own(new THREE.PlaneGeometry(0.22, 0.34), new THREE.MeshBasicMaterial({ color: [0xe03131, 0xffd43b, 0x2f9e44, 0x1c7ed6, 0xd6336c][i % 5], side: THREE.DoubleSide }), 0, -60, 0, false)); let girls = null, say = null, prize = null; const PX = -14, PZ = 27;
   const block = (x, h, text, col) => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = col; g.fillRect(0, 0, 256, 256); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 14; g.strokeRect(20, 20, 216, 216); g.fillStyle = '#fff'; g.font = '900 170px "Avenir Next", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 140); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; own(new THREE.BoxGeometry(3.6, h, 3.6), std(0xffffff, { map: t, roughness: 0.5 }), x, h / 2, PZ); };
@@ -145,5 +198,5 @@ export function buildBonus6(L) {
     },
   };
   L.cam({ back: 1.7, pitch: 0.36, lookUp: 0.6 });
-  BK.opening(L, { from: [-24, 13, 36, 20, 2, 22], to: [-13, 5, CZ + 0.5, 4, 1.4, CZ], time: 6.6, says: [[0.2, 'Velký závod kolem bytu'], [2.4, `${ME} proti ${hard ? 'Lili' : 'Faflíkovi'}, tři kola.`], [4.7, 'Na místa!']], step(dt, { G }) { showRival(); mine.position.set(my0.x, BR - 0.1, my0.z); if (G) G.scale = 0.92; } });
+  BK.opening(L, { from: [-24, 13, 36, 20, 2, 22], to: [-13, 5, CZ + 0.5, 4, 1.4, CZ], time: 6.6, says: [[0.2, 'Velký závod kolem bytu'], [2.4, `${ME} proti ${faf ? 'Lili' : 'Faflíkovi'}, tři kola.`], [4.7, 'Na místa!']], step(dt, { G }) { showRival(); mine.position.set(my0.x, BR - 0.1, my0.z); if (G) G.scale = 0.92; } });
 }
