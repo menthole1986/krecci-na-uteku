@@ -36,6 +36,12 @@ export function buildBonus2(L) {
   L.block(-24, 0, -28, 26, 0.6, -20, 0xc9bfae, { tex: 'tile' });                                                   // terasa
   label('U babičky', 1.5, 11.4, -27.5, 'n', { size: 1.3, color: '#6b4a3a' });
 
+  // jezírko s kameny a kamenné pítko pro ptáky
+  { const PX = 33, PZ = -21, sh = (k) => { const s = new THREE.Shape(); for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2, r = k * (1 + Math.sin(a * 3) * 0.08 + Math.sin(a * 2 + 1) * 0.07); if (i) s.lineTo(Math.cos(a) * 6 * r, Math.sin(a) * 4 * r); else s.moveTo(Math.cos(a) * 6 * r, Math.sin(a) * 4 * r); } return s; };
+    const w = new THREE.Mesh(new THREE.ShapeGeometry(sh(1), 24).rotateX(-Math.PI / 2), HD.waves ? BK.liquid({ deep: 0x123a38, k: 1.6, amp: 0.7 }) : std(0x3f9fbe, { roughness: 0.15 })); w.userData.hdSkip = w.userData.noGrass = true; L.put(w, PX, 0.14, PZ, false);
+    const sm = std(0x9a958c, { roughness: 0.95 }); sm.userData.surf = 'rock'; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, r = 1.03 * (1 + Math.sin(-a * 3) * 0.08 + Math.sin(-a * 2 + 1) * 0.07), g = new THREE.IcosahedronGeometry(0.85 + (i * 7 % 5) * 0.08, 2), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const k = 1 + Math.sin(p.getX(j) * 3 + i) * 0.1 + Math.cos(p.getZ(j) * 4 + i * 2) * 0.08; p.setXYZ(j, p.getX(j) * k, p.getY(j) * k * 0.62, p.getZ(j) * k); } g.computeVertexNormals(); const m = new THREE.Mesh(g, sm); m.userData.hdSkip = true; m.rotation.y = i; L.put(m, PX + Math.cos(a) * 6 * r, 0.15, PZ + Math.sin(a) * 4 * r); }
+    L.block(PX - 6.2, 0, PZ - 4, PX + 6.2, 0.9, PZ + 4, 0, { hide: true }); }
+
   // ---------- záhony: rám z prken, hlína a zelenina
   const BEDS = [[-34, -12], [-20, -12], [6, -12], [22, -12], [-34, 12], [-20, 12], [6, 12], [22, 12]], BW = 11, BD = 8, BH = 0.7, soil = 0x4a3222;
   const crops = { cabbage: [], leaf: [], tomato: [] };
@@ -74,7 +80,7 @@ export function buildBonus2(L) {
   function currant(x, z) { for (const [dx, dz, s] of [[0, 0, 1.15], [1.1, 0.5, 0.95], [-1, -0.5, 1]]) L.put(M.sph(1.5 * s, 0x3f8f45, 1.15, 0.95, 1.1), x + dx, 1.35 * s, z + dz); for (let i = 0; i < 22; i++) { const a = rnd() * 6.28, y = 0.7 + rnd() * 1.6; L.put(M.sph(0.13, 0xd0202c), x + Math.cos(a) * 2.1, y, z + Math.sin(a) * 2, false); } HIDES.push({ x, z, r: 1.9, ex: x + 3.4, ez: z }); }
   currant(-37.5, 25); currant(-13.5, 26); currant(19, 25.5); currant(-28, -17); currant(17.5, -17.2);
   // zahradní lavice, hadice a rýč
-  L.block(-16, 2.6, -26.6, -8, 3, -24, 0xa9754a); for (const x of [-15.4, -8.9]) deco(x, 0.6, -26.4, x + 0.5, 2.6, -24.2, WOOD); deco(-16, 4, -26.9, -8, 5.6, -26.6, 0xa9754a);
+  L.block(-16, 2.6, -26.6, -8, 3, -24, 0xa9754a); for (const x of [-15.4, -8.9]) deco(x, 0.6, -26.4, x + 0.5, 2.6, -24.2, WOOD); deco(-16, 4, -26.9, -8, 5.6, -26.6, 0xa9754a); L.block(-16, 2.6, -26.9, -8, 5.6, -26.6, 0, { hide: true });   // opěradlo drží kameru před sebou, jinak by v něm na startu zůstala
   for (let i = 0; i < 4; i++) { const t = L.put(new THREE.Mesh(new THREE.TorusGeometry(1.3 - i * 0.05, 0.14, 8, 34), std(0x2e8f57, { roughness: 0.4 })), 21, 0.75 + i * 0.24, -22.4); t.rotation.x = Math.PI / 2; }
 
   // ---------- hrnec na terase, u něj babička

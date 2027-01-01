@@ -3,25 +3,49 @@
 import * as THREE from 'three';
 import { HD, quality } from './hdset.js';
 import { SURF, surfTexture, macroTexture } from './hdnoise.js';
-import { shared, SKY_FN } from './hdsky.js';
+import { shared, SKY_FN, MIR_FN } from './hdsky.js';
+import { macro } from './hdbonus.js';
 
 // ---------- mlha: dálka přechází do skutečné barvy oblohy v daném směru
 THREE.Material.prototype.onBeforeCompile = function (sh) { Object.assign(sh.uniforms, shared); };
 THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\n varying float vFogDepth; varying vec3 vHdFogDir;\n#endif';
 THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\n vFogDepth = - mvPosition.z; vHdFogDir = (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz;\n#endif';
 THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG
- uniform vec3 fogColor; varying float vFogDepth; varying vec3 vHdFogDir; uniform float fogNear; uniform float fogFar; uniform float uHdFog, uHdDim; uniform sampler2D uHdSkyLut;
+ uniform vec3 fogColor; varying float vFogDepth; varying vec3 vHdFogDir; uniform float fogNear; uniform float fogFar; uniform float uHdFog, uHdDim; uniform vec3 uHdNight; uniform sampler2D uHdSkyLut;
  ${SKY_FN}
+ uniform vec4 uHdMist;
+ #ifdef STANDARD
+  ${MIR_FN}
+  uniform sampler2D uHdMac, uHdRoof; uniform vec4 uHdRoofP; uniform float uHdWetS, uHdT0; float hdPud = 0.0; vec2 hdPudN = vec2(0.0);
+ #endif
 #endif`;
 THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
  float fogFactor = smoothstep(fogNear, fogFar, vFogDepth); vec3 hdFogC = fogColor;
- if (uHdFog > 0.5) { vec3 fd = normalize(vHdFogDir); hdFogC = hdSky(vec3(fd.x, max(fd.y, 0.015), fd.z)) * uHdDim;
+ if (uHdFog > 0.5) { vec3 fd = normalize(vHdFogDir); hdFogC = hdSky(vec3(fd.x, max(fd.y, 0.015), fd.z)) * uHdDim * uHdNight;
   #ifdef TONE_MAPPING
    hdFogC = toneMapping(hdFogC);
   #endif
-  hdFogC = linearToOutputTexel(vec4(hdFogC, 1.0)).rgb; float dd = max(0.0, vFogDepth - 12.0); fogFactor = max(fogFactor, (1.0 - exp(-dd * 0.0017)) * 0.62); }
+  hdFogC = linearToOutputTexel(vec4(hdFogC, 1.0)).rgb; float dd = max(0.0, vFogDepth - 12.0); fogFactor = max(fogFactor, (1.0 - exp(-dd * 0.0017)) * 0.62);
+  // ranní mlha drží při zemi
+  if (uHdMist.x > 0.0) { float y0 = cameraPosition.y - uHdMist.w, y1 = y0 + vHdFogDir.y, h = uHdMist.z, dy = (y1 - y0) / h, m = abs(dy) < 0.01 ? exp(-max(y0, 0.0) / h) : (exp(-max(y0, 0.0) / h) - exp(-max(y1, 0.0) / h)) / dy; fogFactor = max(fogFactor, uHdMist.x * (1.0 - exp(-vFogDepth * uHdMist.y * max(m, 0.0)))); } }
  gl_FragColor.rgb = mix(gl_FragColor.rgb, hdFogC, fogFactor);
 #endif`;
+
+// ---------- mokro: vlhká zem ztmavne a leskne se, v prohlubních stojí kaluže s kroužky od kapek; pod střechou je sucho
+THREE.ShaderChunk.lights_physical_fragment = `#ifdef USE_FOG
+ if (uHdWet.x > 0.0) { vec3 hw = cameraPosition + vHdFogDir, wn = (vec4(nonPerturbedNormal, 0.0) * viewMatrix).xyz;
+  if (abs(hw.y - uHdWet.w) < 0.3 && wn.y > 0.75) {
+   float open = 1.0; if (uHdRoofP.w > 0.5) { vec2 ru = (hw.xz - uHdRoofP.xy) * uHdRoofP.z; ru.y = 1.0 - ru.y; if (min(ru.x, ru.y) > 0.0 && max(ru.x, ru.y) < 1.0) open = step((1.0 - texture2D(uHdRoof, ru).r) * 100.0 - 10.0, hw.y - uHdWet.w + 1.5); }
+   vec2 wp = hw.xz * uHdWetS; float n1 = texture2D(uHdMac, wp * 0.031).r * 0.72 + texture2D(uHdMac, wp * 0.09).g * 0.28, edge = mix(0.7, 0.42, uHdWet.y); hdPud = smoothstep(edge, edge + 0.035, n1) * step(0.01, uHdWet.y) * open;
+   float damp = uHdWet.x * open; diffuseColor.rgb *= mix(1.0, 0.56, damp * (1.0 - hdPud)); roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.42, damp);
+   if (hdPud > 0.0) { float far = exp(-vFogDepth * 0.045); hdPudN = (hdRings(hw.xz, uHdT0) * 0.35 + hdDrops(wp, uHdT0) * 0.22 * uHdWet.z) * far; vec3 pn = normalize((viewMatrix * vec4(hdPudN.x, 1.0, hdPudN.y, 0.0)).xyz); normal = normalize(mix(normal, pn, hdPud)); roughnessFactor = mix(roughnessFactor, 0.05, hdPud); diffuseColor.rgb *= mix(1.0, 0.42, hdPud); }
+  } }
+#endif
+` + THREE.ShaderChunk.lights_physical_fragment;
+THREE.ShaderChunk.opaque_fragment = `#if defined(USE_FOG) && defined(STANDARD)
+ if (hdPud > 0.0) { vec4 mr = hdMirror(cameraPosition + vHdFogDir, hdPudN * 0.08); float ff = 0.05 + 0.95 * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 4.0); vec3 sd = normalize(reflect(vHdFogDir, normalize(vec3(-hdPudN.x, 1.0, -hdPudN.y)))); sd.y = max(sd.y, 0.02); vec3 sk = uHdFog > 0.5 ? hdSky(sd) * uHdNight : fogColor; outgoingLight = mix(outgoingLight, mix(sk * uHdDim * 1.7, mr.rgb, mr.a), clamp(ff * 1.2 + 0.2, 0.0, 0.95) * hdPud); }
+#endif
+` + THREE.ShaderChunk.opaque_fragment;
 
 // ---------- přidělení povrchu
 const C = (h) => new THREE.Color(h);
@@ -201,5 +225,53 @@ export function dress(root, ground, inside) {
     }
   });
 }
+// ---------- drobná kresba pro kusy, které si barvu a tvar řeší samy (bonusy): zrno, nerovnosti a skvrny navíc k jejich materiálu
+// povrch: [textura, síla kresby, skvrny, drsnost, nerovnost]
+const FINE = {
+  snow: ['snow', 0.9, 0.14, 0.5, 1], sand: ['sand', 1, 0.3, 0.4, 1], moon: ['moon', 1, 0.35, 0.3, 1], rock: ['rock', 0.6, 0.4, 0.4, 0.6], soil: ['soil', 0.8, 0.5, 0.3, 0.9], stone: ['concrete', 0.9, 0.4, 0.4, 1], cobble: ['concrete', 0.7, 0.5, 0.5, 0.8],
+  grain: ['grain', 0.65, 0.2, 0.4, 0.9], metal: ['metal', 0.5, 0.12, 0.8, 0.8], fabric: ['fabric', 0.55, 0.12, 0.2, 0.8], plaster: ['plaster', 0.55, 0.16, 0.3, 0.8], plastic: ['metal', 0.22, 0.05, 0.45, 0.45],
+};
+const ERODED = /^(snow|sand|moon|rock|soil)$/, BASE_COMPILE = THREE.Material.prototype.onBeforeCompile;
+function fine(o, m) {
+  if (m.userData.surf) return m.userData.surf; if (m.transparent || m.vertexColors || m.emissiveMap || m.emissiveIntensity > 0.5 && m.emissive.getHex()) return null;
+  m.color.getHSL(hsl, THREE.SRGBColorSpace); if (m.metalness > 0.5) return 'metal'; if (m.map) return 'plastic';
+  if (hsl.h > 0.04 && hsl.h < 0.13 && hsl.s > 0.18 && hsl.s < 0.72 && hsl.l > 0.18 && hsl.l < 0.72 && m.roughness >= 0.55 && m.roughness < 0.95) return 'grain';
+  return m.roughness >= 0.95 ? 'fabric' : m.roughness >= 0.82 ? 'plaster' : 'plastic';
+}
+export function detail(root, skip) {
+  const walk = (o) => {
+    if (o === skip || o.userData.hdPerson || o.userData.fam || o.isSprite || o.isPoints) return;
+    if (o.isMesh && !o.isSkinnedMesh) for (const m of [].concat(o.material)) {
+      if (!m.isMeshStandardMaterial || m.userData.hdInfo || m.userData.hdFine || m.onBeforeCompile !== BASE_COMPILE || SKIP.test(m.name)) continue;
+      const s = fine(o, m); if (!s || s === 'none') continue; const F = FINE[s], big = ERODED.test(s), map = m.map ? 1 : 0, gl = m.userData.glossy || 0;
+      const u = { uHdT: { value: null }, uHdM: macro, uHdP: { value: new THREE.Vector4(1 / SURF[F[0]].tile, SURF[F[0]].bump * F[4], 0, 0) }, uHdTint: { value: new THREE.Vector4() }, uHdQ: { value: new THREE.Vector4(1, F[1], F[2], F[3]) } };
+      m.userData.hdFine = s;
+      m.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, shared, u); if (!HD.pbr) return; u.uHdT.value = surfTexture(renderer, F[0], quality().tex);
+        u.uHdP.value.y = SURF[F[0]].bump * F[4] * (big && !HD.erosion ? 0.25 : 1);
+        sh.vertexShader = '#define HD_TRI\n' + sh.vertexShader.replace('#include <common>', '#include <common>' + PARS_V).replace('#include <project_vertex>', FINE_V);
+        sh.fragmentShader = '#define HD_TRI\n' + sh.fragmentShader.replace('#include <common>', '#include <common>' + PARS_F)
+          .replace('#include <color_fragment>', `#include <color_fragment>\n vec4 hdT = hdSample(); vec4 hdMac = texture2D(uHdM, (vHdP.xz + vHdP.y * 0.7) * 0.021); diffuseColor.rgb *= mix(1.0, hdT.b * 2.1, uHdQ.y) * (1.0 + (hdMac.r - 0.5) * uHdQ.z);`)
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor * mix(1.0, 0.45 + hdT.a * 0.75, uHdQ.w), 0.03, 1.0);')
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(normal + (vHdX * hdDn.x + vHdY * hdDn.y + vHdZ * hdDn.z) * uHdP.y * faceDirection);');
+        if (gl) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n hdPud = max(hdPud, ${gl.toFixed(2)}); hdPudN = hdDn.xz * 0.25;`);
+      };
+      m.customProgramCacheKey = () => (HD.pbr ? `hdf${map}${gl}` : 'toy');
+    }
+    for (const c of o.children) walk(c);
+  };
+  walk(root);
+}
+const FINE_V = `
+#include <project_vertex>
+  mat4 hdM = modelMatrix;
+#ifdef USE_INSTANCING
+  hdM = modelMatrix * instanceMatrix;
+#endif
+  vHdP = position * vec3(length(hdM[0].xyz), length(hdM[1].xyz), length(hdM[2].xyz)); vHdN = normal;
+#ifdef USE_INSTANCING
+  vHdP += instanceMatrix[3].xyz * 0.37;
+#endif
+  mat3 hdR = mat3(viewMatrix) * mat3(hdM); vHdX = normalize(hdR[0]); vHdY = normalize(hdR[1]); vHdZ = normalize(hdR[2]);`;
 export function clearPatched() { patched.clear(); }
 export function refresh(root) { root.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); }

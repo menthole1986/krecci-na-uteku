@@ -17,7 +17,7 @@
 (function () {
   var v = (/[?&]t=(\d+)/.exec(location.search) || [])[1] || Math.floor(Date.now() / 3600000);   // ?t=číslo vynutí čerstvé soubory při zkoušení
   window.__v = v;
-  var files = ['assets', 'audio', 'bonus1', 'bonuskit', 'bonus2', 'bonus3', 'bonus4', 'bonus5', 'bonus6', 'bonus7', 'bonus8', 'bonus9', 'bonus10', 'bonus11', 'bonus12', 'bonus13', 'bonus14', 'comic', 'input', 'kit', 'level1', 'levels2d', 'main', 'models', 'world1', 'world2', 'world3', 'world4', 'world5', 'hdset', 'hdnoise', 'hdsky', 'hdmat', 'hdworld', 'hdpost', 'hdcar', 'hdfx', 'hdpeople', 'hdlife', 'hdmenu', 'hdfamily', 'hdround', 'hdplay', 'hdhazards', 'story', 'rewards', 'menu'];
+  var files = ['assets', 'audio', 'bonus1', 'bonuskit', 'bonus2', 'bonus3', 'bonus4', 'bonus5', 'bonus6', 'bonus7', 'bonus8', 'bonus9', 'bonus10', 'bonus11', 'bonus12', 'bonus13', 'bonus14', 'comic', 'input', 'kit', 'level1', 'levels2d', 'main', 'models', 'world1', 'world2', 'world3', 'world4', 'world5', 'hdset', 'hdnoise', 'hdsky', 'hdmat', 'hdworld', 'hdpost', 'hdcar', 'hdfx', 'hdpeople', 'hdlife', 'hdmenu', 'hdfamily', 'hdround', 'hdplay', 'hdhazards', 'hdmore', 'hdbonus', 'story', 'rewards', 'menu'];
   var imports = {
     'three': 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',
     'three/addons/': 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/'
@@ -155,20 +155,32 @@
       <button class="mode" data-look="toy"><strong>Hračka</strong></button>
       <button class="mode" data-look="real"><strong>Realismus</strong></button>
     </div>
-    <div class="gfx-grid">
-      <label class="gfx-row"><input type="checkbox" data-fx="erosion"><span><strong>Eroze terénu</strong><small>kopce na obzoru a hlína v trávě</small></span></label>
-      <label class="gfx-row"><input type="checkbox" data-fx="pbr"><span><strong>Skutečné povrchy</strong><small>asfalt, dlažba, fasády, auta, tráva a listí</small></span></label>
-      <label class="gfx-row"><input type="checkbox" data-fx="waves"><span><strong>Vlny</strong><small>hladina jezírka a vítr v trávě a stromech</small></span></label>
-      <label class="gfx-row"><input type="checkbox" data-fx="sky"><span><strong>Atmosféra</strong><small>barva oblohy, slunce a opar v dálce</small></span></label>
-      <label class="gfx-row"><input type="checkbox" data-fx="clouds"><span><strong>Objemové mraky</strong><small>mraky, které plují a mění tvar</small></span></label>
-      <label class="gfx-row"><input type="checkbox" data-fx="post"><span><strong>Filmový obraz</strong><small>měkká záře a barevné ladění</small></span></label>
-      <label class="gfx-row"><input type="checkbox" data-fx="blur"><span><strong>Rozmazání pohybu</strong><small>okolí se při běhu a otáčení lehce rozmaže</small></span></label>
-    </div>
+    <p class="gfx-tip">Seká se hra? Nejdřív přepni kvalitu na Úsporně. Když to nestačí, vypínej efekty odshora.</p>
     <div class="modes gfx-q">
       <button class="mode" data-q="auto">Automaticky</button>
       <button class="mode" data-q="low">Úsporně</button>
       <button class="mode" data-q="med">Středně</button>
       <button class="mode" data-q="high">Naplno</button>
+    </div>
+    <p class="gfx-qd" id="gfx-qd"></p>
+    <div class="gfx-grid">
+      <p class="gfx-h hi"><i></i><b>Žere nejvíc</b> tady vypnutí pomůže nejvíc</p>
+      <label class="gfx-row"><input type="checkbox" data-fx="ao"><span><strong>Měkké stíny v koutech</strong><small>ztmaví místa, kde se věci dotýkají; ze všech nejnáročnější</small></span></label>
+      <label class="gfx-row"><input type="checkbox" data-fx="pbr"><span><strong>Skutečné povrchy</strong><small>asfalt, dlažba, fasády, auta, tráva a listí</small></span></label>
+      <label class="gfx-row"><input type="checkbox" data-fx="sky"><span><strong>Atmosféra</strong><small>barva oblohy, slunce a opar v dálce</small></span></label>
+      <label class="gfx-row"><input type="checkbox" data-fx="dof"><span><strong>Rozostřené pozadí</strong><small>jen při animacích, při hraní nic nestojí</small></span></label>
+      <p class="gfx-h mid"><i></i><b>Žere středně</b> vypni, když první skupina nestačila</p>
+      <label class="gfx-row"><input type="checkbox" data-fx="mirror"><span><strong>Skutečné odrazy</strong><small>stromy a domy ve vodě, v kalužích a na ledu</small></span></label>
+      <label class="gfx-row"><input type="checkbox" data-fx="weather"><span><strong>Počasí</strong><small>déšť v tramvaji, kaluže v levelu 4 a na pouti, ranní mlha</small></span></label>
+      <label class="gfx-row"><input type="checkbox" data-fx="post"><span><strong>Filmový obraz</strong><small>měkká záře a barevné ladění</small></span></label>
+      <label class="gfx-row"><input type="checkbox" data-fx="rays"><span><strong>Sluneční paprsky</strong><small>světlo mezi stromy, domy a z oken; venku jen s Atmosférou</small></span></label>
+      <p class="gfx-h lo"><i></i><b>Nežere skoro nic</b> vypínat kvůli sekání nemá smysl</p>
+      <label class="gfx-row"><input type="checkbox" data-fx="tracks"><span><strong>Stopy</strong><small>tlapky v hlíně a na mokru, rozhrnutá tráva, kroužky na vodě</small></span></label>
+      <label class="gfx-row"><input type="checkbox" data-fx="day"><span><strong>Denní doba</strong><small>ráno do školy, zlaté odpoledne domů; jen s Atmosférou</small></span></label>
+      <label class="gfx-row"><input type="checkbox" data-fx="waves"><span><strong>Vlny</strong><small>hladina vody a vítr v trávě a stromech</small></span></label>
+      <label class="gfx-row"><input type="checkbox" data-fx="clouds"><span><strong>Objemové mraky</strong><small>mraky, které plují a mění tvar; jen s Atmosférou</small></span></label>
+      <label class="gfx-row"><input type="checkbox" data-fx="erosion"><span><strong>Eroze terénu</strong><small>kopce na obzoru a hlína v trávě</small></span></label>
+      <label class="gfx-row"><input type="checkbox" data-fx="blur"><span><strong>Rozmazání pohybu</strong><small>okolí se při běhu a otáčení lehce rozmaže</small></span></label>
     </div>
     <label class="gfx-row one"><input type="checkbox" id="gfx-fps"><span><strong>Ukazovat plynulost</strong><small>snímky za vteřinu dole uprostřed</small></span></label>
     <button id="gfx-done" class="big">Hotovo</button>

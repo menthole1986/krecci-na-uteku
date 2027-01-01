@@ -5,12 +5,17 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HD } from './hdset.js';
 import { relative, heart, hdDog } from './hdfamily.js';
 import { person, FAMILY, sheldon } from './bonus1.js';
+import { skyWindow } from './hdbonus.js';
+export * from './hdbonus.js';
 
 export const NAMES = { lili: 'Lili', faflik: 'Faflík' };
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const smooth = (v) => { const u = clamp(v); return u * u * (3 - 2 * u); };
 export const turnTo = (o, yaw, k) => { const d = yaw - o.rotation.y; o.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, k); };
-export const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o });
+// surf: povrch pro drobnou kresbu (snow, sand, moon, rock, soil, stone...)
+// lesklá plocha, ve které se zrcadlí skutečné věci (led)
+export const glossy = (m, k) => { m.userData.glossy = k; return m; };
+export const std = (color, o = {}, surf = null) => { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o }); if (surf) m.userData.surf = surf; return m; };
 export const skip = (o) => { o.traverse((m) => { m.userData.hdSkip = true; }); return o; };
 export function random(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 
@@ -186,7 +191,7 @@ export function bedroom(L, X, Z, { wall = 0x8fa6d8 } = {}) {
   const dots = canvasTex(256, 256, (g) => { g.fillStyle = '#' + wall.toString(16).padStart(6, '0'); g.fillRect(0, 0, 256, 256); g.fillStyle = 'rgba(255,255,255,.5)'; for (const [x, y] of [[40, 50], [170, 120], [90, 200]]) { g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 6 : 14, a = i * 0.628; g.lineTo(x + Math.sin(a) * r, y - Math.cos(a) * r); } g.fill(); } }, true); dots.repeat.set(6, 3);
   flat(W * 2, D * 2, std(0xffffff, { map: wood, roughness: 0.6 }), 0, 0, 0, -Math.PI / 2, 0); const wm = std(0xffffff, { map: dots, roughness: 0.95 }); flat(W * 2, H, wm, 0, H / 2, -D, 0, 0); flat(D * 2, H, wm, -W, H / 2, 0, 0, Math.PI / 2); flat(D * 2, H, wm, W, H / 2, 0, 0, -Math.PI / 2);
   const view = canvasTex(512, 512, (g) => { const k = g.createLinearGradient(0, 0, 0, 512); k.addColorStop(0, '#0b1638'); k.addColorStop(1, '#3d5591'); g.fillStyle = k; g.fillRect(0, 0, 512, 512); const r = random(5); for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${0.3 + r() * 0.7})`; g.fillRect(r() * 512, r() * 400, 2.5, 2.5); } g.shadowColor = '#fff'; g.shadowBlur = 46; g.fillStyle = '#fdf6da'; g.beginPath(); g.arc(350, 150, 62, 0, 7); g.fill(); g.shadowBlur = 0; g.fillStyle = 'rgba(190,180,150,.5)'; for (const [x, y, q] of [[330, 130, 12], [372, 160, 16], [345, 180, 8]]) { g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); } });
-  const pane = own(new THREE.PlaneGeometry(10, 9), new THREE.MeshBasicMaterial({ map: view }), X + 9, 11, Z - D + 0.06, false), fr = std(0xf6f4ee, { roughness: 0.5 }); void pane; for (const [w, h, x, y] of [[11, 0.5, 9, 15.6], [11.6, 0.7, 9, 6.4], [0.5, 9.4, 4, 11], [0.5, 9.4, 14, 11], [0.35, 9, 9, 11], [10, 0.35, 9, 11]]) own(box(w, h, 0.5), fr, X + x, y, Z - D + 0.2);
+  const pane = own(new THREE.PlaneGeometry(10, 9), HD.sky ? skyWindow({ night: 1, hills: 0.9, yaw: 3.6 }) : new THREE.MeshBasicMaterial({ map: view }), X + 9, 11, Z - D + 0.06, false), fr = std(0xf6f4ee, { roughness: 0.5 }); void pane; for (const [w, h, x, y] of [[11, 0.5, 9, 15.6], [11.6, 0.7, 9, 6.4], [0.5, 9.4, 4, 11], [0.5, 9.4, 14, 11], [0.35, 9, 9, 11], [10, 0.35, 9, 11]]) own(box(w, h, 0.5), fr, X + x, y, Z - D + 0.2);
   for (const [s, c] of [[-1, 0xe2739b], [1, 0xe2739b]]) for (let i = 0; i < 4; i++) own(cyl(0.45, 12, 0.35, 10), std(c, { roughness: 1 }), X + 9 + s * (5.4 + i * 0.62), 10.4, Z - D + 0.9);
   own(new THREE.CircleGeometry(8.5, 48).rotateX(-Math.PI / 2), std(0xf0c24e, { roughness: 1 }), X + 3, 0.03, Z + 6, false).receiveShadow = true; own(new THREE.RingGeometry(6.4, 7.4, 48).rotateX(-Math.PI / 2), std(0xffffff, { roughness: 1 }), X + 3, 0.05, Z + 6, false).receiveShadow = true;
   // dvě postele vedle sebe

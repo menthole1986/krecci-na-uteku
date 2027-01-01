@@ -7,14 +7,25 @@ export const SUN = new THREE.Vector3(-0.47, 0.60, 0.50).normalize();
 // uniformy sdílené všemi materiály ve scéně
 export const shared = {
   uHdSun: { value: SUN }, uHdSkyLut: { value: null }, uHdFog: { value: 0 }, uHdTime: { value: 0 }, uHdDim: { value: 1 },
+  uHdT0: { value: 0 }, uHdNight: { value: new THREE.Vector3(1, 1, 1) }, uHdDrop: { value: 0 },   // noční nebo kosmické zabarvení nebe a pokles kopců pod obzor
   uHdCloudA: { value: null }, uHdCloudB: { value: null }, uHdCloudMix: { value: new THREE.Vector2(0, 0) },
+  // počasí: [mokro, kaluže, déšť, výška země], měřítko kaluží, mlha při zemi [síla, hustota, výška, země], střechy shora
+  uHdWet: { value: new THREE.Vector4() }, uHdWetS: { value: 1 }, uHdMist: { value: new THREE.Vector4() }, uHdMac: { value: null }, uHdRoof: { value: null }, uHdRoofP: { value: new THREE.Vector4() },
+  // zrcadlový obraz pro hladiny a kaluže [zapnuto, výška hladiny, tolerance] a kroužky od křečka [x, z, čas vzniku, síla]
+  uHdMir: { value: null }, uHdMirM: { value: new THREE.Matrix4() }, uHdMirP: { value: new THREE.Vector3() }, uHdRip: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, -99, 0)) },
 };
+// odraz skutečných věcí: barva a krytí; kroužky: sklon hladiny od křečka a od kapek
+export const MIR_FN = `
+uniform sampler2D uHdMir; uniform mat4 uHdMirM; uniform vec3 uHdMirP; uniform vec4 uHdRip[8]; uniform vec4 uHdWet;
+vec4 hdMirror(vec3 w, vec2 d) { if (uHdMirP.x < 0.5 || abs(w.y - uHdMirP.y) > uHdMirP.z) return vec4(0.0); vec4 q = uHdMirM * vec4(w.x, uHdMirP.y, w.z, 1.0); vec2 u = q.xy / q.w * 0.5 + 0.5 + d; vec4 c = texture2D(uHdMir, clamp(u, 0.002, 0.998)); return vec4(c.rgb / max(c.a, 0.001), clamp(c.a, 0.0, 1.0)); }
+vec2 hdRings(vec2 p, float T) { vec2 g = vec2(0.0); for (int i = 0; i < 8; i++) { float t = T - uHdRip[i].z; if (t < 0.0 || t > 2.6 || uHdRip[i].w <= 0.0) continue; vec2 q = p - uHdRip[i].xy; float l = length(q), r = t * 2.1; g += q / max(l, 0.02) * sin((l - r) * 11.0) * exp(-abs(l - r) * 4.0) * (1.0 - t / 2.6) * uHdRip[i].w; } return g; }
+vec2 hdDrops(vec2 p, float T) { vec2 g = vec2(0.0); for (int k = 0; k < 2; k++) { vec2 s = p * (1.15 + float(k) * 0.6) + float(k) * 7.3, c = floor(s); vec3 h = fract(sin(vec3(dot(c, vec2(12.99, 78.23)), dot(c, vec2(39.35, 11.14)), dot(c, vec2(73.16, 52.24)))) * 43758.55); float t = fract(T * 1.3 + h.z); vec2 q = fract(s) - 0.3 - h.xy * 0.4; float l = length(q); g += q / max(l, 0.01) * sin((l - t * 0.5) * 42.0) * exp(-abs(l - t * 0.5) * 20.0) * (1.0 - t); } return g; }`;
 const LUTW = 256, LUTH = 128;
 
 // Jeden průchod atmosférou: Rayleigh (modrá), Mie (opar kolem slunce), ozon. Počítá se jen při startu levelu.
 const lutMat = () => new THREE.ShaderMaterial({
-  depthTest: false, depthWrite: false, vertexShader: FULL, uniforms: { uSun: { value: SUN } },
-  fragmentShader: `precision highp float; varying vec2 vUv; uniform vec3 uSun;
+  depthTest: false, depthWrite: false, vertexShader: FULL, uniforms: { uSun: { value: SUN }, uGrey: { value: 0 } },
+  fragmentShader: `precision highp float; varying vec2 vUv; uniform vec3 uSun; uniform float uGrey;
     const float RE = 6360.0, RA = 6460.0; const vec3 BR = vec3(5.8e-3, 13.5e-3, 33.1e-3); const vec3 BO = vec3(0.65e-3, 1.88e-3, 0.085e-3); const float BM = 5.0e-3;
     float exitS(vec3 p, vec3 d, float R) { float b = dot(p, d), c = dot(p, p) - R * R, q = b * b - c; return q < 0.0 ? -1.0 : -b + sqrt(q); }
     vec3 dens(vec3 p) { float h = max(0.0, length(p) - RE); return vec3(exp(-h / 8.0), exp(-h / 1.2), max(0.0, 1.0 - abs(h - 25.0) / 15.0)); }
@@ -32,6 +43,8 @@ const lutMat = () => new THREE.ShaderMaterial({
       vec3 c = 22.0 * (sR * BR * pr + sM * BM * pm) + sX * vec3(0.42, 0.55, 0.78) * 0.5;
       // u obzoru je vzduch plný vícenásobně rozptýleného světla: bělejší a do modra, ne do zelena
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(c, l * vec3(0.94, 1.0, 1.1), 0.72 * exp(-y * 5.0)); c *= 1.0 + 0.35 * (1.0 - exp(-y * 5.0));
+      // zatažená obloha: slunce se rozptýlí do stejnoměrné šedi
+      c = mix(c, vec3(0.9, 0.97, 1.07) * (0.62 + 0.3 * y), uGrey);
       gl_FragColor = vec4(c, 1.0);
     }`,
 });
@@ -45,10 +58,12 @@ vec4 hdCloud(vec3 d) {
   vec4 c = mix(texture2D(uHdCloudA, uv), texture2D(uHdCloudB, uv), uHdCloudMix.x);
   return mix(vec4(0.0, 0.0, 0.0, 1.0), c, uHdCloudMix.y * smoothstep(0.012, 0.075, d.y));
 }`;
-const SKY_UNI = 'uniform sampler2D uHdSkyLut, uHdCloudA, uHdCloudB; uniform vec2 uHdCloudMix; uniform vec3 uHdSun; uniform float uHdDim, uHdTime;';
+const SKY_UNI = 'uniform sampler2D uHdSkyLut, uHdCloudA, uHdCloudB; uniform vec2 uHdCloudMix; uniform vec3 uHdSun; uniform float uHdDim, uHdTime; uniform vec3 uHdNight;';
 
 // ---------- 3D šum pro mraky, počítá se jednou v procesoru
-function cloudNoise() {
+let noiseTex = null;
+export function cloudNoise() {
+  if (noiseTex) return noiseTex;
   const N = 48, data = new Uint8Array(N * N * N * 2);
   const rnd = (() => { let s = 1234567; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
   const lat = (p) => { const a = new Float32Array(p * p * p); for (let i = 0; i < a.length; i++) a[i] = rnd(); return a; };
@@ -75,7 +90,7 @@ function cloudNoise() {
   }
   const t = new THREE.Data3DTexture(data, N, N, N);
   t.format = THREE.RGFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.needsUpdate = true;
-  return t;
+  return (noiseTex = t);
 }
 const cloudMat = () => new THREE.ShaderMaterial({
   glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader: 'out vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }',
@@ -118,9 +133,8 @@ const cloudMat = () => new THREE.ShaderMaterial({
     }`,
 });
 
-// ---------- erodované kopce na obzoru
-function hillMesh() {
-  const SEG = 300, RINGS = 26, pos = [], idx = [], nor = [], hgt = [];
+// ---------- erodované kopce na obzoru; stejnou výšku používají i dálky v bonusech
+export const hillHeight = (() => {
   const h2 = (x, y, s) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1274126177); n = Math.imul(n ^ (n >>> 13), 1103515245); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
   const vn = (x, y, s) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * f * (f * (f * 6 - 15) + 10), v = g * g * g * (g * (g * 6 - 15) + 10); const a = h2(i, j, s), b = h2(i + 1, j, s), c = h2(i, j + 1, s), d = h2(i + 1, j + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
   const base = (x, y) => { let a = 0.5, s = 0; for (let o = 0; o < 4; o++) { s += a * vn(x, y, o); x = x * 2.03 + 7; y = y * 2.03 + 3; a *= 0.48; } return s; };
@@ -130,6 +144,10 @@ function hillMesh() {
     for (let o = 0; o < 5; o++) { const gx = sx * 1.6 + dx, gy = sy * 1.6 + dy, r = gully(px, py, -gy * 1.3, gx * 1.3, 90 + o); h += r[0] * a; dx += r[1] * a * 1.4; dy += r[2] * a * 1.4; a *= 0.5; px *= 2; py *= 2; }
     return Math.max(0, b - 0.3) * 1.5 + h * 0.13 * Math.min(1, Math.max(0, b - 0.28) * 3.2);
   };
+  return height;
+})();
+function hillMesh() {
+  const SEG = 300, RINGS = 26, pos = [], idx = [], hgt = [], height = hillHeight;
   for (let r = 0; r <= RINGS; r++) for (let s = 0; s <= SEG; s++) {
     // od nejvzdálenějšího prstence k nejbližšímu, aby se kopce správně zakrývaly i bez hloubky
     const k = 1 - r / RINGS, a = (s % SEG) / SEG * Math.PI * 2, R = 150 + k * 110, X = Math.cos(a), Z = Math.sin(a), q = 2.6 + k * 1.9;
@@ -151,30 +169,30 @@ export class Sky {
     this.lut = new THREE.WebGLRenderTarget(LUTW, LUTH, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping });
     shared.uHdSkyLut.value = this.lut.texture;
     this.lutMat = lutMat(); drawTo(renderer, this.lutMat, this.lut);
-    const uni = { uHdSkyLut: shared.uHdSkyLut, uHdCloudA: shared.uHdCloudA, uHdCloudB: shared.uHdCloudB, uHdCloudMix: shared.uHdCloudMix, uHdSun: shared.uHdSun, uHdDim: shared.uHdDim, uHdTime: shared.uHdTime };
+    const uni = { uHdSkyLut: shared.uHdSkyLut, uHdCloudA: shared.uHdCloudA, uHdCloudB: shared.uHdCloudB, uHdCloudMix: shared.uHdCloudMix, uHdSun: shared.uHdSun, uHdDim: shared.uHdDim, uHdTime: shared.uHdTime, uHdNight: shared.uHdNight, uHdDrop: shared.uHdDrop };
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(200, 32, 20), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { ...uni, uDisc: { value: 1 } },
       vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `varying vec3 vD; ${SKY_UNI} uniform float uDisc; ${SKY_FN} ${CLOUD_FN}
         void main() { vec3 d = normalize(vD); vec3 c = hdSky(d); float m = dot(d, uHdSun); vec4 cl = hdCloud(d);
           c += (vec3(9.0, 7.6, 5.4) * smoothstep(0.99955, 0.99975, m) + vec3(1.0, 0.8, 0.5) * 0.35 * pow(max(m, 0.0), 420.0)) * uDisc;
-          c = c * cl.a + cl.rgb; gl_FragColor = vec4(c * uHdDim, 1.0);
+          c = c * cl.a + cl.rgb; gl_FragColor = vec4(c * uHdDim * uHdNight, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }` }));
     this.dome.renderOrder = -100; this.dome.frustumCulled = false;
     this.hills = new THREE.Mesh(hillMesh(), new THREE.ShaderMaterial({
-      depthWrite: false, depthTest: false, side: THREE.DoubleSide, uniforms: { ...uni, uAmp: { value: 16 }, uBase: { value: -3 }, uRock: { value: 0 }, uM: { value: macro } },
-      vertexShader: `varying vec3 vP, vNn; varying float vH; uniform float uAmp, uBase; void main() { vH = position.y; vec3 p = position; p.y = p.y * uAmp + uBase; vP = p; vNn = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
-      fragmentShader: `varying vec3 vP, vNn; varying float vH; ${SKY_UNI} uniform float uRock; uniform sampler2D uM; ${SKY_FN}
+      depthWrite: false, depthTest: false, side: THREE.DoubleSide, uniforms: { ...uni, uAmp: { value: 16 }, uBase: { value: -3 }, uRock: { value: 0 }, uSnow: { value: 0 }, uM: { value: macro } },
+      vertexShader: `varying vec3 vP, vNn; varying float vH; uniform float uAmp, uBase, uHdDrop; void main() { vH = position.y; vec3 p = position; p.y = p.y * uAmp + uBase - uHdDrop; vP = p; vNn = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+      fragmentShader: `varying vec3 vP, vNn; varying float vH; ${SKY_UNI} uniform float uRock, uSnow; uniform sampler2D uM; ${SKY_FN}
         void main() { vec3 n = normalize(vNn); if (n.y < 0.0) n = -n; vec2 q = vP.xz * 0.02; vec4 m = texture2D(uM, q), f = texture2D(uM, q * 5.0);
           n = normalize(n + vec3(f.r - 0.5, 0.0, f.g - 0.5) * 1.3 + vec3(m.a - 0.5, 0.0, m.b - 0.5) * 0.8);
           float rk = smoothstep(0.42, 0.62, vH + (f.r - 0.5) * 0.3 - n.y * 0.12) * uRock, sn = smoothstep(0.62, 0.8, vH + (m.g - 0.5) * 0.25 + n.y * 0.1) * uRock, fo = smoothstep(0.4, 0.55, m.r + (f.g - 0.5) * 0.3);
-          vec3 al = mix(vec3(0.17, 0.21, 0.07), vec3(0.045, 0.085, 0.03), fo) * (0.7 + f.b * 0.6); al = mix(al, vec3(0.26, 0.25, 0.24) * (0.6 + f.r * 0.8), rk); al = mix(al, vec3(0.85, 0.9, 0.98), sn);
+          vec3 al = mix(vec3(0.17, 0.21, 0.07), vec3(0.045, 0.085, 0.03), fo) * (0.7 + f.b * 0.6); al = mix(al, vec3(0.26, 0.25, 0.24) * (0.6 + f.r * 0.8), rk); al = mix(al, vec3(0.85, 0.9, 0.98), max(sn, uSnow * smoothstep(0.3, 0.75, n.y + (f.r - 0.5) * 0.5) * (1.0 - fo * 0.45)));
           vec3 c = al * (vec3(3.4, 3.0, 2.4) * max(0.0, dot(n, uHdSun)) + vec3(0.5, 0.65, 0.9) * (0.5 + 0.5 * n.y));
           vec3 d = normalize(vP); float hz = exp(-vH * 1.6) * 0.5 + 0.34; hz = mix(hz, 1.0, smoothstep(0.05, 0.0, vH));
           c = mix(c, hdSky(vec3(d.x, max(d.y, 0.02), d.z)), clamp(hz, 0.0, 1.0));
-          gl_FragColor = vec4(c * uHdDim, 1.0);
+          gl_FragColor = vec4(c * uHdDim * uHdNight, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }` }));
@@ -184,7 +202,7 @@ export class Sky {
   }
   clouds() {
     const [w, h, steps] = quality().cloud;
-    if (this.rts && this.rts[0].width === w) return;
+    if (this.rts && this.rts[0].width === w && !this.stale) return; this.stale = false;
     if (!this.noise) this.noise = cloudNoise();
     if (this.rts) this.rts.forEach((r) => r.dispose());
     this.rts = [0, 1, 2].map(() => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping }));
@@ -196,15 +214,21 @@ export class Sky {
   // světlo z nebe pro materiály venku
   environment() {
     if (this.env) return this.env;
-    const s = new THREE.Scene(), m = this.dome.material.clone(); m.uniforms = { ...this.dome.material.uniforms, uDisc: { value: 0 }, uHdDim: { value: 1 } };
+    const s = new THREE.Scene(), m = this.dome.material.clone(); m.uniforms = { ...this.dome.material.uniforms, uDisc: { value: 0 }, uHdDim: { value: 1 }, uHdNight: { value: new THREE.Vector3(1, 1, 1) } };
     s.add(new THREE.Mesh(this.dome.geometry, m));
     const ground = new THREE.Mesh(new THREE.CircleGeometry(150, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 0.21, 0.13) })); ground.position.y = -6; s.add(ground);
     const p = new THREE.PMREMGenerator(this.r); this.env = p.fromScene(s, 0.02, 0.1, 400).texture; p.dispose();
     return this.env;
   }
-  setLevel(on, hills, rock) {
+  // jiná denní doba nebo počasí: přepočítá se nebe, mraky i světlo z nebe
+  relight(d, grey, cover) {
+    const key = [...d, grey, cover].join(); if (key === this.key) return; this.key = key;
+    SUN.set(...d).normalize(); this.lutMat.uniforms.uGrey.value = grey; drawTo(this.r, this.lutMat, this.lut); this.stale = true; this.cm = this.cm || cloudMat(); this.cm.uniforms.uCover.value = cover;
+    if (this.env) { this.env.dispose(); this.env = null; }
+  }
+  setLevel(on, hills, rock, snow = 0) {
     this.group.visible = on; this.hills.visible = on && HD.erosion && hills > 0;
-    this.hills.material.uniforms.uAmp.value = hills; this.hills.material.uniforms.uRock.value = rock;
+    this.hills.material.uniforms.uAmp.value = hills; this.hills.material.uniforms.uRock.value = rock; this.hills.material.uniforms.uSnow.value = snow;
     if (on && HD.clouds) this.clouds();
     if (!shared.uHdCloudA.value) shared.uHdCloudA.value = shared.uHdCloudB.value = this.lut.texture;
     shared.uHdCloudMix.value.y = on && HD.clouds ? 1 : 0;

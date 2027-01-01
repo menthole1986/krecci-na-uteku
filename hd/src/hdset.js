@@ -1,7 +1,7 @@
-// Nastavení verze HD: vzhled, sedm efektů, kvalita. Pamatuje si ho telefon, původní hry se netýká.
+// Nastavení verze HD: vzhled, čtrnáct efektů, kvalita. Pamatuje si ho telefon, původní hry se netýká.
 const KEY = 'krecci-hd';
-export const FX = ['erosion', 'pbr', 'waves', 'sky', 'clouds', 'post', 'blur'];
-const DEF = { erosion: true, pbr: true, waves: true, sky: true, clouds: true, post: true, blur: true, quality: 'auto', fps: true };
+export const FX = ['erosion', 'pbr', 'waves', 'sky', 'clouds', 'post', 'blur', 'ao', 'tracks', 'rays', 'weather', 'mirror', 'dof', 'day'];
+const DEF = { erosion: true, pbr: true, waves: true, sky: true, clouds: true, post: true, blur: true, ao: true, tracks: true, rays: true, weather: true, mirror: true, dof: true, day: true, quality: 'auto', fps: true };
 export const HD = { ...DEF };
 try { Object.assign(HD, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* bez paměti se jede z výchozích hodnot */ }
 { // pro měření: ?fx=pbr,sky&q=low v adrese přebije uložené nastavení
@@ -14,12 +14,13 @@ export const look = () => (FX.every((k) => HD[k]) ? 'real' : FX.some((k) => HD[k
 export const setLook = (real) => { for (const k of FX) HD[k] = real; save(); };
 
 const TOUCH = matchMedia('(pointer: coarse)').matches;
+// ao = vzorky stínů v koutech, mirror = rozlišení odrazu, rays = kroky paprsků, rain = počet kapek
 // pr = strop rozlišení, shadow = mapa stínů, msaa = vyhlazení hran, grass = trsy trávy, leaves = hustota listí,
 // tex = velikost povrchů, cloud = panorama mraků [šířka, výška, kroky], stripes = na kolik snímků se rozloží
 export const QUALITY = {
-  low: { pr: 1.2, shadow: 1024, msaa: 2, grass: 2200, leaves: 0.4, tex: 256, cloud: [256, 96, 22], stripes: 32, blur: 5, fur: 12 },
-  med: { pr: 1.7, shadow: 2048, msaa: 4, grass: 5500, leaves: 0.7, tex: 512, cloud: [448, 144, 32], stripes: 28, blur: 7, fur: 15 },
-  high: { pr: 2.2, shadow: 2048, msaa: 4, grass: 11000, leaves: 1, tex: 512, cloud: [768, 224, 44], stripes: 32, blur: 10, fur: 18 },
+  low: { pr: 1.2, shadow: 1024, msaa: 2, grass: 2200, leaves: 0.4, tex: 256, cloud: [256, 96, 22], stripes: 32, blur: 5, fur: 12, ao: 6, mirror: 0.28, rays: 8, rain: 500 },
+  med: { pr: 1.7, shadow: 2048, msaa: 4, grass: 5500, leaves: 0.7, tex: 512, cloud: [448, 144, 32], stripes: 28, blur: 7, fur: 15, ao: 9, mirror: 0.38, rays: 12, rain: 1000 },
+  high: { pr: 2.2, shadow: 2048, msaa: 4, grass: 11000, leaves: 1, tex: 512, cloud: [768, 224, 44], stripes: 32, blur: 10, fur: 18, ao: 12, mirror: 0.5, rays: 16, rain: 1800 },
 };
 let autoQ = TOUCH ? 'med' : 'high';
 export const qualityName = () => (QUALITY[HD.quality] ? HD.quality : autoQ);

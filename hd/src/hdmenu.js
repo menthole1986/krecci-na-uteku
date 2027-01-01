@@ -1,14 +1,20 @@
-// Obrazovka Vzhled a výkon: dva hotové vzhledy, sedm vypínačů a kvalita.
+// Obrazovka Vzhled a výkon: dva hotové vzhledy, čtrnáct vypínačů a kvalita.
 import { HD, FX, save, look, setLook } from './hdset.js';
 import { look as apply, resetMeter } from './hdfx.js';
 
+const QD = {
+  auto: 'Hra hlídá plynulost a sama ubere rozlišení nebo detaily, když telefon nestíhá.',
+  low: 'Menší rozlišení, méně trávy a kapek. Pro starší telefony.',
+  med: 'Zlatá střední cesta pro většinu telefonů.',
+  high: 'Nejostřejší obraz a nejvíc detailů. Pro nejnovější telefony a počítač.',
+};
 export function bindGfx(back, open, where) {
   const $ = (q) => document.querySelectorAll(q); let from = 'title', dirty = false;
   const draw = () => {
     $('[data-look]').forEach((b) => b.classList.toggle('on', b.dataset.look === look()));
     $('[data-fx]').forEach((i) => { i.checked = HD[i.dataset.fx]; });
     $('[data-q]').forEach((b) => b.classList.toggle('on', b.dataset.q === HD.quality));
-    document.getElementById('gfx-fps').checked = HD.fps;
+    document.getElementById('gfx-fps').checked = HD.fps; document.getElementById('gfx-qd').textContent = QD[HD.quality] || '';
   };
   $('.gfx-open').forEach((b) => { b.onclick = () => { from = where(); dirty = false; draw(); open(); }; });
   $('[data-look]').forEach((b) => { b.onclick = () => { setLook(b.dataset.look === 'real'); dirty = true; draw(); }; });

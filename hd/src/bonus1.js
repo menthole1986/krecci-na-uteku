@@ -4,6 +4,7 @@
 // Souřadnice v kolečku: křeček běží k +x, dráhy jsou vedle sebe podél osy z, střed kolečka je v [0, R, 0].
 import { makeKit } from './kit.js';
 import { HD } from './hdset.js';
+import { bowl } from './hdbonus.js';
 import { relative, hdCage, carryCage, hdDog, heart, sawdust, toyFace } from './hdfamily.js';
 
 export const TRIP_KM = 610;
@@ -353,6 +354,7 @@ export function buildBonus1(L) {
     const tag = L.label(NAMES[other], 20.85, FLOOR + 5, -10.1, { size: 1.3, color: '#ffffff', bg: '#d6336c' });
     tag.rotation.y = -Math.PI / 2;
   }
+  bowl(L, 15, FLOOR, 8.6, 2.5, 0xff8fb8, { h: 1.2 });                // miska s vodou, za jízdy se v ní dělají kroužky
   // druhý křeček sedí u domečku a fandí
   const buddy = A.instance(other) || M.makeHamster(other);
   buddy.scale.setScalar(SIZE);
@@ -504,7 +506,7 @@ export function buildBonus1(L) {
   // zdi klece, domeček, miska a spodek kolečka; platí jen při pauze, za jízdy by křečkovi překážely
   const cageSolids = [
     [-25, FLOOR, -18, -24, 40, 18], [46, FLOOR, -18, 47, 40, 18], [-25, FLOOR, -18, 47, 40, -17], [-25, FLOOR, 17, 47, 40, 18],
-    [21, FLOOR, -14.5, 31, FLOOR + 6, -6], [20.6, FLOOR, 8.1, 25.4, FLOOR + 1.9, 12.9], [-6, FLOOR, -4.9, 6, 4, 4.9],
+    [21, FLOOR, -14.5, 31, FLOOR + 6, -6], [20.6, FLOOR, 8.1, 25.4, FLOOR + 1.9, 12.9], [12.6, FLOOR, 6.2, 17.4, FLOOR + 1.1, 11], [-6, FLOOR, -4.9, 6, 4, 4.9],
     [-13.6, FLOOR, -3.6, -8.4, FLOOR + 4.8, 3.6], [-1.4, FLOOR, -15.6, 4, FLOOR + 2.4, -12.2], [35.5, FLOOR, -10.5, 38.5, FLOOR + 3, -7.5], [-20, FLOOR, 5, -16, FLOOR + 1.2, 9],
   ].map(([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1, bouncy: false }));
   L.seedsTotal(G_total + cageSeeds.length);

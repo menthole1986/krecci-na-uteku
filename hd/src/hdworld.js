@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { HD, quality } from './hdset.js';
 import { macroTexture } from './hdnoise.js';
-import { shared, SKY_FN, CLOUD_FN, SKY_UNI } from './hdsky.js';
+import { shared, SKY_FN, CLOUD_FN, SKY_UNI, MIR_FN } from './hdsky.js';
 
 // Lambert nezná světlo z oblohy, takže se tu přidává ručně: shora modré nebe, zdola odraz od země
 export const amb = { uHdAmb: { value: 1 } };
@@ -19,9 +19,9 @@ function lawnMask(root, ground) {
   const list = []; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, any = false;
   const b = new THREE.Box3();
   for (const o of root.children) {
-    if (!o.isMesh || !o.visible || o.isInstancedMesh || (o.userData.hdSkip && !o.userData.hdWater)) continue;
+    if (!o.isMesh || !o.visible || o.isInstancedMesh || (o.userData.hdSkip && !o.userData.hdWater && !o.userData.noGrass)) continue;
     const m = o.material, box = o.geometry.type === 'BoxGeometry';
-    if (!box && !o.userData.hdWater && o.geometry.type !== 'CylinderGeometry') continue;
+    if (!box && !o.userData.hdWater && !o.userData.noGrass && o.geometry.type !== 'CylinderGeometry') continue;
     b.setFromObject(o); if (b.min.y > ground + 1.2 || b.max.y < ground - 0.06) continue;
     if (o.userData.hdWater) { const s = o.material.uniforms.uS.value; b.min.x = o.position.x - s.x * 0.97; b.max.x = o.position.x + s.x * 0.97; b.min.z = o.position.z - s.y * 0.97; b.max.z = o.position.z + s.y * 0.97; }
     const lawn = box && m.color && m.color.getHex() === 0x86c97a && b.max.y < ground + 0.3; any = any || lawn;
@@ -45,6 +45,7 @@ function lawnMask(root, ground) {
   return { t, rect: new THREE.Vector4(x0, z0, 1 / (x1 - x0), 1 / (z1 - z0)) };
 }
 
+export const trail = { value: Array.from({ length: 14 }, () => new THREE.Vector3(0, 0, -99)) };   // kudy křeček běžel: [x, z, kdy]
 export function makeGrass(renderer, root, ground) {
   const mask = lawnMask(root, ground); if (!mask) return null;
   const n = quality().grass, S = n > 8000 ? 50 : n > 4000 ? 40 : 30, blades = 5;
@@ -58,12 +59,12 @@ export function makeGrass(renderer, root, ground) {
   const nr = new Float32Array(pos.length); for (let i = 1; i < nr.length; i += 3) nr[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(nr, 3));
   const off = new Float32Array(n * 4); for (let i = 0; i < n; i++) { off[i * 4] = rnd(); off[i * 4 + 1] = rnd(); off[i * 4 + 2] = rnd() * 6.283; off[i * 4 + 3] = rnd(); }
   g.setAttribute('aO', new THREE.InstancedBufferAttribute(off, 4)); g.instanceCount = n;
-  const u = { uC: { value: new THREE.Vector4(0, 0, S, ground) }, uMask: { value: mask.t }, uRect: { value: mask.rect }, uM: { value: macroTexture(renderer) }, uPl: { value: new THREE.Vector4(0, 0, 0, 1) }, ...wind };
+  const u = { uTr: trail, uC: { value: new THREE.Vector4(0, 0, S, ground) }, uMask: { value: mask.t }, uRect: { value: mask.rect }, uM: { value: macroTexture(renderer) }, uPl: { value: new THREE.Vector4(0, 0, 0, 1) }, ...wind };
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, shared, u, amb);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aO; attribute vec2 aV; uniform vec4 uC, uRect, uPl; uniform sampler2D uMask, uM; varying vec3 vGr; ${WIND}`)
+      attribute vec4 aO; attribute vec2 aV; uniform vec4 uC, uRect, uPl; uniform vec3 uTr[14]; uniform sampler2D uMask, uM; varying vec3 vGr; ${WIND}`)
       .replace('#include <begin_vertex>', `
       float hS = uC.z; vec2 gp = aO.xy * hS; gp += floor((uC.xy - gp) / hS + 0.5) * hS;
       float ms = texture2D(uMask, (gp - uRect.xy) * uRect.zw).r, ds = length(gp - uC.xy) / (hS * 0.5); vec4 mc = texture2D(uM, gp * 0.021), m2 = texture2D(uM, gp * 0.0067);
@@ -71,6 +72,8 @@ export function makeGrass(renderer, root, ground) {
       hh *= 1.0 - 0.75 * smoothstep(0.5, 0.64, m2.r + (mc.g - 0.5) * 0.5);
       float cs = cos(aO.z), sn = sin(aO.z); vec3 lp = position; lp.xz = mat2(cs, -sn, sn, cs) * lp.xz; lp.xz *= 0.75 + hh; float v2 = aV.x * aV.x;
       vec2 wn = hdWind(gp) * v2 * hh * 0.75; vec2 aw = gp + lp.xz - uPl.xy; float pd = length(aw); vec2 bend = aw / max(pd, 0.05) * smoothstep(uPl.w * 1.25, uPl.w * 0.3, pd) * 0.6 * aV.x * step(uPl.z, uC.w + 1.0);
+      // tráva za křečkem zůstane chvíli rozhrnutá a pomalu se narovná
+      for (int i = 0; i < 14; i++) { float ta = uHdTime - uTr[i].z; if (ta > 7.0) continue; vec2 tv = gp + lp.xz - uTr[i].xy; float tl = length(tv); bend += tv / max(tl, 0.05) * smoothstep(uPl.w * 1.2, uPl.w * 0.2, tl) * 0.5 * aV.x * (1.0 - ta / 7.0); } { float bl = length(bend); bend *= min(bl, 0.75) / max(bl, 0.001); }
       vec3 transformed = vec3(gp.x + lp.x + wn.x + bend.x, uC.w + (lp.y * hh) * (1.0 - length(bend) * 0.9), gp.y + lp.z + wn.y + bend.y);
       if (hh < 0.03) transformed = vec3(0.0, -9999.0, 0.0);
       vec3 gA = mix(vec3(0.085, 0.13, 0.024), vec3(0.2, 0.22, 0.06), smoothstep(0.3, 0.7, mc.r + (m2.g - 0.5) * 0.6)); vGr = gA * mix(0.42, 1.75, aV.x) * (0.8 + aO.w * 0.45); vGr = mix(vGr, vec3(0.3, 0.27, 0.12) * aV.x, step(0.93, aO.w) * 0.7);`);
@@ -173,15 +176,15 @@ export function makeWater(rx, rz) {
     vertexShader: `uniform float uHdTime, uW; uniform vec2 uS; varying vec3 vW; varying float vR; varying vec2 vQ;
       void main() { vR = length(position.xz); vec3 p = position; p.xz *= uS; vec4 w = modelMatrix * vec4(p, 1.0); vQ = p.xz; float e = smoothstep(1.0, 0.7, vR);
         w.y += e * uW * (sin(p.x * 1.1 + uHdTime * 1.6) * 0.035 + sin(p.z * 1.6 - uHdTime * 1.9 + p.x * 0.5) * 0.03); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `varying vec3 vW; varying float vR; varying vec2 vQ; ${SKY_UNI} uniform float uW; ${SKY_FN} ${CLOUD_FN}
+    fragmentShader: `varying vec3 vW; varying float vR; varying vec2 vQ; ${SKY_UNI} uniform float uW; ${SKY_FN} ${CLOUD_FN} ${MIR_FN}
       void main() {
         vec2 g = vec2(0.0); float a = 0.0, f = 1.3, amp = 0.1; for (int i = 0; i < 8; i++) { a += 2.4; vec2 d = vec2(cos(a), sin(a)); float ph = dot(vQ, d) * f + uHdTime * (1.1 + 0.55 * sqrt(f) * 1.6); g += d * cos(ph) * exp(sin(ph) - 1.0) * amp; f *= 1.42; amp *= 0.93; }
         // kruhy na hladině
         for (int i = 0; i < 3; i++) { float k = float(i), t = uHdTime * 0.35 + k * 0.37, c = floor(t), r = fract(t) * 3.2; vec2 o = (fract(sin(vec2(c * 12.9 + k * 7.1, c * 4.1 + k * 3.7)) * 4375.5) - 0.5) * vec2(7.0, 5.0); vec2 q = vQ - o; float l = length(q); g += q / max(l, 0.01) * sin((l - r) * 14.0) * exp(-abs(l - r) * 5.0) * (1.0 - fract(t)) * 0.22; }
-        g *= uW; vec3 n = normalize(vec3(-g.x, 1.0, -g.y)), v = normalize(cameraPosition - vW), r = reflect(-v, n); r.y = abs(r.y);
-        float fr = 0.02 + 0.98 * pow(1.0 - max(dot(n, v), 0.0), 5.0); vec4 cl = hdCloud(r); vec3 sky = hdSky(r) * cl.a + cl.rgb;
+        g *= uW; g += hdRings(vW.xz, uHdTime) * 0.4 + hdDrops(vW.xz, uHdTime) * 0.16 * uHdWet.z; vec3 n = normalize(vec3(-g.x, 1.0, -g.y)), v = normalize(cameraPosition - vW), r = reflect(-v, n); r.y = abs(r.y);
+        float fr = 0.02 + 0.98 * pow(1.0 - max(dot(n, v), 0.0), 5.0); vec4 cl = hdCloud(r); vec3 sky = (hdSky(r) * cl.a + cl.rgb) * uHdNight;
         // u břehu se v hladině zrcadlí tráva a kameny
-        sky = mix(vec3(0.07, 0.09, 0.035), sky, smoothstep(0.05, 0.3, r.y));
+        sky = mix(vec3(0.07, 0.09, 0.035), sky, smoothstep(0.05, 0.3, r.y)); { vec4 mr = hdMirror(vW, g * 0.12); sky = mix(sky, mr.rgb, mr.a); }
         float dep = smoothstep(1.0, 0.35, vR); vec2 bq = vQ * 1.7 + g * 1.4; float peb = 0.7 + 0.3 * sin(bq.x * 5.0 + sin(bq.y * 4.0)) * sin(bq.y * 6.0 + sin(bq.x * 3.0));
         float ca = pow(abs(sin(bq.x * 1.7 + uHdTime * 0.6 + g.x * 5.0) + sin(bq.y * 1.9 - uHdTime * 0.5 + g.y * 5.0)) * 0.5, 5.0);
         vec3 bot = mix(vec3(0.21, 0.17, 0.1) * peb + ca * 0.1, vec3(0.012, 0.05, 0.045), dep * 0.9); vec3 c = mix(bot, sky, fr);

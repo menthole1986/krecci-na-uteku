@@ -3,11 +3,13 @@ import * as THREE from 'three';
 import { HD, quality, qualityName, stepDown } from './hdset.js';
 import { macroTexture } from './hdnoise.js';
 import { Sky, SUN, shared } from './hdsky.js';
-import { initMaterials, dress, clearPatched, refresh } from './hdmat.js';
+import { initMaterials, dress, clearPatched, refresh, detail } from './hdmat.js';
+import { LOOK, macro, windOn, heaven } from './hdbonus.js';
 import { makeGrass, makeLeaves, wind, amb } from './hdworld.js';
 import { Post } from './hdpost.js';
 import * as PPL from './hdpeople.js';
 import { roundAll } from './hdround.js';
+import * as MORE from './hdmore.js';
 
 export const fur = { value: 1 };
 let R, X, sky, post, G = null, root = null, grass = null, land = null, leaves = null, base = null, scale = 1;
@@ -21,7 +23,7 @@ function lights() {
   const out = G.outside, s = X.sun;
   if (G.noSky) { base = { sun: 2.4, fill: 0.5, hemi: 0.8, env: 0.5, ...G.light }; s.color.set((G.light && G.light.color) || 0xffffff); X.scene.environment = X.roomEnv; post.tone = 1; }
   else
-  if (HD.sky && out) { base = { sun: 6.2, fill: 0, hemi: 0.15, env: 1.25 }; s.color.set(0xfff0d8); X.scene.environment = sky.environment(); post.tone = 0.95; }
+  if (HD.sky && out) { const D = MORE.day, g = MORE.air.grey; base = { sun: 6.2 * D.k * (1 - g * 0.9), fill: 0, hemi: 0.15, env: 1.25 * D.e * (1 + g * 0.25) }; s.color.set(D.c); X.scene.environment = sky.environment(); post.tone = 0.95; }
   else if (HD.sky) { base = { sun: 2.6, fill: 0.5, hemi: 0.95, env: 0.75 }; s.color.set(0xffe6c4); X.scene.environment = X.roomEnv; post.tone = 1.0; }
   else { base = { ...TOY, hemi: G.hemiBuilt }; s.color.set(0xffe9cc); X.scene.environment = X.roomEnv; post.tone = 1; }
   apply(1);
@@ -30,7 +32,7 @@ function lights() {
 function apply(k) { X.sun.intensity = base.sun * k; X.fill.intensity = base.fill * k; X.hemi.intensity = base.hemi * k; X.scene.environmentIntensity = base.env * k; shared.uHdDim.value = G && G.level === 101 ? Math.max(0.03, (k - 0.26) / 0.74) : k; amb.uHdAmb.value = (HD.sky ? 0.55 : 0.12) * k; }
 export function dim(k) { if (!base || !HD.sky) return false; apply(k); return true; }
 
-export function leave() { PPL.clear(); PPL.reset(); if (grass) { grass.removeFromParent(); grass.userData.free(); grass = null; } if (leaves) { leaves.free(); leaves = null; } hidden.length = 0; clearPatched();
+export function leave() { MORE.clear(); PPL.clear(); PPL.reset(); if (grass) { grass.removeFromParent(); grass.userData.free(); grass = null; } if (leaves) { leaves.free(); leaves = null; } hidden.length = 0; clearPatched();
   // uklidit starý level z paměti grafiky; co je sdílené (modely), nahraje se samo znovu
   if (root) root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); if (!o.geometry) return; o.geometry.dispose(); for (const m of [].concat(o.material)) if (m && m.map && m.map.userData.kind !== 'steel') m.map.dispose(); });
   root = null; G = null; }
@@ -38,14 +40,15 @@ export function leave() { PPL.clear(); PPL.reset(); if (grass) { grass.removeFro
 export function enter(g, r) {
   G = g; root = r; G.hemiBuilt = X.hemi.intensity;
   const y = g.level === 1 && g.is3d ? -36 : 0; g.hdGround = y;
-  if (!sky) { sky = new Sky(R, macroTexture(R)); X.scene.add(sky.group); }
-  dress(root, y, !G.outside); look(); resetMeter();
+  if (!sky) { sky = new Sky(R, macroTexture(R)); X.scene.add(sky.group); } macro.value = shared.uHdMac.value = macroTexture(R);
+  dress(root, y, !G.outside); if (g.level > 100) detail(root, g.mesh); look(); resetMeter();
 }
 // nastaví vzhled podle přepínačů; volá se při startu levelu i po změně v nastavení
 export function look() {
   if (!G) return;
-  const bonus = G.level === 101, show = HD.sky && !G.noSky && (G.is3d || G.outside);
-  sky.setLevel(show, bonus ? 34 : 15, bonus ? 1 : 0);
+  const B = LOOK[G.level] || {}, show = HD.sky && (!G.noSky || !!B.sky) && (G.is3d || G.outside);
+  MORE.choose(G); if (show) sky.relight(MORE.day.d, MORE.air.grey, 0.5 + MORE.air.grey * 0.45);
+  sky.setLevel(show, B.hills || 15, B.rock || 0, B.snow || 0); heaven(...(B.tint || [1, 1, 1])); post.fin.uniforms.uTone.value.set(...(B.grade || [1, 1, 1, 1])); if (show && G.outside) { const w = MORE.day.warm, t = post.fin.uniforms.uTone.value; t.x *= w[0]; t.y *= w[1]; t.z *= w[2]; } windOn.value = HD.waves ? 1 : 0;
   shared.uHdFog.value = show ? 1 : 0; wind.uWind.value = HD.waves ? 1 : 0;
   fur.value = HD.pbr ? 1 : 0; lights();
   // původní kulaté mráčky pod novou oblohou schovat
@@ -58,7 +61,7 @@ export function look() {
   // louka za okrajem levelu, aby pod obzorem nebylo prázdno
   if (land) { land.removeFromParent(); land = null; }
   if (show && G.outside && (G.level < 100 || G.lawn || G.snow)) { landMat.color.set(G.snow ? 0xe9eef5 : 0x8b9070); land = new THREE.Mesh(landGeo, landMat); land.frustumCulled = false; land.userData.hdSkip = true; root.add(land); }
-  refresh(root); if (!HD.post && !HD.blur) post.free();
+  MORE.look(G, root, R); refresh(root); if (!['post', 'blur', 'ao', 'rays', 'dof'].some((k) => HD[k])) post.free();
   X.resize();
 }
 export const link = (sh) => Object.assign(sh.uniforms, shared);
@@ -95,7 +98,9 @@ export function render(dt, g) {
   if (sky && sky.group.visible) sky.update(dt, X.camera);
   if (land && g) land.position.set(X.camera.position.x, g.hdGround - 0.6, X.camera.position.z);
   if (grass && g) { const p = g.player, c = X.camera, d = new THREE.Vector3(); c.getWorldDirection(d); d.y = 0; d.normalize(); const S = quality().grass > 8000 ? 17 : 12; if (g.is3d) grass.userData.follow(c.position.x + d.x * S, c.position.z + d.z * S); else grass.userData.follow(p.x + 3, p.z - 5); grass.userData.player(p.x, p.z, p.y, 0.7 * (g.scale || 1)); }
-  if ((HD.post || HD.blur) && g) { const p = g.player, k = X.camera.position.distanceTo(new THREE.Vector3(p.x, p.y + 0.5, p.z)); post.render(X.scene, X.camera, dt, k + (g.scale || 1) * 0.9, g.state === 'pause'); }
+  MORE.frame(R, X.scene, X.camera, g, root, [sky && sky.group, land, grass]);
+  const cine = !!g && g.state === 'scene', rays = HD.rays && HD.sky && g && g.outside ? { light: X.sun, dir: SUN, color: X.sun.color, k: 1 - MORE.air.grey * 0.85 } : null, more = { radius: 1.1 * ((g && g.scale) || 1), sun: rays, dof: HD.dof && cine };
+  if ((HD.post || HD.blur || HD.ao || rays || more.dof) && g) { const p = g.player, k = X.camera.position.distanceTo(new THREE.Vector3(p.x, p.y + 0.5, p.z)); post.render(X.scene, X.camera, dt, k + (g.scale || 1) * 0.9, g.state === 'pause', more); }
   else R.render(X.scene, X.camera);
 }
 // čistá cena jednoho snímku v ms: vykreslí jich n za sebou a počká, až je grafika opravdu dokončí

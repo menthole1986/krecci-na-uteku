@@ -134,6 +134,20 @@ export const SURF = {
   leaf: { tile: 3.4, bump: 1.2, glsl: `
     vec3 w = worley(uv * 15.0, 15, 3), w2 = worley(uv * 27.0, 27, 13); float m = max(smoothstep(0.7, 0.1, w.x) * (0.5 + 0.5 * w.z), smoothstep(0.6, 0.1, w2.x) * 0.8 * w2.z), st = fbm(uv * 4.0, 4, 3, 7);
     h = m * 0.16; a = 0.1 + m * 0.5 + (st - 0.5) * 0.25; r = 0.85;` },
+  // ---- bonusy: sníh, písek, měsíční prach a skála; žlábky kreslí eroze
+  snow: { tile: 11, bump: 0.75, glsl: `
+    float hump = fbm(uv * 3.0, 3, 4, 2), er = erode(uv * 5.0, 5, vec2(hump - 0.5, 0.5) * 1.8, 40), gr = fbm(uv * 90.0, 90, 2, 9);
+    h = hump * 0.2 + er * 0.09 + gr * 0.02; a = 0.475 + er * 0.03 + (gr - 0.5) * 0.06 + (hump - 0.5) * 0.06; r = 0.8 + gr * 0.2;` },
+  sand: { tile: 10, bump: 1.0, glsl: `
+    float w1 = fbm(uv * 4.0, 4, 3, 5), rp = sin((uv.y * 15.0 + (w1 - 0.5) * 3.2) * 6.2832), er = erode(uv * 5.0, 5, vec2(w1 - 0.5, 0.4) * 2.2, 40), gr = fbm(uv * 110.0, 110, 2, 9); vec3 w = worley(uv * 30.0, 30, 8); float peb = smoothstep(0.24, 0.08, w.x) * step(0.86, w.z);
+    h = rp * 0.035 + er * 0.07 + gr * 0.03 + peb * 0.05; a = 0.465 + rp * 0.03 + er * 0.06 + (gr - 0.5) * 0.24 - peb * 0.14; r = 0.95 - peb * 0.3;` },
+  moon: { tile: 16, bump: 1.1, glsl: `
+    float hump = fbm(uv * 4.0, 4, 4, 2), er = erode(uv * 6.0, 6, vec2(hump - 0.5, 0.3) * 2.4, 40), gr = fbm(uv * 100.0, 100, 3, 9), cr = 0.0;
+    for (int i = 0; i < 2; i++) { float n = i == 0 ? 7.0 : 19.0; vec3 w = worley(uv * n, int(n), 60 + i); float q = w.x / (0.16 + 0.26 * w.z); cr += (smoothstep(1.35, 1.0, q) * smoothstep(0.7, 1.0, q) * 0.5 - smoothstep(1.0, 0.2, q)) / (1.0 + float(i) * 1.6); }
+    h = hump * 0.25 + er * 0.09 + cr * 0.2 + gr * 0.04; a = 0.46 + er * 0.08 + cr * 0.07 + (gr - 0.5) * 0.2; r = 0.96;` },
+  rock: { tile: 7, bump: 1.2, glsl: `
+    float hump = fbm(uv * 3.0, 3, 5, 2), er = erode(uv * 5.0, 5, vec2(hump - 0.5, 0.6) * 2.8, 40), gr = fbm(uv * 70.0, 70, 3, 9); vec3 w = worley(uv * 6.0 + (hump - 0.5) * 0.0, 6, 33); float ck = smoothstep(0.05, 0.0, w.y - w.x);
+    h = hump * 0.25 + er * 0.14 + gr * 0.04 - ck * 0.08; a = 0.46 + er * 0.16 + (gr - 0.5) * 0.3 - ck * 0.16; r = 0.9 + gr * 0.1;` },
 };
 
 let quad = null, qScene = null, qCam = null;
