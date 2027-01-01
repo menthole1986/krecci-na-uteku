@@ -15,7 +15,8 @@ export class Post {
     const LIN = 'uniform highp sampler2D td; uniform float uNear, uFar; float lin(float z) { return uNear * uFar / (uFar - z * (uFar - uNear)); }', JIT = 'float jit() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); }';
     // měkké stíny v koutech: kolik okolních míst zakrývá světlo. Počítá se v polovičním rozlišení z hloubky obrazu.
     this.aoM = Q({ td: { value: null }, uNear: { value: 0.1 }, uFar: { value: 300 }, uP: { value: new THREE.Vector2() }, px: { value: new THREE.Vector2() }, uR: { value: 1 } }, `${LIN} ${JIT} uniform vec2 uP, px; uniform float uR;
-      vec3 pos(vec2 u) { float l = lin(texture2D(td, u).r); return vec3((u * 2.0 - 1.0) * uP * l, -l); }
+      // poloha se počítá ze středu bodu, ze kterého je hloubka opravdu přečtená; jinak se řádky na šikmé podlaze rozejdou a vzniknou vodorovné pruhy
+      vec3 pos(vec2 u) { vec2 z = vec2(textureSize(td, 0)); u = (floor(u * z + 0.25) + 0.5) / z; float l = lin(texture2D(td, u).r); return vec3((u * 2.0 - 1.0) * uP * l, -l); }
       void main() { vec3 p = pos(vUv); float l = -p.z; if (l > 90.0) { gl_FragColor = vec4(1.0, l, 0.0, 1.0); return; }
         vec3 a = pos(vUv + vec2(px.x, 0.0)) - p, b = p - pos(vUv - vec2(px.x, 0.0)), c = pos(vUv + vec2(0.0, px.y)) - p, d = p - pos(vUv - vec2(0.0, px.y)); vec3 n = normalize(cross(abs(a.z) < abs(b.z) ? a : b, abs(c.z) < abs(d.z) ? c : d));
         float rs = min(0.13, uR / (l * uP.y) * 0.5), rot = jit() * 6.2831853, o = 0.0;
