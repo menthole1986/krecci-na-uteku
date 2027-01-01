@@ -54,7 +54,7 @@ let MODE = '3d';                  // '3d' pohled zezadu, '2d' pohled z boku
 let LEVEL = 1;
 // Číslo verze je vidět na úvodní obrazovce. Při každé změně hry ho zvyš: prostřední číslo za nový level
 // nebo větší novinku, poslední za úpravy a opravy. Píše ho skript, takže ukazuje to, co se opravdu načetlo.
-const VERSION = 'HD 1.6';
+const VERSION = 'HD 1.6.1';
 document.getElementById('version').textContent = `verze ${VERSION}`;
 let SECTION = 'story';            // 'story' je příběh, 'bonus' jsou levely navíc
 const BONUS_INTRO = 100, BONUS1 = 101;   // bonusové levely mají čísla od 100, jsou jen ve 3D
@@ -80,7 +80,8 @@ const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 300);
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 0.95;
 // měkké světlo z okolí, aby materiály nebyly ploché
-const roomEnv = scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const makeEnv = () => new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const roomEnv = scene.environment = makeEnv();
 scene.environmentIntensity = 0.3;
 const hemi = new THREE.HemisphereLight(0xfff4e6, 0x8d8078, 0.55);
 scene.add(hemi);
@@ -1384,6 +1385,11 @@ $('btn-pause').onclick = () => {
   G.state = 'pause'; setInputEnabled(false); show('pause');
 };
 $('btn-resume').onclick = () => { G.state = 'play'; setInputEnabled(true); show(null); };
+// Telefon může hře vzít grafiku (málo paměti, dlouhá pauza na pozadí): hra se zastaví, po obnovení se vzhled spočítá znovu.
+let lost = 0;
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); $('btn-pause').onclick(); lost = setInterval(() => { if (!document.hidden && ++lostFor > 8) location.reload(); }, 1000); });
+let lostFor = 0;
+canvas.addEventListener('webglcontextrestored', () => { clearInterval(lost); lostFor = 0; HDFX.restore(makeEnv()); });
 bindGfx((from) => { drawArt(); show(from); }, () => show('gfx'), () => (G && G.state === 'pause' ? 'pause' : 'title'));
 $('btn-quit').onclick = () => { leaveGame(); openList(); };
 $('btn-again').onclick = () => { startLevel(chosen, G ? G.level : 1); show(null); };

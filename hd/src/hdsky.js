@@ -217,14 +217,14 @@ export class Sky {
     const s = new THREE.Scene(), m = this.dome.material.clone(); m.uniforms = { ...this.dome.material.uniforms, uDisc: { value: 0 }, uHdDim: { value: 1 }, uHdNight: { value: new THREE.Vector3(1, 1, 1) } };
     s.add(new THREE.Mesh(this.dome.geometry, m));
     const ground = new THREE.Mesh(new THREE.CircleGeometry(150, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 0.21, 0.13) })); ground.position.y = -6; s.add(ground);
-    const p = new THREE.PMREMGenerator(this.r); this.env = p.fromScene(s, 0.02, 0.1, 400).texture; p.dispose();
+    const p = new THREE.PMREMGenerator(this.r); this.envRt = p.fromScene(s, 0.02, 0.1, 400); this.env = this.envRt.texture; p.dispose(); ground.geometry.dispose(); ground.material.dispose(); m.dispose();
     return this.env;
   }
   // jiná denní doba nebo počasí: přepočítá se nebe, mraky i světlo z nebe
   relight(d, grey, cover) {
     const key = [...d, grey, cover].join(); if (key === this.key) return; this.key = key;
     SUN.set(...d).normalize(); this.lutMat.uniforms.uGrey.value = grey; drawTo(this.r, this.lutMat, this.lut); this.stale = true; this.cm = this.cm || cloudMat(); this.cm.uniforms.uCover.value = cover;
-    if (this.env) { this.env.dispose(); this.env = null; }
+    if (this.env) { this.envRt.dispose(); this.env = this.envRt = null; }   // uvolnit celý obraz, samotná textura by v paměti grafiky zůstala
   }
   setLevel(on, hills, rock, snow = 0) {
     this.group.visible = on; this.hills.visible = on && HD.erosion && hills > 0;

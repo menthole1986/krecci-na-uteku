@@ -29,7 +29,8 @@ let roofCam = null, roofRt = null, roofMat = null, roofKey = null;
 const SPAN = 150;
 function roofs(R, scene, root, p) {
   if (!air.wet) { shared.uHdRoofP.value.w = 0; return; }
-  const gx = Math.round(p.x / 30) * 30, gz = Math.round(p.z / 30) * 30, key = gx + ':' + gz; if (key === roofKey) return; roofKey = key;
+  if (roofKey && Math.abs(p.x - roofKey[0]) < 24 && Math.abs(p.z - roofKey[1]) < 24) return;   // přesah, ať se na hranici nepřepíná tam a zpátky
+  const gx = Math.round(p.x / 30) * 30, gz = Math.round(p.z / 30) * 30; roofKey = [gx, gz];
   const y = shared.uHdWet.value.w;
   if (!roofCam) { roofCam = new THREE.OrthographicCamera(-SPAN / 2, SPAN / 2, SPAN / 2, -SPAN / 2, 0, 100); roofCam.up.set(0, 0, -1); roofRt = new THREE.WebGLRenderTarget(256, 256, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); roofRt.depthTexture = new THREE.DepthTexture(256, 256, THREE.UnsignedIntType); roofMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); }
   roofCam.position.set(gx, y + 90, gz); roofCam.lookAt(gx, y, gz);
@@ -151,6 +152,7 @@ function drip(m) {
 // ---------- připojení k levelu
 let mine = [];
 export function clear() { for (const o of mine) { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); if (o.dispose) o.dispose(); } mine = []; prints = rain = big = null; water = []; things = []; furs = []; boxes = []; roofKey = null; shared.uHdMirP.value.x = 0; for (const v of shared.uHdRip.value) v.z = -99; for (const v of trail.value) v.z = -99; }
+export function forget() { roofCam = roofRt = roofMat = roofKey = mir = null; shared.uHdMir.value = shared.uHdRoof.value = null; }
 export function look(G, root, R) {
   clear(); const add = (o) => { mine.push(o); root.add(o); return o; }; root.updateMatrixWorld(true); const bb = new THREE.Box3();
   root.traverse((o) => {

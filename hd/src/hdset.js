@@ -4,6 +4,8 @@ export const FX = ['erosion', 'pbr', 'waves', 'sky', 'clouds', 'post', 'blur', '
 const DEF = { erosion: true, pbr: true, waves: true, sky: true, clouds: true, post: true, blur: true, ao: true, tracks: true, rays: true, weather: true, mirror: true, dof: true, day: true, quality: 'auto', fps: true };
 export const HD = { ...DEF };
 try { Object.assign(HD, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* bez paměti se jede z výchozích hodnot */ }
+// Hračka uložená ve starší verzi: nové efekty se k ní nesmí samy zapnout
+if (!FX.slice(0, 7).some((k) => HD[k]) && FX.slice(7).every((k) => HD[k])) for (const k of FX) HD[k] = false;
 { // pro měření: ?fx=pbr,sky&q=low v adrese přebije uložené nastavení
   const q = new URLSearchParams(location.search);
   if (q.has('fx')) { const on = q.get('fx').split(','); for (const k of FX) HD[k] = on.includes(k) || on[0] === 'all'; }

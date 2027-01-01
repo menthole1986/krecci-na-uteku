@@ -167,6 +167,8 @@ export function drawTo(renderer, material, target) {
 export const FULL = 'varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
 const cache = new Map();
+// grafika se ztratila a obnovila: vypočítané povrchy jsou pryč, při dalším použití vzniknou znovu
+export function forget() { cache.clear(); macro = null; }
 export function surfTexture(renderer, name, size) {
   const key = name + size;
   if (cache.has(key)) return cache.get(key);

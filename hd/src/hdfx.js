@@ -1,7 +1,7 @@
 // Spojení verze HD se hrou: světla, obloha, příroda, dokončení obrazu, hlídání plynulosti.
 import * as THREE from 'three';
 import { HD, quality, qualityName, stepDown } from './hdset.js';
-import { macroTexture } from './hdnoise.js';
+import { macroTexture, forget as forgetNoise } from './hdnoise.js';
 import { Sky, SUN, shared } from './hdsky.js';
 import { initMaterials, dress, clearPatched, refresh, detail } from './hdmat.js';
 import { LOOK, macro, windOn, heaven } from './hdbonus.js';
@@ -12,7 +12,7 @@ import { roundAll } from './hdround.js';
 import * as MORE from './hdmore.js';
 
 export const fur = { value: 1 };
-let R, X, sky, post, G = null, root = null, grass = null, land = null, leaves = null, base = null, scale = 1;
+let R, X, sky, post, G = null, root = null, grass = null, land = null, leaves = null, base = null, scale = 1, lower = false;
 const hidden = [], landGeo = new THREE.CircleGeometry(320, 40).rotateX(-Math.PI / 2), landMat = new THREE.MeshLambertMaterial({ color: 0x8b9070 });
 const TOY = { sun: 1.9, fill: 0.7, env: 0.3 };
 
@@ -32,7 +32,7 @@ function lights() {
 function apply(k) { X.sun.intensity = base.sun * k; X.fill.intensity = base.fill * k; X.hemi.intensity = base.hemi * k; X.scene.environmentIntensity = base.env * k; shared.uHdDim.value = G && G.level === 101 ? Math.max(0.03, (k - 0.26) / 0.74) : k; amb.uHdAmb.value = (HD.sky ? 0.55 : 0.12) * k; }
 export function dim(k) { if (!base || !HD.sky) return false; apply(k); return true; }
 
-export function leave() { MORE.clear(); PPL.clear(); PPL.reset(); if (grass) { grass.removeFromParent(); grass.userData.free(); grass = null; } if (leaves) { leaves.free(); leaves = null; } hidden.length = 0; clearPatched();
+export function leave() { if (lower) { lower = false; if (stepDown()) scale = Math.max(scale, 0.8); } MORE.clear(); PPL.clear(); PPL.reset(); if (grass) { grass.removeFromParent(); grass.userData.free(); grass = null; } if (leaves) { leaves.free(); leaves = null; } hidden.length = 0; clearPatched();
   // uklidit starý level z paměti grafiky; co je sdílené (modely), nahraje se samo znovu
   if (root) root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); if (!o.geometry) return; o.geometry.dispose(); for (const m of [].concat(o.material)) if (m && m.map && m.map.userData.kind !== 'steel') m.map.dispose(); });
   root = null; G = null; }
@@ -40,7 +40,7 @@ export function leave() { MORE.clear(); PPL.clear(); PPL.reset(); if (grass) { g
 export function enter(g, r) {
   G = g; root = r; G.hemiBuilt = X.hemi.intensity;
   const y = g.level === 1 && g.is3d ? -36 : 0; g.hdGround = y;
-  if (!sky) { sky = new Sky(R, macroTexture(R)); X.scene.add(sky.group); } macro.value = shared.uHdMac.value = macroTexture(R);
+  makeSky();
   dress(root, y, !G.outside); if (g.level > 100) detail(root, g.mesh); look(); resetMeter();
 }
 // nastaví vzhled podle přepínačů; volá se při startu levelu i po změně v nastavení
@@ -68,8 +68,22 @@ export const link = (sh) => Object.assign(sh.uniforms, shared);
 export const furShells = () => quality().fur;
 
 // ---------- plynulost: měří se jen při hře. V automatické kvalitě se podle ní mění rozlišení.
-const meter = { n: 0, t: 0, worst: 0, fps: 0, hold: 0, tried: null, stuck: false, slow: 0 };
-export function resetMeter() { Object.assign(meter, { n: 0, t: 0, worst: 0, hold: 4, tried: null, stuck: false, slow: 0 }); scale = 1; }
+// Za hry se mění jen ostrost. Méně trávy a detailů přijde až s dalším levelem, aby se svět nepřestavoval před očima.
+// Co se hra o telefonu naučila (scale, cap), platí i v dalších levelech.
+const meter = { cap: 0, n: 0, t: 0, worst: 0, fps: 0, hold: 0, tried: null, slow: 0 };
+export function resetMeter(fresh) {
+  if (meter.tried) scale = meter.tried.scale;   // rozdělané zkoušení se nepočítá
+  Object.assign(meter, { n: 0, t: 0, worst: 0, hold: 4, tried: null, slow: 0 }); if (fresh) { scale = 1; meter.cap = 0; lower = false; } if (X) X.resize();
+}
+// Telefon zahodil grafiku (málo paměti, dlouho na pozadí). Po obnovení se musí znovu spočítat všechno, co vzniklo přímo v ní.
+export function restore(roomEnv) {
+  X.roomEnv = roomEnv; X.scene.environment = roomEnv; forgetNoise(); MORE.forget(); post.free(); X.sun.shadow.map = null;
+  if (sky) { sky.group.removeFromParent(); sky = null; shared.uHdCloudA.value = shared.uHdCloudB.value = null; }
+  if (HD.quality === 'auto') lower = true;   // příště s menší spotřebou paměti
+  if (G) { makeSky(); look(); }
+  resetMeter();
+}
+function makeSky() { if (!sky) { sky = new Sky(R, macroTexture(R)); X.scene.add(sky.group); } macro.value = shared.uHdMac.value = macroTexture(R); }
 function measure(dt) {
   meter.n++; meter.t += dt; meter.worst = Math.max(meter.worst, dt);
   if (meter.t < 1) return;
@@ -80,14 +94,14 @@ function measure(dt) {
   if (meter.hold > 0) { meter.hold--; return; }
   if (meter.tried) {
     // zmenšení obrazu nepomohlo: plynulost drží něco jiného (třeba úsporný režim telefonu na 30), vrátíme ostrost
-    if (fps < meter.tried.fps * 1.15) { scale = meter.tried.scale; meter.stuck = true; X.resize(); }
+    if (fps < meter.tried.fps * 1.15) { scale = meter.tried.scale; meter.cap = fps; X.resize(); }
     meter.tried = null; meter.hold = 2; return;
   }
-  meter.slow = fps < 50 ? meter.slow + 1 : 0;
-  if (meter.slow >= 2 && !meter.stuck) {
+  meter.slow = fps < (meter.cap ? meter.cap * 0.8 : 50) ? meter.slow + 1 : 0;
+  if (meter.slow >= 3) {
     meter.slow = 0;
     if (scale > 0.6) { meter.tried = { fps, scale }; scale = Math.max(0.55, scale * (fps < 35 ? 0.72 : 0.85)); meter.hold = 1; X.resize(); }
-    else if (stepDown()) { scale = 0.9; meter.hold = 4; look(); }
+    else lower = true;
   }
 }
 export function sunAt(p) { if (!HD.sky || !G || !G.outside) return false; X.sun.position.set(p.x + SUN.x * 34, p.y + SUN.y * 34, p.z + SUN.z * 34); return true; }
