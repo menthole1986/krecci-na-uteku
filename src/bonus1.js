@@ -512,7 +512,7 @@ export function buildBonus1(L) {
   const SIDE_CAM = [-15, 9, 29, 3, 2.4, 2], LAND = [3, 10.5];
   const spin = (dt) => { wOff -= (wVel * dt) / R; wheel.rotation.z = -d / R + wOff; };
   // animace: kolečko dojede, křeček vyskočí otevřenou stranou ven na piliny
-  let from = null, step1 = 0, speed0 = 0, smashed = 0;
+  let from = null, step1 = 0, cfg0 = null, smashed = 0;
   const outScene = {
     cam: SIDE_CAM,
     begin({ p, G }) { from = [p.x, p.y, p.z]; G.camRoll = 0; G.hints = []; wVel = lastV; step1 = 0; station.visible = true; for (const g of trees) g.visible = g.position.z < 0; },
@@ -532,7 +532,7 @@ export function buildBonus1(L) {
       for (const sd of cageSolids) G.solids.push(sd);
       for (const sd of cageSeeds) sd.m.visible = !sd.got;
       for (const m of bowlSeeds) m.visible = false;           // v misce zůstanou jen ta, která se dají sebrat
-      speed0 = G.cfg.speed; G.cfg.speed = speed0 * 1.45;      // klec je velká, ať se po ní běhá svižně
+      cfg0 = G.cfg; G.cfg = { ...cfg0, speed: cfg0.speed * 1.45 };      // klec je velká, ať se po ní běhá svižně; kopie, aby zrychlení nezůstalo v dalších levelech
       p.vx = p.vy = p.vz = 0; p.y = FLOOR; p.hx = 1; p.hz = 0; G.cam.yaw = 0; G.cam.pitch = 0.34;
       G.cp = { x: LAND[0], y: FLOOR, z: LAND[1], yaw: 0 };
       return true;
@@ -545,7 +545,7 @@ export function buildBonus1(L) {
     begin({ p, G }) {
       for (const sd of cageSolids) { const i = G.solids.indexOf(sd); if (i >= 0) G.solids.splice(i, 1); }
       for (const sd of cageSeeds) sd.tip.visible = false;
-      G.hints = []; p.y = FLOOR; step2 = 0; wVel = 0; G.cfg.speed = speed0;
+      G.hints = []; p.y = FLOOR; step2 = 0; wVel = 0; G.cfg = cfg0;
     },
     step(dt, { p, G, t, walkTo, toast, sfx }) {
       if (step2 === 0) {
