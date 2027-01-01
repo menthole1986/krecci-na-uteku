@@ -12,6 +12,7 @@ CUT = {
     'brusle': (392, 2, 25, 2, ''), 'jidelna': (624, 43, 30, 2, ''), 'smazeni': (1676, 10, 28, 1, 'acompressor=threshold=-40dB:ratio=3:attack=2:release=80,'), 'vitr': (904, 67, 30, 2, ''), 'podvodou': (3430, 29.5, 28, 1, ''),
     'hodiny': (1567, 1, 0, 1, ''), 'noc': (426, 0.3, 7.2, 1, 'highpass=f=8000,highpass=f=8000,asetrate=12000,aresample=48000,'),   # hmyz zní na 16 kHz, dětem by pískal v uších; o dvě oktávy níž je z něj cvrček
     'vlny': (1446, 70, 30, 2, ''), 'zaby': (997, 55.5, 28, 1, ''), 'draha': (1453, 5, 33, 2, 'dynaudnorm=f=400:g=15:m=6,'),
+    'motor': (3099, 100, 18, 1, 'highpass=f=80,equalizer=f=256:t=q:w=1:g=6,equalizer=f=384:t=q:w=1:g=5,volume=18dB,asoftclip=type=tanh,lowpass=f=1800,'),   # z téže nahrávky úsek, kde je nejvíc slyšet motor; přibarvený, aby hrál i z reproduktoru telefonu
     'holubi': (476, 0, 2.3, 1, ''), 'prujezd': (3539, 2.5, 16.5, 2, ''), 'potlesk': (19, 0.25, 9, 2, ''),
 }
 ONCE = {'holubi': (0.01, 0.3), 'prujezd': (0.8, 2), 'potlesk': (0.1, 3)}   # co zazní jednou: náběh a doznění

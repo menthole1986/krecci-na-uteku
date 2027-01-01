@@ -59,7 +59,7 @@ export function buildLevel1(L) {
   door(L, 58.5, 0, 0xffffff, 'Natálka a Terezka');
 
   L.hint(2, 13, touch ? 'Páčkou vlevo běž, tlačítkem ↟ skoč.' : 'Šipkami běž, mezerníkem skoč.');
-  L.hint(22, 31, touch ? 'Pavouk! Tlačítkem ● po něm střílej semínka.' : 'Pavouk! Klávesou X po něm střílej semínka.');
+  L.hint(22, 31, touch ? 'Pavouk! Tlačítkem ● po něm střílej semínka.' : 'Pavouk! Pravým Shiftem po něm střílej semínka.');
   L.hint(33, 45, 'Na posteli se skáče moc vysoko. Zkus doskočit na poličku!');
 
   for (const x of [8.5, 9.5, 10.5]) L.seed(x, 6.6);

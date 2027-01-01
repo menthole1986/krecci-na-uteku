@@ -57,7 +57,7 @@ let MODE = '3d';                  // '3d' pohled zezadu, '2d' pohled z boku
 let LEVEL = 1;
 // Číslo verze je vidět na úvodní obrazovce. Při každé změně hry ho zvyš: prostřední číslo za nový level
 // nebo větší novinku, poslední za úpravy a opravy. Píše ho skript, takže ukazuje to, co se opravdu načetlo.
-const VERSION = 'HD 2.0';
+const VERSION = 'HD 2.0.2';
 document.getElementById('version').textContent = `verze ${VERSION}`;
 let SECTION = 'story';            // 'story' je příběh, 'bonus' jsou levely navíc
 const BONUS_INTRO = 100, BONUS1 = 101;   // bonusové levely mají čísla od 100, jsou jen ve 3D
@@ -693,7 +693,8 @@ function makeApi(G) {
 // ---------- HUD a obrazovky
 function drawHud() {
   let h = '';
-  for (let i = 0; i < G.cfg.hearts; i++) h += i < G.hearts ? '♥' : '<span class="lost">♥</span>';
+  if (G.hearts > 10) h = `♥ × ${G.hearts}`;   // mrkví se dá nasbírat víc srdíček, než se vejde vedle sebe
+  else for (let i = 0; i < Math.max(G.cfg.hearts, G.hearts); i++) h += i < G.hearts ? '♥' : '<span class="lost">♥</span>';
   $('hud-hearts').innerHTML = h;
   $('hud-seeds').textContent = `${G.seeds}/${G.seedsTotal}`;
 }
@@ -1018,7 +1019,7 @@ function update(dt) {
     k.got = true;
     levelRoot.remove(k.mesh);
     if (k.type === 'seed') { G.seeds++; sfx.seed(); HDFX.sparkle(k.x, k.y, k.z || 0); }
-    else { G.hearts = Math.min(G.cfg.hearts, G.hearts + 1); sfx.heal(); burst(k.x, k.y, k.z || 0, 0xff4f7b, 6); }
+    else { G.hearts++; sfx.heal(); burst(k.x, k.y, k.z || 0, 0xff4f7b, 6); }
     drawHud();
   }
   G.pickups = G.pickups.filter((k) => !k.got);

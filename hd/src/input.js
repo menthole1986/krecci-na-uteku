@@ -15,7 +15,7 @@ const MAP = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'jump',
   KeyX: 'shoot', KeyJ: 'shoot', KeyF: 'shoot',
   KeyQ: 'camL', KeyE: 'camR',
-  KeyC: 'spin', KeyK: 'spin', ShiftLeft: 'spin', ShiftRight: 'spin',
+  KeyC: 'spin', KeyK: 'spin', ShiftLeft: 'spin', ShiftRight: 'shoot',
 };
 
 export function set(name, value) {

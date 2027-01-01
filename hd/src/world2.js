@@ -5,6 +5,7 @@ import { HD } from './hdset.js';
 import { hdCar, empty } from './hdcar.js';
 import { facade, faceUV, binMesh } from './hdlife.js';
 import { makeWater } from './hdworld.js';
+import * as SND from './hdsound.js';
 export function buildWorld2(L) {
   const { THREE, M, hard, touch } = L;
   const N = -Math.PI / 2, E = 0, W = Math.PI;   // kam se dívá kamera
@@ -466,7 +467,7 @@ export function buildWorld2(L) {
         } else if (ph === 3) {                                                      // dveře se zavřou
           const k = Math.min(1, (t - t0) / 0.5);
           door.position.z = door.userData.z + (R ? 4.3 : 3) * (1 - k);
-          if (k >= 1) { ph = 4; t0 = t; sfx.ding(); }
+          if (k >= 1) { ph = 4; t0 = t; sfx.ding(); SND.once('prujezd', p, 0.7, 60, 7); }
         } else {                                                                    // tramvaj odjíždí
           const d = (t - t0) * 16 * dt;
           for (const tr of trams) tr.position.z -= d;

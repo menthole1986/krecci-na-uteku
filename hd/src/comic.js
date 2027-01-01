@@ -370,7 +370,7 @@ export function tripPanels() {
   return shots([
     { svg: map, text: 'Z Prahy do Lemešan je to 610 kilometrů. Skoro sedm hodin v autě!' },
     { svg: cageArt, text: 'Co budou křečci celou cestu dělat? Přece běhat v kolečku!' },
-    { svg: rules, text: 'Pozor na chuchvalce pilin! Uhni jim do strany, přeskoč je, nebo je rozbij otočkou. Sbírej semínka, mrkev vrací srdíčko.' },
+    { svg: rules, text: 'Pozor na chuchvalce pilin! Uhni jim do strany, přeskoč je, nebo je rozbij otočkou. Sbírej semínka, mrkev přidá srdíčko.' },
   ], [mapHd, photo('t2', '', 'in'), rulesHd]);
 }
 

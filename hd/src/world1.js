@@ -404,7 +404,7 @@ export function buildWorld1(L) {
   lampa(11.5, 13.4, -23.5, 14.5, 16, -20.5);
   picture(0.36, 10.4, -32, 3.2, 3.2, 'heart', 'w');
   L.zone(11.5, 0, -10, 4.5, N);
-  L.tip(0.5, -43.5, 26, -6.5, 0, touch ? 'Pavouk! Tlačítkem ● střílíš semínka, tlačítkem ⟳ se roztočíš.' : 'Pavouk! Klávesou X střílíš semínka, klávesou C se roztočíš.');
+  L.tip(0.5, -43.5, 26, -6.5, 0, touch ? 'Pavouk! Tlačítkem ● střílíš semínka, tlačítkem ⟳ se roztočíš.' : 'Pavouk! Pravým Shiftem střílíš semínka, klávesou C se roztočíš.');
   L.roamer(11, 0, -22, [3, -40, 20, -10], false);
   if (hard) L.roamer(14, 0, -34, [3, -40, 20, -10], true);
   for (let z = -10; z >= -40; z -= 6) L.seed(z < -20 ? 10 : 11.5, 1, z);

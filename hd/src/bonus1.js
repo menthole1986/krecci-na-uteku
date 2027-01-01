@@ -724,7 +724,7 @@ export function buildBonus1(L) {
       } else if (dz < 1.6 && Math.abs(it.h - (p.y + 0.8)) < 1.4) {
         it.got = true; it.mesh.visible = false;
         if (it.type === 'seed') { G.seeds++; sfx.seed(); }
-        else { G.hearts = Math.min(G.cfg.hearts, G.hearts + 1); sfx.heal(); }
+        else { G.hearts++; sfx.heal(); }
         hud();
       }
     }

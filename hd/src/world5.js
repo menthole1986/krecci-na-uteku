@@ -6,6 +6,7 @@ import { W5, HD } from './hdset.js';
 import { grow } from './hdcar.js';
 import { relative, heart, reunion } from './hdfamily.js';
 import { cesta } from './hdcesta.js';
+import * as SND from './hdsound.js';
 
 export function buildWorld5(L) {
   const { THREE, M, hard } = L;
@@ -222,7 +223,7 @@ export function buildWorld5(L) {
       add(M.box(4.6, 0.5, 33, 0x8c9399), 7.5); add(M.box(4.2, 1.2, 30, 0x1d1f22), 0.7);
       add(M.box(3.6, 1.6, 0.2, 0x26323d), 5.6, -17.05); add(M.box(1.4, 0.5, 0.2, 0xfff3b0), 2.2, -17.05);
     } else { mesh = carMesh(nextColor()); if (C) C.polish(mesh); }
-    L.put(mesh, 0, -50, 0);
+    L.put(mesh, 0, -50, 0); if (kind === 'tram') SND.tram(mesh);
     haz.push({ type: 'move', s0, s: s0, off: kind === 'tram' ? (HD.pbr ? -10.2 : -6) : HD.pbr ? -10.2 : -6.6, len: kind === 'tram' ? (HD.pbr ? 29.5 : 17.4) : HD.pbr ? 11 : 5.4, wid: kind === 'tram' ? (HD.pbr ? 5.1 : 2.9) : HD.pbr ? 4.5 : 2.5, speed: kind === 'tram' ? 11 : 14, mesh, on: false, end: kind === 'tram' ? segS[2] + 8 : 0 });
   };
 

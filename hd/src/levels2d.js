@@ -6,6 +6,7 @@ import { grow, towbar, empty } from './hdcar.js';
 import { flatFacade, pigeon, bench2 } from './hdlife.js';
 import { bikeModel, schoolKid } from './hdpeople.js';
 import { relative, heart, reunion } from './hdfamily.js';
+import * as SND from './hdsound.js';
 
 const SKY = 0xa9d4f2, GRASS = 0x86c97a, ROAD = 0x5d6168, BRICK = 0xb07f68, PAVE = 0xcdb184, COBBLE = 0xa8a39b, CREAM = 0xe8d9c4;
 
@@ -280,7 +281,7 @@ export function buildSide2(L0) {
       if (ph === 3) {
         const k = Math.min(1, (t - t0) / 0.45);
         door[0].position.x = -2.45 + k * 1.6; door[1].position.x = 2.45 - k * 1.6;
-        if (k >= 1) { ph = 4; t0 = t; sfx.ding(); }
+        if (k >= 1) { ph = 4; t0 = t; SND.once('prujezd', p, 0.7, 60, 7); sfx.ding(); }
       }
       if (ph === 4) { const u = t - t0; tram.position.x = TX + 7 * u * u; return u > 2.2; }
       return false;
@@ -716,7 +717,7 @@ export function buildSide5(L0) {
     else { mesh = T.carMesh(T.nextColor()); mesh.rotation.y = Math.PI / 2; }
     return { mesh: L.decor(mesh, x, 0, isTram ? -4.45 : -8.6 + 2), x0: x, x, isTram };
   });
-  for (const t of traffic) { if (!t.isTram) t.mesh.position.z = -6.6; if (HD.pbr) t.mesh.position.z = -50; }
+  for (const t of traffic) { if (!t.isTram) t.mesh.position.z = -6.6; else if (!HD.pbr) SND.tram(t.mesh); if (HD.pbr) t.mesh.position.z = -50; }
 
   // semínka v obloucích nad nástrahami a po zemi mezi nimi
   for (const h of haz) for (const [dx, y] of [[-2.2, 2.2], [0, 3.1], [2.2, 2.2]]) L0.seed(h.x + dx, y);
