@@ -102,15 +102,17 @@ export class Sada {
     this.m.clear(); return g;
   }
 }
+const cis = (v) => typeof v === 'string' ? v : v.toFixed(1);   // rozměr místnosti může být i výraz do shaderu
+// sv.mat: druhy, které stačí levnější matný materiál bez odlesků, sv.okoli je pak jejich světlo z místnosti
 // materiál povrchu; stejný druh ve stejné místnosti sdílí program
 export function povrch(kind, sv, o = {}) {
-  const d = { ...DRUH[kind], ...o }, R = debug.R, ultra = !!quality().ultra, vz = ['papir', 'latka', 'plet', 'vlna', 'plast', 'tapeta', 'plech'].includes(kind), m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: d.k || 0, side: d.d ? THREE.DoubleSide : THREE.FrontSide }); m.normalMap = surfTexture(R, d.s, quality().tex); MAC.value = macroTexture(R); m.userData.hdInfo = { own: true }; m.name = 'b-' + kind; if (sv.env) { m.envMap = sv.env(); m.envMapIntensity = 1; }
+  const d = { ...DRUH[kind], ...o }, R = debug.R, ultra = !!quality().ultra, vz = ['papir', 'latka', 'plet', 'vlna', 'plast', 'tapeta', 'plech'].includes(kind), lev = !!sv.mat && sv.mat.test(kind), side = d.d ? THREE.DoubleSide : THREE.FrontSide, m = lev ? new THREE.MeshLambertMaterial({ vertexColors: true, side }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: d.k || 0, side }); m.normalMap = surfTexture(R, d.s, quality().tex); MAC.value = macroTexture(R); m.userData.hdInfo = { own: true }; m.name = 'b-' + kind; if (sv.env && !lev) { m.envMap = sv.env(); m.envMapIntensity = 1; }
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, shared, sv.u); sh.uniforms.uSaM = MAC;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n attribute vec2 aM; varying vec2 vSa;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vSa = aM;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n varying vec2 vSa; uniform sampler2D uSaM; vec3 saW, saN; float saRo, saMe; ${vz ? VZOR : ''} ${sv.glsl}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        saW = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz; vec4 saT = texture2D(normalMap, vNormalMapUv); saMe = metalness; saRo = 1.0;
+        saW = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz; vec4 saT = texture2D(normalMap, vNormalMapUv); saMe = ${lev ? '0.0' : 'metalness'}; saRo = 1.0;
         ${ultra ? `{ vec4 q = texture2D(normalMap, vNormalMapUv * 3.7 + 0.31); float k = smoothstep(26.0, 7.0, length(vViewPosition)) * 0.45; saT.xy += (q.xy - 0.5) * k; saT.b += (q.b - 0.476) * k * 0.7; }` : ''}
         ${kind === 'vlna' ? 'if (vSa.y > 8.5) diffuseColor.rgb = koberec(saW.xz); else ' : ''}${vz ? `diffuseColor.rgb = vzor(vSa.y, vNormalMapUv * ${d.t.toFixed(3)}, diffuseColor.rgb, saRo, saMe);` : ''}
         diffuseColor.rgb *= max(0.0, mix(1.0, saT.b * 2.1, ${d.c.toFixed(3)}));
@@ -118,10 +120,10 @@ export function povrch(kind, sv, o = {}) {
         ${d.f ? `{ float q = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))); diffuseColor.rgb *= 1.0 + ${d.f.toFixed(2)} * q * q * q; }` : ''}`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(saT.a * ${d.r.toFixed(3)} * vSa.x * saRo, 0.045, 1.0);`).replace('#include <metalnessmap_fragment>', 'float metalnessFactor = saMe;')
       .replace('#include <normal_fragment_maps>', `normal = normalize(tbn * vec3((saT.xy * 2.0 - 1.0) * ${d.b.toFixed(3)}, 1.0)); saN = inverseTransformDirection(normal, viewMatrix);`)
-      .replace('#include <aomap_fragment>', `${sv.box ? `{ vec3 a = saW - vec3(${sv.box.slice(0, 3).map((v) => v.toFixed(1)).join()}), b = vec3(${sv.box.slice(3).map((v) => v.toFixed(1)).join()}) - saW; vec3 q = 1.0 + max(min(a, b), 0.0) * 0.17, k = (1.0 - abs(saN)) / (q * q); float o = (1.0 - 0.3 * k.x) * (1.0 - 0.36 * k.y) * (1.0 - 0.3 * k.z); reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o; }` : ''}
-        ${sv.glsl ? 'reflectedLight.directDiffuse += material.diffuseColor * max(navic(saW, saN), 0.0);' : ''}`);
+      .replace('#include <aomap_fragment>', `${sv.box ? `{ vec3 a = saW - vec3(${sv.box.slice(0, 3).map(cis).join()}), b = vec3(${sv.box.slice(3).map(cis).join()}) - saW; vec3 q = 1.0 + max(min(a, b), 0.0) * 0.17, k = (1.0 - abs(saN)) / (q * q); float o = (1.0 - 0.3 * k.x) * (1.0 - 0.36 * k.y) * (1.0 - 0.3 * k.z); reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o; }` : ''}
+        ${sv.glsl ? 'reflectedLight.directDiffuse += material.diffuseColor * max(navic(saW, saN), 0.0);' : ''}${lev ? `reflectedLight.indirectDiffuse += material.diffuseColor * (${sv.okoli});` : ''}`);
   };
-  m.customProgramCacheKey = () => `sada-${kind}-${sv.klic}-${ultra ? 1 : 0}`; return m;
+  m.customProgramCacheKey = () => `sada-${kind}-${sv.klic}-${ultra ? 1 : 0}${lev ? 'L' : ''}`; return m;
 }
 // okolí pro odlesky: fn(b) postaví jednoduchý svítící model místnosti, b(x0,y0,z0,x1,y1,z1,barva,síla,zevnitř)
 const ENV = new Map();
