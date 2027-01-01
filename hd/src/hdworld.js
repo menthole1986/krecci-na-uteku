@@ -171,6 +171,8 @@ export function makeLeaves(root) {
 // ---------- voda: součet osmi vln, odraz nebe a mraků, světlejší mělčina u břehu
 export function makeWater(rx, rz) {
   const g = new THREE.RingGeometry(0.001, 1, 56, 14).rotateX(-Math.PI / 2);
+  // na plnou velikost ji roztáhne až grafika; bez skutečného rozměru by celá voda zmizela, jakmile její střed opustí záběr
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.max(rx, rz) + 0.5);
   const m = new THREE.ShaderMaterial({
     transparent: true, uniforms: { ...shared, uS: { value: new THREE.Vector2(rx, rz) }, uW: wind.uWind }, fog: false,
     vertexShader: `uniform float uHdTime, uW; uniform vec2 uS; varying vec3 vW; varying float vR; varying vec2 vQ;
