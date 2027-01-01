@@ -27,9 +27,9 @@ const brow = (u, v) => clamp((((u - H0) * 3 - 0.5) / 0.165) ** 2 + ((v * 2 - 0.3
 const blond = (r, g, b, u, v) => brow(u, v) * (face(u, v) || v > 0.3 ? 0 : clamp((0.27 - (r - g) / Math.max(r, 1)) / 0.05) * (r + g + b > 20 ? 1 : 0));
 const dark = (r, g, b, u, v) => (v > 0.26 || r + g + b < 12 ? 0 : clamp((330 - r - g - b) / 110) * (face(u, v) ? (v < 0.128 ? 0.7 : 0) : 1));
 const pink = (r, g, b) => clamp((r - g * 1.35) / 30), any = (r, g, b) => (r + g + b > 14 ? 1 : 0), magenta = (r, g, b) => (r > g * 2 && b > g * 1.6 ? 1 : 0), light = (r, g, b) => (r + g + b > 60 && Math.max(r, g, b) - Math.min(r, g, b) < 40 ? 1 : 0);
-const kid = (top, sleeve, jeans, hair, hairRef) => [
+const kid = (top, sleeve, jeans) => [
   [0.215, 0.02, 0.45, 0.88, top, 186, magenta], [0, 0.28, 0.215, 0.52, sleeve, 215, light], [0.445, 0.28, H0, 0.52, sleeve, 215, light], [0.215, 0.02, 0.45, 0.07, sleeve, 215, light], [0.215, 0.7, 0.45, 0.79, sleeve, 215, light],
-  ...(jeans ? [[0, 0.6, 0.215, 1, jeans, 205, any], [0.445, 0.6, H0, 1, jeans, 205, any]] : []), [H0, 0, 1, 0.3, hair, hairRef, blond]];
+  ...(jeans ? [[0, 0.6, 0.215, 1, jeans, 205, any], [0.445, 0.6, H0, 1, jeans, 205, any]] : [])];
 const noTail = (u, v) => { const x = (u - H0) * 1536, y = v * 1024; return x > 270 && y > 317 && y > 406 - 0.55 * (x - 256); };   // culíky pryč, vlasy se staví zvlášť
 
 // táta: oholená hlava, krátký hnědý plnovous a šedozelené tričko; vše se domaluje do textury při načtení
@@ -41,20 +41,81 @@ function scalp(x, y) {
   const m = Math.min(x, 512 - x), f = 1 - soft(((x - 256) / 90) ** 2 + ((y - 152) / 80) ** 2, 0.82, 1.08), ear = 1 - soft(((m - 126) / 25) ** 2 + ((y - 186) / 33) ** 2, 0.85, 1.15);
   return 1 - Math.max(f, ear, soft(m, 138, 150) * soft(y, 158, 176), soft(m - (112 - (y - 215) * 0.95), 0, 16) * soft(y, 206, 218));
 }
-// model má pod kadeřemi nafouklou a hranatou hlavu: temeno se zjemní a srovná do hladké lebky
-function skull(g) {
-  const A = g.attributes, P = [...A.position.array], U = [...A.uv.array], SI = [...A.skinIndex.array], SW = [...A.skinWeight.array], NM = [...A.normal.array].map((v) => v / 127), ix = [...g.index.array], n0 = P.length / 3, mids = new Map(), out = [], head = (i) => U[i * 2] > H0 && U[i * 2 + 1] < 0.36;
-  const mid = (a, b) => { const k = a < b ? `${a}_${b}` : `${b}_${a}`; if (mids.has(k)) return mids.get(k); const i = P.length / 3, w = {}; for (let c = 0; c < 3; c++) { P.push((P[a * 3 + c] + P[b * 3 + c]) / 2); NM.push((NM[a * 3 + c] + NM[b * 3 + c]) / 2); } for (let c = 0; c < 2; c++) U.push((U[a * 2 + c] + U[b * 2 + c]) / 2);
-    for (const v of [a, b]) for (let c = 0; c < 4; c++) w[SI[v * 4 + c]] = (w[SI[v * 4 + c]] || 0) + SW[v * 4 + c] / 2; const t = Object.entries(w).sort((p, q) => q[1] - p[1]).slice(0, 4); while (t.length < 4) t.push([0, 0]); for (const [b1, v] of t) { SI.push(+b1); SW.push(Math.round(v)); } mids.set(k, i); return i; };
-  for (let i = 0; i < ix.length; i += 3) { const [a, b, c] = [ix[i], ix[i + 1], ix[i + 2]]; if (!(head(a) && head(b) && head(c))) { out.push(a, b, c); continue; } const x = mid(a, b), y = mid(b, c), z = mid(c, a); out.push(a, x, z, x, b, y, z, y, c, x, y, z); }
-  const n = P.length / 3, touched = new Uint8Array(n), v = new V3(), C0 = new V3(0, 0.928, 0.018);
-  for (let i = 0; i < n; i++) { if (!head(i)) continue; const k = scalp((U[i * 2] - H0) * 1536, U[i * 2 + 1] * 1024); if (k <= 0) continue; touched[i] = 1; v.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).sub(C0); const ry = v.y > 0 ? 0.064 : 0.088, q = 1 / Math.hypot(v.x / 0.0495, v.y / ry, v.z / 0.0585); for (let c = 0; c < 3; c++) P[i * 3 + c] += (C0.getComponent(c) + v.getComponent(c) * q - P[i * 3 + c]) * k; }
-  const acc = new Map(), key = (i) => `${Math.round(P[i * 3] * 2e4)}_${Math.round(P[i * 3 + 1] * 2e4)}_${Math.round(P[i * 3 + 2] * 2e4)}`, e1 = new V3(), e2 = new V3();
-  for (let i = 0; i < out.length; i += 3) { const t = [out[i], out[i + 1], out[i + 2]]; if (!t.some((q) => touched[q])) continue; e1.set(P[t[1] * 3] - P[t[0] * 3], P[t[1] * 3 + 1] - P[t[0] * 3 + 1], P[t[1] * 3 + 2] - P[t[0] * 3 + 2]); e2.set(P[t[2] * 3] - P[t[0] * 3], P[t[2] * 3 + 1] - P[t[0] * 3 + 1], P[t[2] * 3 + 2] - P[t[0] * 3 + 2]); e1.cross(e2); for (const q of t) { const k = key(q); if (!acc.has(k)) acc.set(k, new V3()); acc.get(k).add(e1); } }
-  for (let i = 0; i < n; i++) if (touched[i]) { const a = acc.get(key(i)); if (a) { a.clone().normalize().toArray(NM, i * 3); } }
+// jemnější hlava: trojúhelníky se rozdělí (curve je zaoblí podle normál), body posune move a normály se srovnají
+function remodel(g, levels, curve, head, move, keepN = true) {
+  const A = g.attributes, P = [...A.position.array], U = [...A.uv.array], SI = [...A.skinIndex.array], SW = [...A.skinWeight.array], NM = [...A.normal.array].map((v) => v / 127); let ix = [...g.index.array];
+  for (let l = 0; l < levels; l++) {
+    const mids = new Map(), out = [];
+    const mid = (a, b) => { const k = a < b ? `${a}_${b}` : `${b}_${a}`; if (mids.has(k)) return mids.get(k); const i = P.length / 3, w = {}, D = [0, 1, 2].map((c) => P[b * 3 + c] - P[a * 3 + c]), na = D[0] * NM[a * 3] + D[1] * NM[a * 3 + 1] + D[2] * NM[a * 3 + 2], nb = D[0] * NM[b * 3] + D[1] * NM[b * 3 + 1] + D[2] * NM[b * 3 + 2];
+      for (let c = 0; c < 3; c++) { P.push((P[a * 3 + c] + P[b * 3 + c]) / 2 + (curve * (nb * NM[b * 3 + c] - na * NM[a * 3 + c])) / 8); NM.push((NM[a * 3 + c] + NM[b * 3 + c]) / 2); } for (let c = 0; c < 2; c++) U.push((U[a * 2 + c] + U[b * 2 + c]) / 2);
+      for (const v of [a, b]) for (let c = 0; c < 4; c++) w[SI[v * 4 + c]] = (w[SI[v * 4 + c]] || 0) + SW[v * 4 + c] / 2; const t = Object.entries(w).sort((p, q) => q[1] - p[1]).slice(0, 4); while (t.length < 4) t.push([0, 0]); for (const [b1, v] of t) { SI.push(+b1); SW.push(Math.round(v)); } mids.set(k, i); return i; };
+    for (let i = 0; i < ix.length; i += 3) { const [a, b, c] = [ix[i], ix[i + 1], ix[i + 2]]; if (![a, b, c].every((q) => head(U[q * 2], U[q * 2 + 1]))) { out.push(a, b, c); continue; } const x = mid(a, b), y = mid(b, c), z = mid(c, a); out.push(a, x, z, x, b, y, z, y, c, x, y, z); }
+    ix = out;
+  }
+  const n = P.length / 3, touched = new Uint8Array(n), v = new V3(), P0 = [...P];
+  for (let i = 0; i < n; i++) { if (!head(U[i * 2], U[i * 2 + 1])) continue; v.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); if (move(v, (U[i * 2] - H0) * 1536, U[i * 2 + 1] * 1024)) { touched[i] = 1; v.toArray(P, i * 3); } }
+  // hladké stínování: k původní normále se přičte jen to, o kolik se plocha posunem pootočila
+  const key = (i) => `${Math.round(P0[i * 3] * 2e4)}_${Math.round(P0[i * 3 + 1] * 2e4)}_${Math.round(P0[i * 3 + 2] * 2e4)}`, e1 = new V3(), e2 = new V3(), at = (Q, i, o) => o.set(Q[i * 3], Q[i * 3 + 1], Q[i * 3 + 2]);
+  const normals = (Q) => { const acc = new Map(), o = new V3(); for (let i = 0; i < ix.length; i += 3) { const t = [ix[i], ix[i + 1], ix[i + 2]]; if (!t.some((q) => touched[q])) continue; at(Q, t[0], o); at(Q, t[1], e1).sub(o); at(Q, t[2], e2).sub(o); e1.cross(e2); for (const q of t) { const k = key(q); if (!acc.has(k)) acc.set(k, new V3()); acc.get(k).add(e1); } } for (const a of acc.values()) a.normalize(); return acc; };
+  const now = normals(P), was = keepN ? normals(P0) : null;
+  for (let i = 0; i < n; i++) if (touched[i]) { const k = key(i), a = now.get(k); if (a) { v.copy(a); if (was) v.sub(was.get(k)).add(e1.set(NM[i * 3], NM[i * 3 + 1], NM[i * 3 + 2]).normalize()); if (was && P[i * 3 + 2] > 0.01) { const q = soft(P[i * 3 + 2], 0.01, 0.045); v.normalize(); v.y += 0.34 * q * (1 - Math.max(0, v.y)); v.z += 0.2 * q; } v.normalize().toArray(NM, i * 3); } }   // obličej holek chytá víc světla zepředu
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(NM, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.Uint8BufferAttribute(SW, 4, true));
-  g.setIndex(out); g.clearGroups(); g.addGroup(0, out.length, 0);
+  g.setIndex(ix); g.clearGroups(); g.addGroup(0, ix.length, 0);
 }
+// táta: model má pod kadeřemi nafouklou a hranatou hlavu, temeno se srovná do hladké lebky
+const C0 = new V3(0, 0.928, 0.018);
+const skull = (g) => remodel(g, 1, 0, (u, v) => u > H0 && v < 0.36, (p, x, y) => { const k = scalp(x, y); if (k <= 0) return false; const v = p.clone().sub(C0), q = 1 / Math.hypot(v.x / 0.0495, v.y / (v.y > 0 ? 0.064 : 0.088), v.z / 0.0585); p.lerp(v.multiplyScalar(q).add(C0), k); return true; }, false);
+
+// holky: velké oči, malý nosík, kulaté tváře a úsměv; hodnoty f má každá trochu jiné
+const BIG = 1.13, EYE = [0.0172, 0.9245], bell = (x, y, sx, sy) => Math.exp(-((x / sx) ** 2) - (y / sy) ** 2);
+const girlShape = (f) => (g) => remodel(g, 2, 0.75, (u, v) => u > H0 && v < 0.5, (p, tx, ty) => {
+  if (p.y < 0.845) return false; const grow = 1 + (BIG - 1) * soft(p.y, 0.848, 0.876); if (p.z < -0.005) { p.set(p.x * grow, HEAD.y + (p.y - HEAD.y) * grow, p.z * grow); return true; } const sg = p.x < 0 ? -1 : 1, front = soft(p.z, 0, 0.03); let x = Math.abs(p.x), y = p.y, z = p.z; const inner = ty > 300;
+  const e = bell(x - EYE[0], y - EYE[1], 0.0135, 0.0125) * soft(x, 0.001, 0.009); x += (x - EYE[0]) * f.eye * e + f.apart * e; y += (y - EYE[1]) * (f.eye + 0.34) * e;
+  const n = bell(p.x, p.y - 0.907, 0.016, 0.017); if (!inner) { z -= (z - 0.064) * f.nose * n; x *= 1 - 0.24 * n; y += 0.0015 * n; }
+  const m = bell(Math.abs(p.x) - 0.0155, p.y - 0.8886, 0.0075, 0.008); y += f.smile * m; x += f.smile * 0.55 * m; z -= 0.0012 * m; const lip = bell(p.x, p.y - 0.8885, 0.013, 0.006); y += (p.y - 0.8888) * 0.1 * lip;
+  if (!inner) { const c = bell(Math.abs(p.x) - 0.031, p.y - 0.901, 0.014, 0.014); x += f.cheek * 0.55 * c; z += f.cheek * c; const j = soft(0.893 - p.y, 0, 0.022) * front; x *= 1 - f.jaw * j; y += f.chin * soft(0.885 - p.y, 0, 0.02) * front; }
+  p.set(sg * x * grow, HEAD.y + (y - HEAD.y) * grow, z * grow); return true;
+});
+function girlPaint(f, clothes) {
+  const wear = paint(clothes);
+  return (g, w, h) => {
+    wear(g, w, h); const all = g.getImageData(0, 0, w, h), d = all.data, X0 = Math.round(w * H0), k = w / 3 / 512, S = f.skin, REF = [214, 163, 130], hair = f.hairTex; let sd = 23; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const o = (j * w + i) * 4, r = d[o], q = d[o + 1], b = d[o + 2];
+      if (i < X0) { if (r > 90 && r > q * 1.12 && q > b * 1.06 && r < q * 1.75) for (let c = 0; c < 3; c++) d[o + c] = Math.min(255, (d[o + c] / REF[c]) * S[c]); continue; }       // ruce
+      const x = (i - X0) / k, y = j / k, m = Math.min(x, 512 - x), cx = 256 - m; if (y > 400 - Math.max(0, cx - 60) * 0.55 || r + q + b < 14 || (y > 312 && m < 180 && y > 300 + m * 0.5)) continue;
+      const hr = y < 232 ? scalp(x, y) : soft(138 - m, 0, 30) * (1 - soft(y, 205, 240)), feat = Math.max(bell(cx - 33, y - 146, 25, 11), bell(cx, y - 180, 24, 15), bell(cx, y - 208, 34, 12), bell(m - 126, y - 186, 27, 34)), keep = Math.max(feat, 0.35 * soft(y, 236, 262));
+      const L = Math.max(r, q, b) / 190, hole = bell(cx - 7, y - 181, 6, 5);
+      for (let c = 0; c < 3; c++) { const t = Math.min(1.12, d[o + c] / REF[c]), soften = t + (1 - t) * (0.4 + 0.45 * hole), sk = S[c] * (1 - keep + keep * soften); d[o + c] = Math.min(255, sk * (1 - hr) + hair[c] * (0.55 + 0.45 * L) * hr); }
+    }
+    g.putImageData(all, 0, 0); g.save(); g.translate(X0, 0); g.scale(k, k); g.lineCap = g.lineJoin = 'round';
+    const both = (fn) => { for (const s of [1, -1]) { g.save(); g.translate(256, 0); g.scale(s, 1); fn(s); g.restore(); } };
+    const glow = (x, y, rx, ry, col, a) => { g.save(); g.translate(x, y); g.scale(rx, ry); const G = g.createRadialGradient(0, 0, 0, 0, 0, 1); G.addColorStop(0, `rgba(${col},${a})`); G.addColorStop(0.5, `rgba(${col},${a * 0.55})`); G.addColorStop(1, `rgba(${col},0)`); g.fillStyle = G; g.fillRect(-1, -1, 2, 2); g.restore(); };
+    both(() => {
+      glow(52, 184, 34, 24, f.blush, 0.42); glow(33, 138, 24, 10, f.lid, 0.28);                                                     // tváře a víčka
+      g.strokeStyle = `rgba(${f.lash},0.95)`; g.lineWidth = 2.3; g.beginPath(); g.moveTo(14, 146); g.quadraticCurveTo(21, 140, 31, 138.3); g.quadraticCurveTo(43, 137.5, 51, 146); g.stroke();       // horní řasy
+      g.lineWidth = 1.1; for (const [x, y, a, b] of [[43, 140, 45.5, 136.8], [47, 142.5, 50.8, 139.4], [50.5, 145.5, 54.8, 143]]) { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(a - 1, y - 1, a, b); g.stroke(); }
+      g.strokeStyle = `rgba(${f.lash},0.28)`; g.lineWidth = 0.9; g.beginPath(); g.moveTo(22, 151.5); g.quadraticCurveTo(36, 155, 49, 149.5); g.stroke();
+      for (let i = 0; i < 90; i++) { const t = rnd(), x = 15 + t * 39, y = 126 - Math.sin(Math.min(1, t * 1.25) * 1.9) * 7.5 + t * 3 + (rnd() - 0.5) * 3.4 * (1 - t * 0.6); g.strokeStyle = `rgba(${f.brow},${0.42 + rnd() * 0.3})`; g.lineWidth = 1.15; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 4, y - 1.6 + t * 2.6); g.stroke(); }
+    });
+    for (let i = 0; i < 2600; i++) { // pramínky u kraje vlasů, aby pod účesem nebyla hladká čepice
+      const x = rnd() * 512, y = rnd() * 235, q = y < 232 ? scalp(x, y) : 0; if (q < 0.3) continue; const a = Math.atan2(y - 175, x - 256), l = 9 + rnd() * 14, v = 0.6 + rnd() * 0.75, c = hair.map((t) => Math.min(255, Math.round(t * v)));
+      g.strokeStyle = `rgba(${c},${0.35 + rnd() * 0.3})`; g.lineWidth = 0.7 + rnd() * 0.8; g.beginPath(); g.moveTo(x - Math.cos(a) * 5, y - Math.sin(a) * 5); g.quadraticCurveTo(x + Math.cos(a) * l * 0.5, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l + (x < 256 ? -3 : 3), y + Math.sin(a) * l + 2); g.stroke(); }
+    // rty: měkká růžová, světlo na spodním rtu a linka úsměvu
+    g.fillStyle = `rgba(${f.lips},0.6)`; g.beginPath(); g.moveTo(231, 208); g.quadraticCurveTo(243, 202.5, 251, 201); g.quadraticCurveTo(256, 203, 261, 201); g.quadraticCurveTo(269, 202.5, 281, 208); g.quadraticCurveTo(270, 217, 256, 217.5); g.quadraticCurveTo(242, 217, 231, 208); g.fill(); glow(256, 213.5, 13, 3, '255,235,232', 0.45);
+    g.strokeStyle = `rgba(${f.line},0.8)`; g.lineWidth = 1.3; g.beginPath(); g.moveTo(229, 206.8); g.quadraticCurveTo(243, 209, 256, 208.6); g.quadraticCurveTo(269, 209, 283, 206.8); g.stroke();
+    // oko: bělmo, velká duhovka s paprsky, zornička a dvě jiskry
+    const ex = 134, ey = 478; g.fillStyle = '#fbf8f6'; g.beginPath(); g.ellipse(ex, ey, 33, 27, 0, 0, 7); g.fill(); glow(ex, ey - 15, 34, 12, '120,90,90', 0.35);
+    const R0 = f.iris, G = g.createRadialGradient(ex, ey + 3, 2, ex, ey, R0); G.addColorStop(0, f.eyeIn); G.addColorStop(0.72, f.eyeMid); G.addColorStop(1, f.eyeOut); g.fillStyle = G; g.beginPath(); g.arc(ex, ey, R0, 0, 7); g.fill();
+    for (let i = 0; i < 46; i++) { const a = rnd() * 6.283, r0 = R0 * 0.45, r1 = R0 * (0.7 + rnd() * 0.22); g.strokeStyle = `rgba(255,245,215,${0.1 + rnd() * 0.2})`; g.lineWidth = 0.5; g.beginPath(); g.moveTo(ex + Math.cos(a) * r0, ey + Math.sin(a) * r0); g.lineTo(ex + Math.cos(a) * r1, ey + Math.sin(a) * r1); g.stroke(); }
+    g.fillStyle = '#0d0907'; g.beginPath(); g.arc(ex, ey, R0 * 0.47, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(ex - R0 * 0.28, ey - R0 * 0.36, R0 * 0.24, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.arc(ex + R0 * 0.34, ey + R0 * 0.38, R0 * 0.12, 0, 7); g.fill();
+    g.restore();
+  };
+}
+const GIRL = {
+  natalka: { eye: 0.6, apart: 0.0006, nose: 0.2, smile: 0.0036, cheek: 0.0022, jaw: 0.1, chin: 0.001, skin: [232, 174, 149], hairTex: [176, 84, 42], blush: '226,98,86', lid: '214,140,120', lash: '58,32,24', brow: '150,78,44', lips: '212,92,90', line: '150,58,58', iris: 12.6, eyeIn: '#9fc08a', eyeMid: '#5f8f6a', eyeOut: '#2c4a38' },
+  terezka: { eye: 0.68, apart: 0.0008, nose: 0.3, smile: 0.0042, cheek: 0.0042, jaw: 0.05, chin: 0.003, skin: [226, 164, 135], hairTex: [66, 40, 28], blush: '208,84,72', lid: '196,122,100', lash: '36,20,16', brow: '74,46,34', lips: '196,80,78', line: '140,52,54', iris: 13.4, eyeIn: '#a8703e', eyeMid: '#6f4324', eyeOut: '#341c10' },
+};
 function dadPaint(g, w, h) {
   tee(g, w, h); const X0 = w * H0, k = w / 3 / 512, N = Math.round(w / 3), im = g.getImageData(X0, 0, N, N), d = im.data;
   let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -81,8 +142,8 @@ function dadPaint(g, w, h) {
 }
 
 const LOOK = {
-  natalka: { base: 'Female_Child_01', h: 8.4, paint: paint(kid(0xc9a8ef, 0xdccdf2, 0, 0xb05a30, 178)), drop: noTail, hair: 'long', glasses: 0x2d2430, bag: 0xe8923a },
-  terezka: { base: 'Female_Child_01', h: 6.8, paint: paint([...kid(0xf0bd2c, 0xf5d977, 0x41618a, 0x2c1a12, 178), [H0, 0, 1, 0.42, 0xd09a74, 214, (r, g, b, u, v) => (r > 90 && r > g * 1.18 ? 0.45 : 0)]]), drop: noTail, hair: 'curly', glasses: 0xc92f68, bag: 0xd6547f },
+  natalka: { base: 'Female_Child_01', h: 8.4, shape: girlShape(GIRL.natalka), paint: girlPaint(GIRL.natalka, kid(0xc9a8ef, 0xdccdf2, 0)), drop: noTail, hair: 'long', glasses: 0x2d2430, bag: 0xe8923a },
+  terezka: { base: 'Female_Child_01', h: 6.8, shape: girlShape(GIRL.terezka), paint: girlPaint(GIRL.terezka, kid(0xf0bd2c, 0xf5d977, 0x41618a)), drop: noTail, hair: 'curly', glasses: 0xc92f68, bag: 0xd6547f },
   dad: { base: 'Male_Adult_06', h: 11.6, paint: dadPaint, drop: noHair, shape: skull, chain: true },
   deny: { base: 'Female_Adult_01', h: 10.8, paint: paint([[0, 0, H0, 1, 0xc9252f, 205, (r, g, b, u, v) => (r > g * 1.45 && b > g * 1.05 ? 1 : 0)], [0, 0.55, 0.22, 1, 0x24242a, 120, any], [0.44, 0.55, H0, 1, 0x24242a, 120, any]]) },
   marika: { base: 'Female_Adult_04', h: 10, paint: paint([[0.2, 0, 0.46, 1, 0x9c5a92, 88, (r, g) => (r < 180 ? clamp((r / Math.max(g, 1) - 1.08) * 8) : 0)], [0, 0.29, H0, 0.53, 0x9c5a92, 88, (r, g) => (r < 180 ? clamp((r / Math.max(g, 1) - 1.08) * 8) : 0)], [0, 0.55, 0.21, 0.92, 0x5a5a66, 125, any], [0.46, 0.55, H0, 0.92, 0x5a5a66, 125, any], [H0, 0, 1, 0.3, 0xc4c0bb, 205, blond], [H0 + 0.21, 0.32, 1, 0.5, 0xc4c0bb, 205, any], [H0, 0.5, 1, 1, 0xc4c0bb, 205, any]]) },
@@ -118,9 +179,9 @@ function longHair() {
   return geo(out);
 }
 function curlyHair() { // každá kudrlinka je stočená trubička
-  const out = { p: [], n: [], u: [], i: [] }; let s = 37; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, N = 270, SEG = 17, SD = 4, t = new V3(), a1 = new V3(), a2 = new V3();
+  const out = { p: [], n: [], u: [], i: [] }; let s = 37; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, N = 280, SEG = 30, SD = 4, t = new V3(), a1 = new V3(), a2 = new V3();
   for (let i = 0; i < N; i++) {
-    const y = 1 - ((i + 0.5) / N) * 1.36, th = i * 2.39996, front = Math.cos(th); if (y < 0.66 && front > 0.3) continue; if (y < 0.05 && front > -0.05) continue;
+    const y = 1 - ((i + 0.5) / N) * 1.36, th = i * 2.39996, front = Math.cos(th); if (y < 0.56 && front > 0.3) continue; if (y < 0.05 && front > -0.05) continue;
     const start = onSkull(th, Math.asin(y), 0.97), o = new V3().subVectors(start, C).normalize(), fr = front > 0.05 && y > 0.5, r = 0.0088 + rnd() * 0.004, len = fr ? 0.012 + rnd() * 0.012 : 0.042 + rnd() * 0.03 + Math.max(0, 0.55 - y) * 0.04, turns = fr ? 1.7 : 2.3 + rnd(), a0 = rnd() * 6, tr = 0.0034 + rnd() * 0.0012, pts = [];
     for (let j = 0; j < SEG; j++) { const q = j / (SEG - 1), a = a0 + q * turns * Math.PI * 2, c = start.clone().addScaledVector(o, 0.008 + Math.sin(q * 1.9) * (fr ? 0.018 : 0.027)); c.y -= q * q * len; const rr = r * (0.55 + 0.6 * Math.sin(Math.min(1, q * 1.6) * 1.57)); c.x += Math.cos(a) * rr; c.z += Math.sin(a) * rr; c.y += Math.sin(a + 0.8) * rr * 0.5; pts.push(c); }
     const base = out.p.length / 3, sh = rnd() * 0.5;
@@ -134,13 +195,14 @@ const skip = (o) => { o.traverse((m) => { m.userData.hdSkip = true; if (m.isMesh
 const tube = (pts, r, seg = 10) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new V3(...p))), seg, r, 6);
 function headGear(l) {
   const g = new THREE.Group();
-  if (l.hair) { const G = hairGeo[l.hair] || (hairGeo[l.hair] = l.hair === 'long' ? longHair() : curlyHair()); g.add(new THREE.Mesh(G.clone(), std(l.hair === 'long' ? 0xd06c38 : 0x4b2d20, l.hair === 'long' ? 0.5 : 0.6, 0, l.hair === 'long' ? { map: strandTex(), alphaTest: 0.3, side: THREE.DoubleSide } : { side: THREE.DoubleSide }))); }
+  if (l.hair) { const G = hairGeo[l.hair] || (hairGeo[l.hair] = l.hair === 'long' ? longHair() : curlyHair()); g.add(new THREE.Mesh(G.clone(), std(l.hair === 'long' ? 0xd06c38 : 0x80523a, l.hair === 'long' ? 0.5 : 0.6, 0, l.hair === 'long' ? { map: strandTex(), alphaTest: 0.3, side: THREE.DoubleSide } : { side: THREE.DoubleSide }))); }
   if (l.glasses) { // kulaté brýle s nožičkami
-    const parts = []; for (const s of [-1, 1]) parts.push(new THREE.TorusGeometry(0.0132, 0.0013, 6, 26).translate(s * 0.0172, 0.0535, 0.0715), tube([[s * 0.0302, 0.056, 0.0705], [s * 0.043, 0.0565, 0.056], [s * 0.0545, 0.053, 0.004]], 0.0011));
-    parts.push(tube([[-0.0045, 0.056, 0.0725], [0, 0.0585, 0.0745], [0.0045, 0.056, 0.0725]], 0.0012, 6)); g.add(new THREE.Mesh(mergeGeometries(parts), std(l.glasses, 0.25)));
-    const gl = std(0xeaf4ff, 0.02, 0, { transparent: true, opacity: 0.13, depthWrite: false }); for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.CircleGeometry(0.0128, 20), gl); m.position.set(s * 0.0172, 0.0535, 0.0716); g.add(m); }
+    const parts = []; for (const s of [-1, 1]) parts.push(new THREE.TorusGeometry(0.0152, 0.001, 8, 36).translate(s * 0.0182, 0.0524, 0.0735), tube([[s * 0.0333, 0.0545, 0.0728], [s * 0.046, 0.0555, 0.056], [s * 0.0555, 0.053, 0.004]], 0.0009));
+    parts.push(tube([[-0.0036, 0.055, 0.0738], [0, 0.0572, 0.0752], [0.0036, 0.055, 0.0738]], 0.001, 6)); g.add(new THREE.Mesh(mergeGeometries(parts), std(l.glasses, 0.25)));
+    const gl = std(0xeaf4ff, 0.02, 0, { transparent: true, opacity: 0.05, depthWrite: false }); for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.CircleGeometry(0.0148, 24), gl); m.position.set(s * 0.0182, 0.0524, 0.0736); g.add(m); }
   }
   if (l.mustache) { const p = []; for (const s of [-1, 1]) p.push(new THREE.CapsuleGeometry(0.0034, 0.015, 4, 8).rotateZ(Math.PI / 2 + s * 0.28).scale(1, 1, 0.9).translate(s * 0.0095, 0.0195, 0.0815)); g.add(new THREE.Mesh(mergeGeometries(p), std(0xc4c0ba, 0.95))); }
+  if (l.hair) { const o = new THREE.Group(); g.scale.setScalar(BIG); o.add(g); return skip(o); }
   return skip(g);
 }
 function backpack(color) {
@@ -244,5 +306,16 @@ let heartG = null;
 export function heart(r = 0.28) {
   if (!heartG) { const s = new THREE.Shape(); s.moveTo(0, -1); s.bezierCurveTo(-1.5, 0, -1.1, 1.1, -0.5, 1.05); s.bezierCurveTo(-0.15, 1.02, 0, 0.75, 0, 0.55); s.bezierCurveTo(0, 0.75, 0.15, 1.02, 0.5, 1.05); s.bezierCurveTo(1.1, 1.1, 1.5, 0, 0, -1); heartG = new THREE.ExtrudeGeometry(s, { depth: 0.25, bevelEnabled: true, bevelSize: 0.2, bevelThickness: 0.25, bevelSegments: 5, curveSegments: 14 }).translate(0, 0, -0.12); }
   const m = new THREE.Mesh(heartG.clone(), std(0xe8204f, 0.18, 0, { emissive: 0x5a0418 })); m.scale.setScalar(r); return skip(m);
+}
+// obličej holek v hračkovém vzhledu: velké oči s jiskrou, řasy, nosík, tvářičky, úsměv a brýle
+export function toyFace(add, curly) {
+  const ball = (r, c, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14).scale(sx, sy, sz), std(c, 0.45)); m.userData.hdSkip = true; return add(m, x, y, z); };
+  const ring = (r, t, c, x, y, z, arc = Math.PI * 2, rot = 0) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, t, 8, 30, arc).rotateZ(rot), std(c, 0.45)); m.userData.hdSkip = true; return add(m, x, y, z); };
+  for (const s of [-1, 1]) {
+    ball(0.25, 0xffffff, s * 0.4, 6.95, 0.95, 0.9, 1.1, 0.5); ball(0.165, curly ? 0x7a4a28 : 0x5f9a6c, s * 0.38, 6.94, 1.045, 1, 1.1, 0.4); ball(0.095, 0x17100c, s * 0.38, 6.94, 1.09, 1, 1.1, 0.4); ball(0.04, 0xffffff, s * 0.38 + 0.05, 7.02, 1.125);
+    ring(0.25, 0.03, 0x33201a, s * 0.4, 6.98, 1.06, Math.PI * 0.8, Math.PI * 0.1); ring(0.24, 0.032, curly ? 0x4a2e22 : 0xa85a30, s * 0.42, 7.1, 1.0, Math.PI * 0.5, Math.PI * 0.25);
+    ball(0.19, 0xf39a90, s * 0.64, 6.62, 0.76, 1, 0.75, 0.45); ring(0.34, 0.028, curly ? 0xc92f68 : 0x2d2430, s * 0.4, 6.94, 1.14);
+  }
+  ring(0.07, 0.026, curly ? 0xc92f68 : 0x2d2430, 0, 6.97, 1.16, Math.PI); ball(0.085, 0xecb798, 0, 6.76, 1.1, 1, 0.85, 0.8); ring(0.27, 0.036, 0xc7404f, 0, 6.64, 1.0, Math.PI * 0.76, Math.PI * 1.12);
 }
 export const debug = { LOOK, FWD };

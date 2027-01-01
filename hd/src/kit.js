@@ -2,6 +2,7 @@
 // Vznikly v levelu 2 (world2.js má vlastní kopii), další venkovní levely berou tyhle.
 import { HD } from './hdset.js';
 import { hdCar, empty } from './hdcar.js';
+import { toyFace } from './hdfamily.js';
 import { facade, faceUV, binMesh } from './hdlife.js';
 export function makeKit(L) {
   const { THREE, M } = L;
@@ -169,10 +170,9 @@ export function makeKit(L) {
     add(M.box(2.3, 2.8, 1.4, top), 0, 4.4, 0);
     g.userData.arms = [-1, 1].map((sx) => { const a = new THREE.Group(); const m = M.box(0.6, 2.4, 0.7, top); m.position.y = -1.1; a.add(m); a.position.set(sx * 1.45 * k, 5.6 * k, 0); a.scale.setScalar(k); g.add(a); return a; });
     add(M.sph(1.1, 0xf3cdb0), 0, 6.9, 0);
-    for (const x of [-0.42, 0.42]) add(M.sph(0.13, 0x26201c), x, 7, 1.02);
-    add(M.box(0.5, 0.1, 0.1, 0xc2255c), 0, 6.5, 1.06);
+    toyFace(add, curly);
     if (curly) {
-      for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; add(M.sph(0.5, hair), Math.cos(a) * 1.05, 7.2 + Math.sin(i * 2.4) * 0.5, Math.sin(a) * 1.0 - 0.15); }
+      for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; add(M.sph(0.5, hair), Math.cos(a) * 1.05, Math.sin(a) > 0.4 ? 7.85 : 7.2 + Math.sin(i * 2.4) * 0.5, Math.sin(a) * (Math.sin(a) > 0.4 ? 0.8 : 1) - 0.15); }
       add(M.sph(1.05, hair, 1.05, 0.7, 1.05), 0, 7.6, -0.1);
     } else {
       add(M.sph(1.16, hair, 1, 0.75, 1), 0, 7.35, -0.12);

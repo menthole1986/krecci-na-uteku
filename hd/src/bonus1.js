@@ -4,7 +4,7 @@
 // Souřadnice v kolečku: křeček běží k +x, dráhy jsou vedle sebe podél osy z, střed kolečka je v [0, R, 0].
 import { makeKit } from './kit.js';
 import { HD } from './hdset.js';
-import { relative, hdCage, carryCage, hdDog, heart, sawdust } from './hdfamily.js';
+import { relative, hdCage, carryCage, hdDog, heart, sawdust, toyFace } from './hdfamily.js';
 
 export const TRIP_KM = 610;
 export const STOPS = [
@@ -37,11 +37,11 @@ export function person(L, o) {
     return a;
   });
   add(M.sph(1.1, skin), 0, 6.9, 0);
-  for (const x of [-0.42, 0.42]) add(M.sph(0.13, 0x26201c), x, 7, 1.02);
-  add(M.box(0.5, 0.1, 0.1, 0xc2255c), 0, 6.5, 1.06);
+  if (o.girl) toyFace(add, o.style === 'curly');
+  else { for (const x of [-0.42, 0.42]) add(M.sph(0.13, 0x26201c), x, 7, 1.02); add(M.box(0.5, 0.1, 0.1, 0xc2255c), 0, 6.5, 1.06); }
   const hair = o.hair;
   if (o.style === 'curly') {
-    for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; add(M.sph(0.5, hair), Math.cos(a) * 1.05, 7.2 + Math.sin(i * 2.4) * 0.5, Math.sin(a) * 1.0 - 0.15); }
+    for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; add(M.sph(0.5, hair), Math.cos(a) * 1.05, Math.sin(a) > 0.4 ? 7.85 : 7.2 + Math.sin(i * 2.4) * 0.5, Math.sin(a) * (Math.sin(a) > 0.4 ? 0.8 : 1) - 0.15); }
     add(M.sph(1.05, hair, 1.05, 0.7, 1.05), 0, 7.6, -0.1);
   } else if (o.style === 'long') {
     add(M.sph(1.16, hair, 1, 0.75, 1), 0, 7.35, -0.12);
@@ -60,8 +60,8 @@ export function person(L, o) {
 export const FAMILY = {
   dad: { h: 11.6, hair: 0x3a2a20, style: 'short', top: 0x2f6fb5, legs: 0x34506e, shoes: 0x3a3f45 },
   deny: { h: 10.8, hair: 0xf2d77e, style: 'long', top: 0xd6303a, legs: 0x1b1b1f, shoes: 0xf4f4f0 },   // teta: blondýna, červené tričko, černé legíny
-  natalka: { h: 8.4, hair: 0xd9662b, style: 'long', top: 0xc9a8ef, legs: 0x9cc9ee, bare: true },      // světle fialový top, světle modré džíny
-  terezka: { h: 6.8, hair: 0x2a1c14, style: 'curly', top: 0xf2c230, legs: 0x34506e },
+  natalka: { h: 8.4, hair: 0xd9662b, style: 'long', top: 0xc9a8ef, legs: 0x9cc9ee, bare: true, girl: true },      // světle fialový top, světle modré džíny
+  terezka: { h: 6.8, hair: 0x2a1c14, style: 'curly', top: 0xf2c230, legs: 0x34506e, girl: true },
   marika: { h: 10, hair: 0xb9b3ad, style: 'bun', top: 0xb565a7, legs: 0x5a5a66, shoes: 0x6b4a3a },   // babička
   marian: { h: 11, hair: 0xc9c5c0, style: 'bald', top: 0x7d9a5b, legs: 0x6b5a48, shoes: 0x3a3f45, mustache: 0xc9c5c0 },   // dědeček
 };
