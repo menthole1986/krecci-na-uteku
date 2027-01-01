@@ -190,7 +190,7 @@ function curlyHair() { // každá kudrlinka je stočená trubička
   return geo(out);
 }
 const hairGeo = {};
-const std = (color, roughness = 0.6, metalness = 0, o = {}) => { const m = new THREE.MeshStandardMaterial({ color, roughness, metalness, ...o }); m.name = 'Skin'; return m; };
+const std = (color, roughness = 0.6, metalness = 0, o = {}) => { const m = new THREE.MeshStandardMaterial({ color, roughness, metalness, ...o }); m.name = 'Skin'; m.defines.HD_SSS = 1; return m; };
 const skip = (o) => { o.traverse((m) => { m.userData.hdSkip = true; if (m.isMesh) m.castShadow = m.receiveShadow = true; }); return o; };
 const tube = (pts, r, seg = 10) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new V3(...p))), seg, r, 6);
 function headGear(l) {

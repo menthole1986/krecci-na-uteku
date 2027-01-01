@@ -16,7 +16,7 @@ THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG
  uniform vec4 uHdMist;
  #ifdef STANDARD
   ${MIR_FN}
-  uniform sampler2D uHdMac, uHdRoof; uniform vec4 uHdRoofP; uniform float uHdWetS, uHdT0; float hdPud = 0.0; vec2 hdPudN = vec2(0.0);
+  uniform sampler2D uHdMac, uHdRoof; uniform vec4 uHdRoofP; uniform float uHdWetS, uHdT0; uniform float uHdSss; float hdPud = 0.0; vec2 hdPudN = vec2(0.0);
  #endif
 #endif`;
 THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
@@ -45,7 +45,42 @@ THREE.ShaderChunk.lights_physical_fragment = `#ifdef USE_FOG
 THREE.ShaderChunk.opaque_fragment = `#if defined(USE_FOG) && defined(STANDARD)
  if (hdPud > 0.0) { vec4 mr = hdMirror(cameraPosition + vHdFogDir, hdPudN * 0.08); float ff = 0.05 + 0.95 * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 4.0); vec3 sd = normalize(reflect(vHdFogDir, normalize(vec3(-hdPudN.x, 1.0, -hdPudN.y)))); sd.y = max(sd.y, 0.02); vec3 sk = uHdFog > 0.5 ? hdSky(sd) * uHdNight : fogColor; outgoingLight = mix(outgoingLight, mix(sk * uHdDim * 1.7, mr.rgb, mr.a), clamp(ff * 1.2 + 0.2, 0.0, 0.95) * hdPud); }
 #endif
+#if defined(USE_FOG) && defined(HD_SSS) && NUM_DIR_LIGHTS > 0
+ // světlo, které projde pod povrchem: okraj stínu zteplá a tenká místa (uši, srst) se proti slunci rozzáří
+ if (uHdSss > 0.0) { vec3 sL = directionalLights[0].direction, sV = normalize(vViewPosition); float nl = dot(normal, sL), nv = clamp(dot(normal, sV), 0.0, 1.0), sh = 1.0, thru = pow(max(dot(sV, -sL), 0.0), 2.0);
+  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+   { vec3 sc = vDirectionalShadowCoord[0].xyz / vDirectionalShadowCoord[0].w; if (min(sc.x, sc.y) > 0.0 && max(sc.x, sc.y) < 1.0 && sc.z < 1.0) sh = texture2DCompare(directionalShadowMap[0], sc.xy, sc.z - 0.03); }
+  #endif
+  #if HD_SSS == 3
+   vec3 add = diffuseColor.rgb * vec3(1.15, 1.0, 0.78) * (thru * pow(1.0 - nv, 2.0) * 1.3 + smoothstep(-0.5, 0.1, nl) * smoothstep(0.5, 0.0, nl) * 0.2);
+  #else
+   float mk = 1.0;
+   #if HD_SSS == 1
+    vec3 dc = diffuseColor.rgb; float mx = max(dc.r, 0.001); mk = smoothstep(-0.01, 0.03, dc.g - dc.b) * smoothstep(0.0, 0.04, dc.r - dc.g) * smoothstep(0.03, 0.3, mx) * smoothstep(0.15, 0.4, (mx - dc.b) / mx) * smoothstep(0.92, 0.8, (mx - dc.b) / mx);
+   #endif
+   #if HD_SSS == 2
+    vec3 thin = mix(diffuseColor.rgb, vec3(0.7, 0.5, 0.4), 0.45);   // tenké ucho pouští světlo, i když je zvenku tmavé
+   #else
+    vec3 thin = diffuseColor.rgb;
+   #endif
+   vec3 add = thin * mk * (vec3(1.0, 0.42, 0.26) * smoothstep(-0.45, 0.05, nl) * smoothstep(0.55, 0.05, nl) * (HD_SSS == 2 ? 0.5 : 0.24) + vec3(1.0, 0.24, 0.12) * thru * (0.25 + 0.75 * pow(1.0 - nv, 2.0)) * (HD_SSS == 2 ? 1.0 : 0.45));
+  #endif
+  outgoingLight += add * directionalLights[0].color * RECIPROCAL_PI * sh * uHdSss; }
+#endif
 ` + THREE.ShaderChunk.opaque_fragment;
+// ---------- stíny: u dotyku ostré, čím dál od předmětu, tím měkčí. Zapíná je sun.shadow.radius; srst a listí (HD_HARD) zůstávají u levnější verze.
+THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace('float getShadow( sampler2D', `
+ #ifndef HD_HARD
+ float hdSoft(sampler2D m, vec2 size, vec3 c) { float ro = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2832, sum = 0.0, n = 0.0;
+  for (int i = 0; i < 8; i++) { float r = sqrt((float(i) + 0.5) / 8.0) * 8.0, a = float(i) * 2.39996 + ro, d = unpackRGBAToDepth(texture2D(m, c.xy + vec2(cos(a), sin(a)) * r / size)); if (d < c.z - 0.00025 * r) { sum += d; n += 1.0; } }
+  if (n < 0.5) return 1.0; float pen = clamp((c.z - sum / n) * size.x * 0.066, 1.2, 9.0), s = 0.0;
+  for (int i = 0; i < 14; i++) { float r = sqrt((float(i) + 0.5) / 14.0) * pen, a = float(i) * 2.39996 + ro; s += texture2DCompare(m, c.xy + vec2(cos(a), sin(a)) * r / size, c.z - 0.00025 * r); } return s / 14.0; }
+ #endif
+ float getShadow( sampler2D`).replace('if ( frustumTest ) {', `
+ #ifndef HD_HARD
+  if (frustumTest && shadowRadius > 2.0) return mix(1.0, hdSoft(shadowMap, shadowMapSize, shadowCoord.xyz), shadowIntensity);
+ #endif
+  if ( frustumTest ) {`);
 
 // ---------- přidělení povrchu
 const C = (h) => new THREE.Color(h);

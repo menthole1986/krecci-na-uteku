@@ -260,3 +260,4 @@ button.big.gold:active { box-shadow: 0 2px 0 #c98510; }
   #win-stars { font-size: 34px; margin: 0; } #win-text { margin: 4px 0; font-size: 15px; } #win-stats { font-size: 15px; margin: 4px 0; } #win-prize { font-size: 14px; }
   .goals { margin-top: 8px; font-size: 13px; } #select-text { font-size: 14px; }
 }
+.gfx-row em { display: block; font-style: normal; font-size: 12px; font-weight: 700; color: #6b5bb0; line-height: 1.25; }

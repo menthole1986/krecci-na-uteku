@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { HD, quality } from './hdset.js';
 import { shared, SKY_FN } from './hdsky.js';
 import { trail } from './hdworld.js';
+import * as PART from './hdpart.js';
 
 // ---------- denní doba a počasí podle levelu
 // d: směr ke slunci, c: barva světla, k: síla slunce, e: světlo z nebe, warm: teplejší obraz
@@ -47,7 +48,7 @@ function quiet(R, scene, fn) {
 }
 
 // ---------- déšť: čárky v krabici kolem kamery, každá drží své místo ve světě
-let rain = null;
+let rain = null, parts = [];
 function makeRain() {
   const n = quality().rain, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
   const a = new Float32Array(n * 4); for (let i = 0; i < a.length; i++) a[i] = Math.random(); g.setAttribute('aR', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n;
@@ -86,7 +87,7 @@ function mirror(R, scene, camera, hide) {
 }
 
 // ---------- stopy: otisky tlapek v měkké zemi, kroužky na vodě, cestička v trávě
-const N = 200; let prints = null, pi = 0, rip = 0, lastP = [0, 0], dist = 0, side = 1, boxes = [], tr = 0;
+const N = 200; let prints = null, pi = 0, rip = 0, lastP = [0, 0], dist = 0, side = 1, boxes = [], tr = 0, air0 = 0, t0 = 0;
 const LEVEL = { 104: 'ice', 111: 'sand', 112: 'moon' }, KINDS = { soil: 0, sand: 1, snow: 2, moon: 3, fabric: 4, wet: 5, ice: 6 }, SOFT = { soil: 'soil', sand: 'sand', snow: 'snow', fabric: 'fabric', grass: 'grass' };
 function makePrints() {
   const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), A = (n) => new THREE.InstancedBufferAttribute(new Float32Array(N).fill(n), 1); g.setAttribute('aT', A(-999)); g.setAttribute('aK', A(0));
@@ -111,10 +112,13 @@ function steps(G) {
   const p = G.player, s = G.scale || 1, mv = Math.hypot(p.x - lastP[0], p.z - lastP[1]); lastP = [p.x, p.z]; if (mv > 4) return; dist += mv;
   // hladina pod křečkem nebo lodí
   const w = water.find((o) => { const b = o.userData.hdPool; return p.x > b.min.x && p.x < b.max.x && p.z > b.min.z && p.z < b.max.z && p.y > b.max.y - 1.2 && p.y < b.max.y + 1.6; });
+  // dopad ze skoku zvedne prach, sníh nebo vodu
+  if (p.onGround && air0 > 0.25) PART.paws(p.x, p.y, p.z, w ? 'water' : LEVEL[G.level] || under(p.x, p.y, p.z) || (air.wet ? 'wet' : 'dry'), 1, s); air0 = p.onGround ? 0 : air0 + Math.max(0, shared.uHdTime.value - t0); t0 = shared.uHdTime.value;
   if (dist < 0.62 * s) return; dist = 0; side = -side;
-  if (w) { ring(p.x, p.z, Math.min(1, 0.35 + mv * 3)); return; }
+  if (w) { PART.paws(p.x, p.y, p.z, 'water', 0, s); if (HD.tracks) ring(p.x, p.z, Math.min(1, 0.35 + mv * 3)); return; }
   if (!p.onGround) return;
   let k = LEVEL[G.level] || under(p.x, p.y, p.z); const wetHere = air.wet > 0;
+  PART.paws(p.x, p.y, p.z, k || (wetHere ? 'wet' : mv > 0.1 * s ? 'dry' : null), 0, s); if (!prints) return;
   if (G.player.y - shared.uHdWet.value.w < 0.3 && wetHere) ring(p.x, p.z, 0.8);
   if (k === 'grass') { trail.value[tr].set(p.x, p.z, shared.uHdTime.value); tr = (tr + 1) % 14; return; }
   if (!k && wetHere) k = 'wet'; if (!k) return;
@@ -151,14 +155,14 @@ function drip(m) {
 
 // ---------- připojení k levelu
 let mine = [];
-export function clear() { for (const o of mine) { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); if (o.dispose) o.dispose(); } mine = []; prints = rain = big = null; water = []; things = []; furs = []; boxes = []; roofKey = null; shared.uHdMirP.value.x = 0; for (const v of shared.uHdRip.value) v.z = -99; for (const v of trail.value) v.z = -99; }
+export function clear() { PART.drop(); for (const o of mine) { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); if (o.dispose) o.dispose(); } mine = []; prints = rain = big = null; parts = []; water = []; things = []; furs = []; boxes = []; roofKey = null; shared.uHdMirP.value.x = 0; for (const v of shared.uHdRip.value) v.z = -99; for (const v of trail.value) v.z = -99; }
 export function forget() { roofCam = roofRt = roofMat = roofKey = mir = null; shared.uHdMir.value = shared.uHdRoof.value = null; }
 export function look(G, root, R) {
   clear(); const add = (o) => { mine.push(o); root.add(o); return o; }; root.updateMatrixWorld(true); const bb = new THREE.Box3();
   root.traverse((o) => {
     if (!o.isMesh) return; const m = [].concat(o.material)[0]; if (!m) return; if (m.name === 'FurShell') furs.push(o); if (air.rain && m.isMeshStandardMaterial && m.transparent && m.opacity < 0.3 && m.color.getHex() === 0xbfe6ff) drip(m);
     if (o.userData.hdWater || m.userData.liquid) { o.userData.hdPool = new THREE.Box3().setFromObject(o); if (o.userData.hdWater) { const s = m.uniforms.uS.value, q = o.getWorldPosition(new THREE.Vector3()); o.userData.hdPool.set(new THREE.Vector3(q.x - s.x, q.y, q.z - s.y), new THREE.Vector3(q.x + s.x, q.y, q.z + s.y)); } o.userData.hdBall = o.userData.hdPool.getBoundingSphere(new THREE.Sphere()); water.push(o); }
-    else if (HD.tracks && o.parent === root && o.visible && o.geometry.type === 'BoxGeometry' && !o.rotation.x && !o.rotation.z) { const s = m.userData.hdInfo && m.userData.hdInfo.surf; bb.setFromObject(o); if (bb.max.x - bb.min.x < 1.5 || bb.max.z - bb.min.z < 1.5) return; const soft = SOFT[s]; boxes.push([bb.min.x, bb.min.z, bb.max.x, bb.max.z, bb.max.y, soft === 'fabric' && bb.max.y - bb.min.y > 1.2 ? null : soft || null]); }
+    else if ((HD.tracks || HD.parts) && o.parent === root && o.visible && o.geometry.type === 'BoxGeometry' && !o.rotation.x && !o.rotation.z) { const s = m.userData.hdInfo && m.userData.hdInfo.surf; bb.setFromObject(o); if (bb.max.x - bb.min.x < 1.5 || bb.max.z - bb.min.z < 1.5) return; const soft = SOFT[s]; boxes.push([bb.min.x, bb.min.z, bb.max.x, bb.max.z, bb.max.y, soft === 'fabric' && bb.max.y - bb.min.y > 1.2 ? null : soft || null]); }
   });
   if (HD.mirror) for (const o of root.children) { if (o === G.mesh || o.userData.hdSkip && !o.isMesh || o.isInstancedMesh) continue; let r = 12, top = 1e9; if (o.isMesh) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); r = g.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z); if (!o.isSkinnedMesh) top = bb.setFromObject(o).max.y; if (g.boundingSphere.center.length() > 3 && top > 1) continue; } things.push([o, r, top]); }
   // zrcadlí se největší hladina; když stojí kaluže, tak zem
@@ -166,10 +170,11 @@ export function look(G, root, R) {
   const ice = G.mirrorY !== undefined; if (ice) big = { y: G.mirrorY }; else if (G.level === 3) big = null; else if (air.pud > 0) big = { y: shared.uHdWet.value.w }; else if (lakes.length && G.level !== 109) { const y = lakes[0].userData.hdPool.max.y; big = { y, list: lakes.filter((o) => Math.abs(o.userData.hdPool.max.y - y) < 0.4) }; }
   if (HD.tracks) { prints = add(makePrints()); pi = 0; lastP = [G.player.x, G.player.z]; }
   if (air.rain) { rain = add(makeRain()); rain.material.uniforms.uBox.value = air.box || 30; }
+  for (const o of PART.make(G, G.level === 3 && G.is3d ? -8 : G.hdGround)) parts.push(add(o));
   if (HD.rays && G.is3d) for (const b of BEAMS[G.level] || []) add(beam(b));
 }
 export function frame(R, scene, camera, G, root, hide) {
   shared.uHdT0.value = shared.uHdTime.value; if (!G || !root) return;
-  if (HD.tracks && prints && G.state !== 'pause') steps(G);
-  roofs(R, scene, root, camera.position); mirror(R, scene, camera, [...hide, rain, prints, G.blob]);
+  if ((prints || HD.parts) && G.state !== 'pause') steps(G);
+  roofs(R, scene, root, camera.position); mirror(R, scene, camera, [...hide, rain, prints, G.blob, ...parts]);
 }

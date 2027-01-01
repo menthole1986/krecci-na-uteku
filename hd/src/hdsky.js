@@ -6,6 +6,7 @@ import { HD, quality } from './hdset.js';
 export const SUN = new THREE.Vector3(-0.47, 0.60, 0.50).normalize();
 // uniformy sdílené všemi materiály ve scéně
 export const shared = {
+  uHdSss: { value: 0 },   // prosvítání světla kůží a srstí
   uHdSun: { value: SUN }, uHdSkyLut: { value: null }, uHdFog: { value: 0 }, uHdTime: { value: 0 }, uHdDim: { value: 1 },
   uHdT0: { value: 0 }, uHdNight: { value: new THREE.Vector3(1, 1, 1) }, uHdDrop: { value: 0 },   // noční nebo kosmické zabarvení nebe a pokles kopců pod obzor
   uHdCloudA: { value: null }, uHdCloudB: { value: null }, uHdCloudMix: { value: new THREE.Vector2(0, 0) },

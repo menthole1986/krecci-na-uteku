@@ -10,6 +10,8 @@ import { Post } from './hdpost.js';
 import * as PPL from './hdpeople.js';
 import { roundAll } from './hdround.js';
 import * as MORE from './hdmore.js';
+import * as PART from './hdpart.js';
+export { burst, sparkle } from './hdpart.js';
 
 export const fur = { value: 1 };
 let R, X, sky, post, G = null, root = null, grass = null, land = null, leaves = null, base = null, scale = 1, lower = false;
@@ -26,6 +28,7 @@ function lights() {
   if (HD.sky && out) { const D = MORE.day, g = MORE.air.grey; base = { sun: 6.2 * D.k * (1 - g * 0.9), fill: 0, hemi: 0.15, env: 1.25 * D.e * (1 + g * 0.25) }; s.color.set(D.c); X.scene.environment = sky.environment(); post.tone = 0.95; }
   else if (HD.sky) { base = { sun: 2.6, fill: 0.5, hemi: 0.95, env: 0.75 }; s.color.set(0xffe6c4); X.scene.environment = X.roomEnv; post.tone = 1.0; }
   else { base = { ...TOY, hemi: G.hemiBuilt }; s.color.set(0xffe9cc); X.scene.environment = X.roomEnv; post.tone = 1; }
+  PART.setLight(s.color, HD.sky && out ? 1.5 * (1 - MORE.air.grey * 0.5) : 0.9); shared.uHdSss.value = HD.sss ? 1 : 0; s.shadow.radius = HD.soft ? quality().soft : 1;
   apply(1);
   const m = quality().shadow; if (s.shadow.mapSize.x !== m) { s.shadow.mapSize.set(m, m); if (s.shadow.map) { s.shadow.map.dispose(); s.shadow.map = null; } }
 }

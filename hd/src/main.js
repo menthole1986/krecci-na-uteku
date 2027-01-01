@@ -54,7 +54,7 @@ let MODE = '3d';                  // '3d' pohled zezadu, '2d' pohled z boku
 let LEVEL = 1;
 // Číslo verze je vidět na úvodní obrazovce. Při každé změně hry ho zvyš: prostřední číslo za nový level
 // nebo větší novinku, poslední za úpravy a opravy. Píše ho skript, takže ukazuje to, co se opravdu načetlo.
-const VERSION = 'HD 1.6.1';
+const VERSION = 'HD 1.7';
 document.getElementById('version').textContent = `verze ${VERSION}`;
 let SECTION = 'story';            // 'story' je příběh, 'bonus' jsou levely navíc
 const BONUS_INTRO = 100, BONUS1 = 101;   // bonusové levely mají čísla od 100, jsou jen ve 3D
@@ -288,7 +288,7 @@ function addFur(root, length = 0.034, shells = HD.pbr ? HDFX.furShells() : 12, d
     for (let i = 1; i <= shells; i++) {
       const h = i / shells;
       const m = base.material.clone();
-      m.name = 'FurShell';
+      m.name = 'FurShell'; Object.assign(m.defines, { HD_SSS: 3, HD_HARD: 1 });
       m.onBeforeCompile = (sh) => {
         sh.uniforms.uOff = { value: h * length };
         HDFX.link(sh); sh.uniforms.uH = { value: h }; sh.uniforms.uHdFur = HDFX.fur;
@@ -318,6 +318,7 @@ if (uHdFur > 0.5) { float fl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722
   // uši, tlapky a tělo pod srstí dostanou stejně tlumenou barvu jako srst
   root.traverse((c) => {
     if (!c.isMesh || !/^(Fur|FurPlain|Pink|Skin)$/.test(c.material.name)) return;
+    if (/^(Pink|Skin|FurPlain)$/.test(c.material.name)) c.material.defines.HD_SSS = 2;
     c.material.onBeforeCompile = (sh) => { sh.uniforms.uHdFur = HDFX.fur; HDFX.link(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uHdFur;').replace('#include <color_fragment>', '#include <color_fragment>\nif (uHdFur > 0.5) { float fl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(vec3(fl), diffuseColor.rgb, 0.68) * vec3(0.88, 0.82, 0.77); }'); };
     c.material.customProgramCacheKey = () => 'furbase';
   });
@@ -844,6 +845,7 @@ function die() {
 }
 
 function burst(x, y, z, color, n = 8) {
+  if (HDFX.burst(x, y, z, color, n)) return;
   for (let i = 0; i < n; i++) {
     const m = M.sph(0.09 + Math.random() * 0.08, color);
     m.position.set(x, y, z);
@@ -994,7 +996,7 @@ function update(dt) {
     if (k.got || Math.abs(k.x - p.x) > 0.75 + more || Math.abs(k.y - (p.y + 0.4)) > 0.8 + more || Math.abs(p.z - (k.z || 0)) > (G.free ? 0.75 : 0.95) + more) continue;
     k.got = true;
     levelRoot.remove(k.mesh);
-    if (k.type === 'seed') { G.seeds++; sfx.seed(); }
+    if (k.type === 'seed') { G.seeds++; sfx.seed(); HDFX.sparkle(k.x, k.y, k.z || 0); }
     else { G.hearts = Math.min(G.cfg.hearts, G.hearts + 1); sfx.heal(); burst(k.x, k.y, k.z || 0, 0xff4f7b, 6); }
     drawHud();
   }

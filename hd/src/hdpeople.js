@@ -47,7 +47,7 @@ const HUE = `#include <map_fragment>
  if (uHue != 0.0 && vMapUv.x < 0.666 && vRest > 0.5 && vRest < 0.9) { vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), s = (mx - mn) / max(mx, 0.001);
   float skin = step(c.b, c.g) * step(c.g, c.r) * step(0.12, c.r) * step(s, 0.86); float a = uHue * (1.0 - skin) * smoothstep(0.12, 0.3, s); vec3 k = vec3(0.57735); diffuseColor.rgb = max(vec3(0.0), c * cos(a) + cross(k, c) * sin(a) + k * dot(k, c) * (1.0 - cos(a))); }`;
 function material(map, hair, hue) {
-  const m = new THREE.MeshStandardMaterial({ map, roughness: hair ? 0.62 : 0.8, metalness: 0, alphaTest: hair ? 0.42 : 0, side: hair ? THREE.DoubleSide : THREE.FrontSide }); m.name = 'Skin'; const base = m.onBeforeCompile;
+  const m = new THREE.MeshStandardMaterial({ map, roughness: hair ? 0.62 : 0.8, metalness: 0, alphaTest: hair ? 0.42 : 0, side: hair ? THREE.DoubleSide : THREE.FrontSide }); m.name = 'Skin'; if (!hair) m.defines.HD_SSS = 1; const base = m.onBeforeCompile;
   m.onBeforeCompile = function (sh, r) { base.call(m, sh, r); sh.uniforms.uHue = { value: hue }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vRest = position.y;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRest; uniform float uHue;').replace('#include <map_fragment>', HUE); };
   m.customProgramCacheKey = () => 'person'; return m;
 }

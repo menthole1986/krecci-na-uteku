@@ -60,7 +60,7 @@ export function makeGrass(renderer, root, ground) {
   const off = new Float32Array(n * 4); for (let i = 0; i < n; i++) { off[i * 4] = rnd(); off[i * 4 + 1] = rnd(); off[i * 4 + 2] = rnd() * 6.283; off[i * 4 + 3] = rnd(); }
   g.setAttribute('aO', new THREE.InstancedBufferAttribute(off, 4)); g.instanceCount = n;
   const u = { uTr: trail, uC: { value: new THREE.Vector4(0, 0, S, ground) }, uMask: { value: mask.t }, uRect: { value: mask.rect }, uM: { value: macroTexture(renderer) }, uPl: { value: new THREE.Vector4(0, 0, 0, 1) }, ...wind };
-  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }); mat.defines = { HD_HARD: 1 };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, shared, u, amb);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
@@ -112,7 +112,7 @@ function cardGeo() {
   return card;
 }
 function leafMaterial() {
-  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: leafTexture(), alphaTest: 0.42, side: THREE.DoubleSide });
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: leafTexture(), alphaTest: 0.42, side: THREE.DoubleSide }); mat.defines = { HD_HARD: 1 };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, shared, wind, amb);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 aN; varying vec3 vWn; varying float vIn; ${WIND}`)
