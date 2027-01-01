@@ -79,7 +79,7 @@ export function raven(L, G, { flat = false, tow = false, first = 16 } = {}) {
 
 // ---------- velká krysa: hlídá svůj kus trávy, křečka honí a kouše. Nevyleze na nic vysokého, semínka ji zaženou.
 export function rat(L, G, home, area, flat = false) {
-  const g = animal(L, 'krysa', [0.03, { low: 6, med: 9, high: 12 }[qualityName()], 90]), lili = G.kind === 'lili', K = flat ? 1.15 : 1.5; g.scale.setScalar(K); const [x0, z0, x1, z1] = area, stuck = { t: 0 };
+  const g = animal(L, 'krysa', [0.03, { low: 6, med: 9, high: 12, ultra: 16 }[qualityName()], 90]), lili = G.kind === 'lili', K = flat ? 1.15 : 1.5; g.scale.setScalar(K); const [x0, z0, x1, z1] = area, stuck = { t: 0 };
   const e = { type: 'rat', x: home[0], y: 0, z: home[1], w: 1.3 * K, h: 0.95 * K, hp: 3, big: true, mesh: g, t: Math.random() * 6, mode: 'idle', yaw: Math.random() * 6, v: 0, cool: 0, run: 0, bites: 0 };
   const free = (x, z) => x > x0 && x < x1 && z >= z0 && z <= z1 && !G.solids.some((s) => s.y0 < 1.1 && s.y1 > 0.5 && x + 0.8 > s.x0 && x - 0.8 < s.x1 && z + 0.8 > s.z0 && z - 0.8 < s.z1);
   const go = (tx, tz, sp, dt, turn) => { const dx = tx - e.x, dz = tz - e.z, d = Math.hypot(dx, dz); if (d < 0.3) { e.v = 0; return d; } const want = Math.atan2(dx, dz); e.yaw += clamp(wrap(want - e.yaw), -turn * dt, turn * dt); e.v += (sp - e.v) * Math.min(1, dt * 5); const st = Math.min(d, e.v * dt), nx = e.x + (flat ? Math.sign(dx) : Math.sin(e.yaw)) * st, nz = flat ? e.z : e.z + Math.cos(e.yaw) * st; let ok = false; if (free(nx, e.z)) { e.x = nx; ok = true; } if (!flat && free(e.x, nz)) { e.z = nz; ok = true; } stuck.t = ok ? 0 : stuck.t + dt; return d; };
@@ -119,7 +119,7 @@ export function hazards(L, G, level, is3d) {
     PLAY.mum(L, { axis: 'x', from: -250, to: -110, c: -144.6, color: 0x6b3f55 }); PLAY.frisbee(L, [38, 84], [60, 90]); PLAY.skipper(L, { x: -262, z: -112, yaw: 2.4 }); if (lots) { P.ride(PLAY.scooter(L, { color: 0xc2452d }), [[-41.5, 12], [-41.5, -30], [-41.5, -70], [-40, -74], [-38.6, -70], [-38.6, -30], [-38.6, 12], [-40, 16]], 11); }
   }
   if (is3d && level === 4) {
-    for (const a of [[22, 145, S], [50, 145, S], [76, 145, S], [34, 155.4, N], [106, 155.4, N], [111.2, 136, E], [121.2, 112, W], [121.2, 90, W], [111.2, 66, E], [134, 38.8, S], [150, 49.4, N], [186, 38.8, S], [200, 49.4, N], [226, 38.8, S], [240.8, 14, E], [251.4, -40, W], [240.8, 32, E]]) seat(...a);
+    for (const a of [[22, 145, S], [50, 145, S], [76, 145, S], [34, 155.4, N], [106, 155.4, N], [111.2, 136, E], [121.2, 112, W], [121.2, 90, W], [111.2, 66, E], [134, 38.8, S], [150, 49.4, N], [186, 38.8, S], [200, 49.4, N], [226, 38.8, S], [240.8, 14, E], [266, -50.4, S], [240.8, 32, E]]) seat(...a);
     can(L, G, [56, 142], [62, 158]); can(L, G, [204, 36], [198, 52]); if (hard) { can(L, G, [110, 78], [124, 82]); can(L, G, [140, 36], [146, 52]); } ball(L, G, [106, 108], [128, 104]); ball(L, G, [172, 34], [176, 54]);
     rat(L, G, [212, 30], [152, 8, 238, 58]); if (hard) rat(L, G, [84, 130], [22, 112, 110, 160]); L.roamer(80, 0, 138, [60, 128, 108, 147], false); raven(L, G, { first: hard ? 12 : 18 });
     PLAY.mum(L, { axis: 'x', from: 14, to: 108, c: 152.8, color: 0x3f5f7a }); PLAY.frisbee(L, [128, 62], [156, 66]); PLAY.skipper(L, { x: 197, z: 78, yaw: -1.2 }); if (lots) { PLAY.skipper(L, { x: 60, z: 134, yaw: 1.1, name: 'Male_Child_01', hue: 0 }); P.ride(PLAY.scooter(L), [[10, 150.8], [50, 150.8], [100, 150.8], [104, 150.1], [100, 149.4], [50, 149.4], [10, 149.4], [6, 150.1]], 11); }

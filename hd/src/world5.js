@@ -5,6 +5,7 @@ import { makeKit } from './kit.js';
 import { W5, HD } from './hdset.js';
 import { grow } from './hdcar.js';
 import { relative, heart, reunion } from './hdfamily.js';
+import { cesta } from './hdcesta.js';
 
 export function buildWorld5(L) {
   const { THREE, M, hard } = L;
@@ -58,6 +59,8 @@ export function buildWorld5(L) {
   const yawOf = (q) => Math.atan2(-q.tx, -q.tz);     // natočení modelu, který má předek k -z
 
   const DH = HD.pbr ? 11.8 : 9.6;
+  // vzhled levelu v Realismu: auto, lano, prach, vozovka, mobiliář a vchod domu; herní logiky se nedotýká
+  const C = HD.pbr ? cesta(L, { at, S, HALF, TOTAL, yaw: yawOf }) : null;
   L.sky(0xa9d4f2, 150, 330);
   L.clock(13 * 60);
   L.bounds(-20);
@@ -142,10 +145,10 @@ export function buildWorld5(L) {
   for (const [x, z] of [[242, 350], [198, 352], [240, 458], [196, 440]]) tree(x, z, 0.9);
   deco(205, 0, 352, 236, 4, 355, 0x3f8f45);
   // dům Natálky a Terezky: bílý, nahoře červený, prosklené dveře k ulici
-  house(166, 364, 203, 414, 50, 0xf4f1ea);
+  house(166, 364, 203, 414, 50, 0xf4f1ea, { avoid: (i, a, b, y) => i === 2 && y < 11 && b > 17 && a < 29 });   // za dveřmi žádná okna
   deco(165.75, 37, 363.75, 203.25, 50.3, 414.25, 0xb4513e);
   deco(203, 0, 386.6, 203.35, DH, 395.4, 0x4a4f55);
-  deco(203.3, 0.3, 387.2, 203.42, DH - 0.6, 394.8, 0x15181c, { cast: false });
+  if (!C) deco(203.3, 0.3, 387.2, 203.42, DH - 0.6, 394.8, 0x15181c, { cast: false });
   deco(203, DH + 0.3, 385.6, 206.5, DH + 0.7, 396.4, 0x6c7680);
   deco(201.2, 4.2, 397, 203.5, 6.6, 399, 0xc92a2a);
   label('317', 203.6, 5.4, 398, 'w', { size: 1.1, color: '#ffffff' });
@@ -153,22 +156,24 @@ export function buildWorld5(L) {
   deco(203.5, 0, 387, 208.6, 0.12, 395, 0x2f3338, { cast: false });
   const doorMat = new THREE.MeshStandardMaterial({ color: 0xa9cbe0, roughness: 0.3, transparent: true, opacity: 0.7 });
   const leaves = [0, 1].map((i) => put5(new THREE.Mesh(new THREE.BoxGeometry(0.2, DH - 1, 3.8), doorMat), 203.55, DH / 2 - 0.2, 389.1 + i * 3.8, false));
+  if (C) C.home(leaves, doorMat, DH);
 
   kul = false;
   // ================= Mazda, lano, semafory
   const car = L.put(hatchback(0x2f9e44), 0, 0, 0), MK = HD.pbr ? 2 : 1, AHEAD = HD.pbr ? grow(car, MK) : 0, NOSE = AHEAD + 5.8 * (MK - 1);   // o kolik je větší auto vepředu delší
   const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1, 6).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xd9c49a, roughness: 0.9 }));
-  L.raw(rope);
+  L.raw(rope); if (C) { rope.visible = false; C.mazda(car); }
   const HITCH = 5.4, ROPE = hard ? 8 : 9, VMAX = hard ? 27 : 22;
   const stops = [{ s: S(0, 150), wait: 3 }, { s: S(1, 392), wait: 3 }, { s: TOTAL - 6, final: true }];
   for (const st of stops) {
     if (st.final) continue;
     const q = at(st.s + 7 + NOSE, HALF + 2.5);
+    if (C) Object.assign(st, C.light(st.s + 7 + NOSE, HALF + 2.5)); else {
     L.put(M.cyl(0.25, 13, 0x3a3f45), q.x, 6.5, q.z);
     L.put(M.box(1.3, 3.6, 1.3, 0x1d1f22), q.x, 11.6, q.z);
     st.red = L.put(M.sph(0.55, 0xff3b30), q.x - q.tx * 0.6, 12.5, q.z - q.tz * 0.6, false);
     st.green = L.put(M.sph(0.55, 0x2f9e44), q.x - q.tx * 0.6, 10.7, q.z - q.tz * 0.6, false);
-    st.green.visible = false;
+    st.green.visible = false; }
     const a = at(st.s + 5.5 + NOSE, -HALF), b = at(st.s + 5.5 + NOSE, HALF);           // stopčára
     pad(Math.min(a.x, b.x) - 0.25, Math.min(a.z, b.z) - 0.25, Math.max(a.x, b.x) + 0.25, Math.max(a.z, b.z) + 0.25, 0xf4f4f0, 0.055);
   }
@@ -177,6 +182,7 @@ export function buildWorld5(L) {
   const haz = [];
   const cone = (s, off) => {
     const q = at(s, off), g = new THREE.Group();
+    if (C) { const m = L.put(C.cone(), q.x, 0, q.z); m.rotation.y = yawOf(q) + off; haz.push({ type: 'cone', s, off }); return; }
     const b = M.box(1.3, 0.14, 1.3, 0x26292d); b.position.y = 0.07; g.add(b);
     const c = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.7, 12), new THREE.MeshStandardMaterial({ color: 0xf76707, roughness: 0.6 })); c.position.y = 0.95; c.castShadow = true; g.add(c);
     const w = M.cyl(0.36, 0.3, 0xf4f4f0); w.position.y = 0.95; g.add(w);
@@ -186,6 +192,7 @@ export function buildWorld5(L) {
   const cones = (s, offs, slant = 0) => offs.forEach((o, i) => cone(s + i * slant, o));
   // otevřený kanál: auto ho přejede mezi koly, křeček musí uhnout nebo přeskočit. Po stranách výstražné značky.
   const hole = (s, off = 0) => {
+    if (C) { C.hole(s, off); haz.push({ type: 'hole', s, off }); return; }
     const q = at(s, off);
     L.put(M.cyl(2.3, 0.05, 0xffc21a), q.x, 0.03, q.z, false);      // žlutý výstražný kruh
     L.put(M.cyl(1.75, 0.05, 0x8f9194), q.x, 0.05, q.z, false);
@@ -202,20 +209,19 @@ export function buildWorld5(L) {
   };
   const parkedCar = (s, off = HD.pbr ? 10.6 : 7.6) => {
     const q = at(s, off), m = L.put(carMesh(nextColor()), q.x, 0, q.z);
-    m.rotation.y = yawOf(q);
+    m.rotation.y = yawOf(q); if (C) C.polish(m);
     haz.push({ type: 'box', s, off, len: HD.pbr ? 11 : 5.4, wid: HD.pbr ? 4.5 : 2.5 });
   };
   // protijedoucí auto nebo tramvaj v levém pruhu; rozjede se, až se Mazda přiblíží
   const oncoming = (s0, kind = 'car') => {
     let mesh;
-    if (kind === 'tram') {
+    if (kind === 'tram' && C) mesh = C.tram(); else if (kind === 'tram') {
       mesh = new THREE.Group();
       const add = (m, y, z = 0) => { m.position.set(0, y, z); mesh.add(m); };
       add(M.box(5, 3.4, 34, 0xc92a2a), 2.9); add(M.box(5.04, 2.6, 34, 0xf1e3c4), 5.9); add(M.box(5.1, 1.9, 31, 0x26323d), 5.9);
       add(M.box(4.6, 0.5, 33, 0x8c9399), 7.5); add(M.box(4.2, 1.2, 30, 0x1d1f22), 0.7);
       add(M.box(3.6, 1.6, 0.2, 0x26323d), 5.6, -17.05); add(M.box(1.4, 0.5, 0.2, 0xfff3b0), 2.2, -17.05);
-      if (HD.pbr) { mesh.scale.set(2, 1.9, 1.7); for (const q of mesh.children) q.userData.bevel = 0.22; }
-    } else mesh = carMesh(nextColor());
+    } else { mesh = carMesh(nextColor()); if (C) C.polish(mesh); }
     L.put(mesh, 0, -50, 0);
     haz.push({ type: 'move', s0, s: s0, off: kind === 'tram' ? (HD.pbr ? -10.2 : -6) : HD.pbr ? -10.2 : -6.6, len: kind === 'tram' ? (HD.pbr ? 29.5 : 17.4) : HD.pbr ? 11 : 5.4, wid: kind === 'tram' ? (HD.pbr ? 5.1 : 2.9) : HD.pbr ? 4.5 : 2.5, speed: kind === 'tram' ? 11 : 14, mesh, on: false, end: kind === 'tram' ? segS[2] + 8 : 0 });
   };
@@ -246,6 +252,8 @@ export function buildWorld5(L) {
   cones(S(2, 246), [3.4, 5, 6.6, 8.2]);
   parkedCar(S(2, 318));
   if (hard) { hole(S(2, 196), 7.6); cone(S(2, 336), 2.8); }
+
+  if (C) C.done();
 
   // semínka se vlní po silnici a vyhýbají se nástrahám; mrkve na třech místech
   for (let s = 34; s < TOTAL - 46; s += 6) {
@@ -301,6 +309,7 @@ export function buildWorld5(L) {
     const sp = Math.max(0, s - HITCH - ROPE), q0 = at(sp);
     const th = Math.atan2(q0.tz, q0.tx);
     if (lastTh !== null) off -= wrap(th - lastTh) * (hard ? 4.6 : 3.2);       // v zatáčce to táhne ven
+    const turn = lastTh === null || dt <= 0 ? 0 : wrap(th - lastTh) / dt;
     lastTh = th;
     off += voff * dt;
     if (Math.abs(off) > 8.8) { off = Math.sign(off) * 8.8; voff = 0; }
@@ -314,6 +323,7 @@ export function buildWorld5(L) {
     const len = Math.hypot(p.x - hx, py - hy, p.z - hz);
     rope.position.set((hx + p.x) / 2, (hy + py) / 2, (hz + p.z) / 2);
     rope.lookAt(p.x, py, p.z); rope.scale.set(1, 1, len);
+    if (C) C.tick(dt, { c, s, v, p, a: [hx, hy, hz], b: [p.x, py, p.z], off, voff, turn });
 
     // nástrahy
     for (const h of haz) {
@@ -344,8 +354,9 @@ export function buildWorld5(L) {
   let ph = 0, t0 = 0;
   const homeScene = {
     cam: [223, 3.6, 402, 206, 3.6, 390.5],
-    begin({ p }) { p.walking = false; rope.visible = false; },
+    begin({ p }) { p.walking = false; rope.visible = false; if (C) C.rope.visible = false; },
     step(dt, { p, G, t, walkTo, sfx, toast }) {
+      if (C) C.tick(dt, { c: at(s), s, v: 0, p, off: 0, voff: 0, turn: 0 });
       if (ph === 0 && walkTo(210.5, 391.4, dt, 7)) { ph = 1; t0 = t; p.hx = -1; p.hz = 0; sfx.ding(); }
       if (ph === 0) return false;
       const u = t - t0;

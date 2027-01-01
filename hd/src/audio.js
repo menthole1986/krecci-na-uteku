@@ -24,6 +24,7 @@ function playSpin() {
   spinSrc.connect(g).connect(ctx.destination); spinSrc.start();
 }
 
+export const audio = () => ctx, isMuted = () => muted;
 export function toggleMute() { muted = !muted; return muted; }
 
 function tone(f0, f1, dur, type = 'square', vol = 0.07, delay = 0) {

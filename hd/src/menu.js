@@ -29,7 +29,7 @@ const about = (level) => STORY.concat(BONUS).find((l) => l[0] === level);
 export function refresh() {
   document.querySelectorAll('[data-total]').forEach((e) => { e.textContent = RW.total(); });
   $('btn-wear').classList.toggle('news', RW.news() > 0);
-  const fill = (id, list, base) => { $(id).innerHTML = list.map(([n, name]) => `<button class="tile" data-go="${n}"><img src="menu/${n}.webp" alt="" loading="lazy" width="480" height="300"><span class="no">${n - base}</span><strong>${name}</strong><span class="row" aria-label="${RW.starsOf(n)} ze 3 hvězd">${row(RW.mask(n))}</span></button>`).join(''); };
+  const fill = (id, list, base) => { $(id).innerHTML = list.map(([n, name]) => `<button class="tile" data-go="${n}"><img src="menu/${n}.webp" alt="" loading="lazy" width="480" height="300"><span class="no">${n - base}</span>${n === 106 ? '<em class="two">i pro dva</em>' : ''}<strong>${name}</strong><span class="row" aria-label="${RW.starsOf(n)} ze 3 hvězd">${row(RW.mask(n))}</span></button>`).join(''); };
   fill('tiles-story', STORY, 0); fill('tiles-bonus', BONUS, 100);
 }
 export function bindTiles(pick) { for (const id of ['tiles-story', 'tiles-bonus']) $(id).onclick = (e) => { const b = e.target.closest('[data-go]'); if (b) pick(+b.dataset.go); }; }

@@ -205,10 +205,10 @@ export function makeKit(L) {
 
   function tree(x, z, s = 1, crown = 0x4f9d4a, crown2 = 0x5fb558) {
     if (HD.pbr) s *= 1.3;
-    L.put(M.cyl(0.9 * s, 9 * s, 0x7a5236), x, 4.5 * s, z);
-    L.put(M.sph(5 * s, crown, 1, 1.1, 1), x, 12 * s, z);
-    L.put(M.sph(3.4 * s, crown2, 1, 1, 1), x + 2.5 * s, 15 * s, z + 1.5 * s);
-    L.put(M.sph(3 * s, crown2, 1, 1, 1), x - 2.6 * s, 13.5 * s, z - 1.8 * s);
+    L.put(M.cyl(0.9 * s, 9 * s, 0x7a5236), x, 4.5 * s, z).userData.tree = { x, z, s, c: crown, c2: crown2 };   // v HD ho nahradí skutečný strom
+    L.put(M.sph(5 * s, crown, 1, 1.1, 1), x, 12 * s, z).userData.ofTree = true;
+    L.put(M.sph(3.4 * s, crown2, 1, 1, 1), x + 2.5 * s, 15 * s, z + 1.5 * s).userData.ofTree = true;
+    L.put(M.sph(3 * s, crown2, 1, 1, 1), x - 2.6 * s, 13.5 * s, z - 1.8 * s).userData.ofTree = true;
     L.block(x - 0.8 * s, 0, z - 0.8 * s, x + 0.8 * s, 8 * s, z + 0.8 * s, 0, { hide: true });
   }
   // přechod přes silnici vedoucí podél osy z

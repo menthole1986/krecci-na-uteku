@@ -5,6 +5,7 @@ import { HD, quality } from './hdset.js';
 import { SURF, surfTexture, macroTexture } from './hdnoise.js';
 import { shared, SKY_FN, MIR_FN } from './hdsky.js';
 import { macro } from './hdbonus.js';
+import * as SCAN from './hdscan.js';
 
 // ---------- mlha: dálka přechází do skutečné barvy oblohy v daném směru
 THREE.Material.prototype.onBeforeCompile = function (sh) { Object.assign(sh.uniforms, shared); };
@@ -28,7 +29,7 @@ THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
   hdFogC = linearToOutputTexel(vec4(hdFogC, 1.0)).rgb; float dd = max(0.0, vFogDepth - 12.0); fogFactor = max(fogFactor, (1.0 - exp(-dd * 0.0017)) * 0.62);
   // ranní mlha drží při zemi
   if (uHdMist.x > 0.0) { float y0 = cameraPosition.y - uHdMist.w, y1 = y0 + vHdFogDir.y, h = uHdMist.z, dy = (y1 - y0) / h, m = abs(dy) < 0.01 ? exp(-max(y0, 0.0) / h) : (exp(-max(y0, 0.0) / h) - exp(-max(y1, 0.0) / h)) / dy; fogFactor = max(fogFactor, uHdMist.x * (1.0 - exp(-vFogDepth * uHdMist.y * max(m, 0.0)))); } }
- gl_FragColor.rgb = mix(gl_FragColor.rgb, hdFogC, fogFactor);
+ gl_FragColor.rgb = mix(max(gl_FragColor.rgb, vec3(0.0)), hdFogC, fogFactor);   // záporná barva by v odrazech dělala bílé fleky
 #endif`;
 
 // ---------- mokro: vlhká zem ztmavne a leskne se, v prohlubních stojí kaluže s kroužky od kapek; pod střechou je sucho
@@ -136,10 +137,26 @@ const MAIN_V = `
 const PARS_F = `
 varying vec3 vHdP, vHdN; varying vec3 vHdX, vHdY, vHdZ;
 uniform sampler2D uHdT, uHdM; uniform vec4 uHdP; uniform vec4 uHdTint; uniform vec4 uHdQ;
-vec3 hdDn; float hdRough; float hdMetal;
+vec3 hdDn; float hdRough; float hdMetal; vec3 hdHue = vec3(1.0);
+#ifdef HD_SCAN
+// povrch z fotky: barva dělená průměrem (0,22), nerovnosti a drsnost. Druhý, jinak velký otisk rozbije opakování.
+uniform sampler2D uHdC;
+vec4 hdOne(vec2 uv, vec3 T, vec3 B, float w) { vec2 q = uv * uHdP.x; vec3 c = texture2D(uHdC, q).rgb, n = texture2D(uHdT, q).rgb;
+ #ifdef HD_ANTI
+  float k = smoothstep(0.44, 0.56, texture2D(uHdM, uv * 0.017 + 0.3).g); vec2 q2 = q * 0.77 + vec2(0.37, 0.19); c = mix(c, texture2D(uHdC, q2).rgb, k); n = mix(n, texture2D(uHdT, q2).rgb, k);
+ #endif
+  hdDn += (T * (n.x * 2.0 - 1.0) + B * (n.y * 2.0 - 1.0)) * w; c /= 0.22; float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); hdHue += c / max(l, 0.04) * w; return vec4(0.5, 0.5, l * 0.476, n.b) * w; }
+#else
 vec4 hdOne(vec2 uv, vec3 T, vec3 B, float w) { vec4 t = texture2D(uHdT, uv * uHdP.x); hdDn += (T * (t.x * 2.0 - 1.0) + B * (t.y * 2.0 - 1.0)) * w; return t * w; }
+#endif
+#ifdef HD_MUD
+uniform sampler2D uHdC2;
+#endif
 vec4 hdSample() {
   vec3 a = abs(vHdN); hdDn = vec3(0.0);
+#ifdef HD_SCAN
+  hdHue = vec3(0.0);
+#endif
 #ifdef HD_TRI
   vec3 w = pow(a, vec3(5.0)); w /= w.x + w.y + w.z;
   return hdOne(vHdP.xz, vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, 1.0), w.y) + hdOne(vHdP.zy, vec3(0.0, 0.0, 1.0), vec3(0.0, 1.0, 0.0), w.x) + hdOne(vHdP.xy, vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0), w.z);
@@ -161,12 +178,30 @@ float hdLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 // společný základ: barva se stáhne k reálné, přidá se kresba povrchu a velké nepravidelné skvrny
 const BASE = `
   vec4 hdT = hdSample(); vec4 hdMac = texture2D(uHdM, hdPlan() * 0.021);
-  vec3 hdC = mix(diffuse, uHdTint.rgb, uHdTint.a); hdRough = hdT.a; hdMetal = metalness;`;
+  vec3 hdC = mix(diffuse, uHdTint.rgb, uHdTint.a) * hdHue; hdRough = hdT.a; hdMetal = metalness;`;
 const BODY = {
   std: `${BASE} hdC = mix(vec3(hdLum(hdC)), hdC, uHdQ.x); hdC *= mix(1.0, hdT.b * 2.1, uHdQ.y) * (1.0 + (hdMac.r - 0.5) * uHdQ.z); hdRough = clamp(hdT.a * uHdQ.w, 0.05, 1.0);`,
-  grass: `${BASE} vec4 m2 = texture2D(uHdM, vHdP.xz * 0.0067); float soil = clamp((1.0 - hdT.a) * 1.55, 0.0, 1.0) * smoothstep(0.42, 0.62, m2.r + (hdMac.g - 0.5) * 0.5) * uHdQ.y;
-    vec3 g1 = mix(vec3(0.075, 0.115, 0.022), vec3(0.17, 0.19, 0.055), smoothstep(0.3, 0.7, hdMac.r + (m2.g - 0.5) * 0.6)); hdC = g1 * (0.35 + hdT.b * 1.75);
-    hdC = mix(hdC, vec3(0.17, 0.115, 0.07) * (0.45 + hdT.b * 1.6), soil); hdRough = 0.95;`,
+  grass: `${BASE} vec4 m2 = texture2D(uHdM, vHdP.xz * 0.0067); 
+#if defined(HD_MUD)
+    float bare = 0.35 + hdMac.b * 0.9;
+#elif defined(HD_SCAN)
+    float bare = 0.05 + hdMac.b * 0.5;   // bez hustých stébel Ultra by hlína působila jako vyschlý trávník
+#else
+    float bare = (1.0 - hdT.a) * 1.55;
+#endif
+    float soil = clamp(bare, 0.0, 1.0) * smoothstep(0.42, 0.62, m2.r + (hdMac.g - 0.5) * 0.5) * uHdQ.y;
+    vec3 g1 = mix(vec3(0.075, 0.115, 0.022), vec3(0.17, 0.19, 0.055), smoothstep(0.3, 0.7, hdMac.r + (m2.g - 0.5) * 0.6)); 
+#if defined(HD_SCAN) && !defined(HD_MUD)
+    hdT.b = min(1.3, pow(hdT.b * 2.1, 2.0) * 0.5);   // malý obrázek trávy je bez hustých stébel plochý, víc kontrastu
+#endif
+    hdC = g1 * hdHue * (0.35 + hdT.b * 1.75);
+    
+#ifdef HD_MUD
+    hdC = mix(hdC, texture2D(uHdC2, vHdP.xz / 8.0).rgb * vec3(1.45, 1.5, 1.35), soil);
+#else
+    hdC = mix(hdC, vec3(0.17, 0.115, 0.07) * (0.45 + hdT.b * 1.6), soil);
+#endif
+    hdRough = 0.95;`,
   glass: `${BASE} hdRough = 0.06 + hdMac.b * 0.05; hdMetal = 0.55; hdC = hdC * 0.8 + vec3(0.05, 0.06, 0.07); hdDn = vec3(hdMac.r - 0.5, hdMac.g - 0.5, hdMac.b - 0.5) * 0.02;`,
   car: `vec4 hdMac = texture2D(uHdM, vHdP.zy * 0.05); hdDn = vec3(0.0); vec3 hdC = mix(vec3(hdLum(diffuse)), diffuse, 0.86); hdC *= 0.8; float dirt = smoothstep(2.6, 0.9, vHdP.y + (hdMac.g - 0.5) * 1.6); hdC = mix(hdC, vec3(0.15, 0.135, 0.115), dirt * 0.5); hdRough = 0.2 + dirt * 0.5; hdMetal = 0.32;`,
   // panelák: spáry mezi panely, okna s rámy, hloubkou, závěsy a odleskem nebe
@@ -198,6 +233,7 @@ const CLS = {
   paint: ['asphalt', 1, 0.75, 0.6, 0.85], soil: ['soil', 1, 1, 0.4, 1], wood: ['wood', 0.85, 0.72, 0.15, 0.85], grain: ['grain', 0.85, 1, 0.3, 1], bark: ['bark', 1, 1, 0.3, 1], tile: ['tile', 0.8, 1, 0.16, 1],
   metal: ['metal', 0.8, 0.8, 0.05, 1], fabric: ['fabric', 0.82, 1, 0.2, 1], leather: ['metal', 0.86, 0.6, 0.2, 1.15], plastic: ['metal', 0.88, 0.4, 0.05, 1.05], leaf: ['leaf', 1, 1, 0.7, 1],
 };
+const LIGHT = new Set([0xb3a68f, 0xaaa69e]);   // světlé čtvercové dlaždice, ostatní dlažba jsou cihličky
 const tmp = new THREE.Color();
 const patched = new Set();
 let renderer = null;
@@ -211,8 +247,9 @@ function patch(mat, mesh, cls, hex, tint, world, ground) {
   const type = mesh.geometry.type, tri = !(type === 'BoxGeometry' || type === 'PlaneGeometry'), p = mesh.geometry.parameters || {};
   const longz = type === 'BoxGeometry' && (cls === 'grain' || cls === 'wood') && p.depth > p.width * 1.2;
   const surf = SURF[spec[0]], tc = tint ? C(hex) : tmp.set(0xffffff);
+  const scan = spec[0] === 'paver' && !LIGHT.has(hex) ? 'brick' : spec[0] === 'brick' ? null : spec[0];
   const u = {
-    uHdT: { value: null }, uHdM: { value: null }, uHdP: { value: new THREE.Vector4(1 / surf.tile, surf.bump, 0, 0) }, uHdTint: { value: new THREE.Vector4(tc.r, tc.g, tc.b, tint || 0) },
+    uHdC: { value: null }, uHdC2: { value: null }, uHdT: { value: null }, uHdM: { value: null }, uHdP: { value: new THREE.Vector4(1 / surf.tile, surf.bump, 0, 0) }, uHdTint: { value: new THREE.Vector4(tc.r, tc.g, tc.b, tint || 0) },
     uHdQ: { value: cls === 'facade' ? new THREE.Vector4(1, 1, (Math.abs(mesh.position.x * 0.731 + mesh.position.z * 0.377) % 1), ground) : cls === 'grass' ? new THREE.Vector4(1, 1, 0, 0) : new THREE.Vector4(spec[1], spec[2], spec[3], spec[4]) },
   };
   // vzorované povrchy bytu mají barvu v textuře, vezme se jejich základní odstín
@@ -222,9 +259,12 @@ function patch(mat, mesh, cls, hex, tint, world, ground) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, shared, u);
     if (!HD.pbr) return;
-    u.uHdT.value = surfTexture(renderer, spec[0], quality().tex); u.uHdM.value = macroTexture(renderer);
+    const sc = scan && SCAN.surf(scan), mud = sc && cls === 'grass' && SCAN.now().mud;
+    if (sc) { u.uHdC.value = sc.c; u.uHdT.value = sc.n; u.uHdP.value.set(1 / sc.tile, sc.bump, 0, 0); if (mud) u.uHdC2.value = mud; }
+    else { u.uHdT.value = surfTexture(renderer, spec[0], quality().tex); u.uHdP.value.set(1 / surf.tile, surf.bump, 0, 0); }
+    u.uHdM.value = macroTexture(renderer);
     if (cls === 'grass') u.uHdQ.value.y = HD.erosion ? 1 : 0;
-    const def = `${world ? '#define HD_WORLD\n' : ''}${tri ? '#define HD_TRI\n' : ''}${longz ? '#define HD_LONGZ\n' : ''}`;
+    const def = `${sc ? '#define HD_SCAN\n' : ''}${sc && SCAN.anti(scan) ? '#define HD_ANTI\n' : ''}${mud ? '#define HD_MUD\n' : ''}${world ? '#define HD_WORLD\n' : ''}${tri ? '#define HD_TRI\n' : ''}${longz ? '#define HD_LONGZ\n' : ''}`;
     sh.vertexShader = def + sh.vertexShader.replace('#include <common>', '#include <common>' + PARS_V).replace('#include <project_vertex>', MAIN_V);
     sh.fragmentShader = def + sh.fragmentShader
       .replace('#include <common>', '#include <common>' + PARS_F + (id === 'facade' ? 'float hdGlass = 0.0;' : ''))
@@ -235,7 +275,7 @@ function patch(mat, mesh, cls, hex, tint, world, ground) {
     if (id === 'facade') sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90 = 1.0; material.specularColor = mix(material.specularColor, vec3(0.16), hdGlass);');
     if (id === 'car') sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor = max(material.specularColor, vec3(0.07));');
   };
-  mat.customProgramCacheKey = () => (HD.pbr ? `hd-${id}-${+world}${+tri}${+longz}${flat}` : 'toy');
+  mat.customProgramCacheKey = () => (HD.pbr ? `hd-${id}-${+world}${+tri}${+longz}${flat}${scan && SCAN.surf(scan) ? SCAN.key() + +SCAN.anti(scan) : ''}` : 'toy');
   patched.add(mat); mat.addEventListener('dispose', () => patched.delete(mat));
 }
 

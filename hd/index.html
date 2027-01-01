@@ -17,7 +17,7 @@
 (function () {
   var v = (/[?&]t=(\d+)/.exec(location.search) || [])[1] || Math.floor(Date.now() / 3600000);   // ?t=číslo vynutí čerstvé soubory při zkoušení
   window.__v = v;
-  var files = ['assets', 'audio', 'bonus1', 'bonuskit', 'bonus2', 'bonus3', 'bonus4', 'bonus5', 'bonus6', 'bonus7', 'bonus8', 'bonus9', 'bonus10', 'bonus11', 'bonus12', 'bonus13', 'bonus14', 'comic', 'input', 'kit', 'level1', 'levels2d', 'main', 'models', 'world1', 'world2', 'world3', 'world4', 'world5', 'hdset', 'hdnoise', 'hdsky', 'hdmat', 'hdworld', 'hdpost', 'hdcar', 'hdfx', 'hdpeople', 'hdlife', 'hdmenu', 'hdfamily', 'hdround', 'hdplay', 'hdhazards', 'hdmore', 'hdpart', 'hdbonus', 'story', 'rewards', 'menu'];
+  var files = ['assets', 'audio', 'bonus1', 'bonuskit', 'bonus2', 'bonus3', 'bonus4', 'bonus5', 'bonus6', 'bonus7', 'bonus8', 'bonus9', 'bonus10', 'bonus11', 'bonus12', 'bonus13', 'bonus14', 'comic', 'input', 'kit', 'level1', 'levels2d', 'main', 'models', 'world1', 'world2', 'world3', 'world4', 'world5', 'hdset', 'hdnoise', 'hdsky', 'hdmat', 'hdworld', 'hdpost', 'hdcar', 'hdfx', 'hdpeople', 'hdlife', 'hdmenu', 'hdfamily', 'hdround', 'hdplay', 'hdhazards', 'hdmore', 'hdpart', 'hdbonus', 'hdsound', 'hdphoto', 'hdduo', 'hdscan', 'hdcesta', 'hdpark', 'hdtram', 'hdbyt', 'hdb1', 'hdb2', 'hdb3', 'hdb4', 'hdb5', 'hdb6', 'hdb7', 'hdb8', 'hdb9', 'hdb10', 'hdb11', 'hdb12', 'hdb13', 'hdb14', 'story', 'rewards', 'menu'];
   var imports = {
     'three': 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',
     'three/addons/': 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/'
@@ -40,6 +40,7 @@
   <div class="hud-right">
     <span class="seedicon"></span><span id="hud-seeds">0</span>
     <button class="mini fs" aria-label="Celá obrazovka">⛶</button>
+    <button id="btn-photo" class="mini" aria-label="Fotorežim"><i class="cam"></i></button>
     <button id="btn-mute" class="mini" aria-label="Zvuk">♪</button>
     <button id="btn-pause" class="mini" aria-label="Pauza">II</button>
   </div>
@@ -61,6 +62,21 @@
     <button data-key="spin" class="small" aria-label="Otočka">⟳</button>
     <button data-key="shoot" class="small" aria-label="Semínko">●</button>
     <button data-key="jump" aria-label="Skok">↟</button>
+  </div>
+</div>
+
+<div id="duo" class="hidden">
+  <div class="duo-half" id="duo-half0">
+    <div class="duo-top"><b>Lili</b><span id="duo-status0"></span></div>
+    <div class="duo-say" id="duo-say0"></div>
+    <div class="duo-zone" id="duo-zone0"><div class="duo-base" id="duo-base0"><div class="duo-knob" id="duo-knob0"></div></div></div>
+    <button class="duo-jump" id="duo-jump0" aria-label="Skok, Lili">↟</button>
+  </div>
+  <div class="duo-half" id="duo-half1">
+    <div class="duo-top"><b>Faflík</b><span id="duo-status1"></span></div>
+    <div class="duo-say" id="duo-say1"></div>
+    <div class="duo-zone" id="duo-zone1"><div class="duo-base" id="duo-base1"><div class="duo-knob" id="duo-knob1"></div></div></div>
+    <button class="duo-jump" id="duo-jump1" aria-label="Skok, Faflík">↟</button>
   </div>
 </div>
 
@@ -112,6 +128,7 @@
         <span>těžší hra, 3 srdíčka</span>
       </button>
     </div>
+    <button id="btn-duo" class="duo-pick hidden"><strong>Hra pro dva</strong><span>Lili vlevo, Faflík vpravo, na jednom tabletu nebo počítači</span></button>
     <ul id="select-stars" class="goals"></ul>
     <button id="select-back">Zpět na výběr levelů</button>
   </div>
@@ -141,6 +158,7 @@
   <div class="card">
     <h2>Pauza</h2>
     <button id="btn-resume" class="big">Pokračovat</button>
+    <button id="btn-photo2">Fotorežim</button>
     <button class="gfx-open">Vzhled a výkon</button>
     <button id="btn-restart">Začít level znovu</button>
     <button id="btn-quit">Výběr levelů</button>
@@ -161,6 +179,7 @@
       <button class="mode" data-q="low">Úsporně</button>
       <button class="mode" data-q="med">Středně</button>
       <button class="mode" data-q="high">Naplno</button>
+      <button class="mode" data-q="ultra">Ultra</button>
     </div>
     <p class="gfx-qd" id="gfx-qd"></p>
     <p class="gfx-tip hidden" id="gfx-note">Celý nový vzhled uvidíš, až level spustíš znovu. Teď se změní jen část.</p>
@@ -188,6 +207,21 @@
     </div>
     <label class="gfx-row one"><input type="checkbox" id="gfx-fps"><span><strong>Ukazovat plynulost</strong><small>snímky za vteřinu dole uprostřed</small></span></label>
     <button id="gfx-done" class="big">Hotovo</button>
+  </div>
+</div>
+
+<div id="screen-photo" class="hidden">
+  <div id="photo-pad"></div>
+  <p id="photo-tip">Otáčej prstem nebo myší, dvěma prsty nebo kolečkem přibliž</p>
+  <div class="photo-bar">
+    <button id="photo-close">Zpět do hry</button>
+    <button id="photo-snap" aria-label="Vyfotit"></button>
+    <button id="photo-dof">Rozostřit pozadí</button>
+  </div>
+  <div id="photo-flash"></div>
+  <div id="photo-view" class="hidden">
+    <img id="photo-img" alt="Fotka ze hry">
+    <div class="photo-bar"><button id="photo-again">Zahodit</button><button id="photo-save" class="main">Uložit fotku</button></div>
   </div>
 </div>
 

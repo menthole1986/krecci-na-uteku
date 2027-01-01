@@ -1,3 +1,5 @@
 .DS_Store
 foto-ref/
 .DS_Store
+# původní nahrávky, do hry jdou zkrácené z hd/sounds
+assets/sounds/*.wav

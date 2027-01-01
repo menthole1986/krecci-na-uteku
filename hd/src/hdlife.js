@@ -1,4 +1,5 @@
 // Život a detaily verze HD: členité fasády, koše, kontejnery, zvířata, hřiště, lidé v okolí a drobnosti v bytě.
+import * as SND from './hdsound.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { W5, HD, quality, qualityName } from './hdset.js';
@@ -7,7 +8,7 @@ import { bevelBox, unitBox, bevelInstances } from './hdround.js';
 
 const PI = Math.PI, V3 = THREE.Vector3;
 const hash = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
-const level01 = () => ({ low: 0, med: 1, high: 2 })[qualityName()];
+const level01 = () => ({ low: 0, med: 1, high: 2, ultra: 2 })[qualityName()];
 
 // ---------- sběrač drobných dílů: stovky kvádrů, válců a koulí v jednom vykreslení
 const UNIT = {};
@@ -147,7 +148,7 @@ export function pigeon(k = 1) { // předek míří k +x
 const PIG = 1.55;
 export function flock(L, fx, fz, n = 6, y = 0) { // holubi zobou, a když křeček přiběhne, vzlétnou; po chvíli se vrátí
   const birds = []; for (let i = 0; i < n; i++) { const g = pigeon(PIG); const b = { g, hx: fx + (hash(i, fx) - 0.5) * 8, hz: fz + (hash(fz, i) - 0.5) * 6, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }; b.x = b.hx; b.z = b.hz; g.position.set(b.x, y, b.z); g.rotation.y = hash(i) * 6; L.raw(g); birds.push(b); }
-  let gone = 0; P.actor((dt, t, G) => { const p = G.player; if (!gone && Math.hypot(p.x - fx, p.z - fz) < 9 && Math.abs(p.y - y) < 8) { gone = 0.01; for (const b of birds) { const a = Math.atan2(b.z - p.z, b.x - p.x) + (Math.random() - 0.5); b.vx = Math.cos(a) * 10; b.vz = Math.sin(a) * 10; b.vy = 7 + Math.random() * 4; } }
+  let gone = 0; P.actor((dt, t, G) => { const p = G.player; if (!gone && Math.hypot(p.x - fx, p.z - fz) < 9 && Math.abs(p.y - y) < 8) { gone = 0.01; SND.once('holubi', { x: fx, z: fz }, 1.2); for (const b of birds) { const a = Math.atan2(b.z - p.z, b.x - p.x) + (Math.random() - 0.5); b.vx = Math.cos(a) * 10; b.vz = Math.sin(a) * 10; b.vy = 7 + Math.random() * 4; } }
     if (gone) gone += dt; for (const b of birds) { if (gone) { b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.g.rotation.y = Math.atan2(-b.vz, b.vx); b.g.visible = b.y < 45; } b.g.userData.pose(t, !!gone); b.g.position.set(b.x, y + b.y, b.z); } if (gone > 24 && Math.hypot(p.x - fx, p.z - fz) > 22) { gone = 0; for (const b of birds) { b.x = b.hx; b.y = 0; b.z = b.hz; b.g.visible = true; } } }, new V3(fx, 0, fz), 80);
 }
 // jednou za čas proletí kolem motýl, moucha nebo holub
@@ -166,7 +167,7 @@ export function visitors(raw, outside, flat, S = 1) {
 
 // ---------- hřiště: houpačka s dítětem, skluzavka, pískoviště, prolézačka
 export function playground(L, x, z, k = 1, kids = true) {
-  const g = new THREE.Group(), red = smat(0xb5322c, 0.45, 0.2), yel = smat(0xd9a520, 0.45, 0.2), blu = smat(0x2f62a8, 0.45, 0.2), st = smat(0xb4b9bd, 0.3, 0.8), wd = smat(0x8d6a45, 0.85), sand = smat(0xcdb07a, 1), dk = smat(0x1d1f21, 0.8); g.position.set(x, 0, z); g.scale.setScalar(k); L.raw(g);
+  const g = new THREE.Group(), red = smat(0xb5322c, 0.45, 0.2), yel = smat(0xd9a520, 0.45, 0.2), blu = smat(0x2f62a8, 0.45, 0.2), st = smat(0xb4b9bd, 0.3, 0.8), wd = smat(0x8d6a45, 0.85), sand = smat(0xcdb07a, 1), dk = smat(0x1d1f21, 0.8); g.position.set(x, 0, z); g.scale.setScalar(k); L.raw(g); if (kids) SND.place('deti', g.position, 0.5, 75);
   const add = (geo, m, px, py, pz, pa = g) => { const q = new THREE.Mesh(geo, m); q.position.set(px, py, pz); q.castShadow = q.receiveShadow = true; pa.add(q); return q; }, bar = (a, b, r, m, pa = g) => { const A = new V3(...a), B = new V3(...b), q = add(new THREE.CylinderGeometry(r, r, A.distanceTo(B), 8), m, 0, 0, 0, pa); q.position.copy(A).add(B).multiplyScalar(0.5); q.quaternion.setFromUnitVectors(new V3(0, 1, 0), B.sub(A).normalize()); return q; };
   { const q = new THREE.Mesh(new THREE.BoxGeometry(46 * k, 0.08, 22 * k), smat(0x8a4a3c, 1)); q.position.set(x, 0.04, z); q.receiveShadow = true; L.raw(q); }   // pryžová plocha, tráva na ní neroste
   for (const s of [-1, 1]) for (const f of [-1, 1]) bar([-14 + s * 6.5, 12, 0], [-14 + s * 7, 0, f * 4], 0.22, blu); bar([-20.6, 12, 0], [-7.4, 12, 0], 0.22, blu);

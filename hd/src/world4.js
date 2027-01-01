@@ -6,6 +6,7 @@ import { HD } from './hdset.js';
 import { grow, towbar } from './hdcar.js';
 import { rider, schoolKid } from './hdpeople.js';
 import { flock } from './hdlife.js';
+import { makePark } from './hdpark.js';
 
 export function buildWorld4(L) {
   const { THREE, M, hard } = L;
@@ -14,6 +15,10 @@ export function buildWorld4(L) {
   const N = -Math.PI / 2, E = 0;
   const GRASS = 0x86c97a, ROAD = 0x5d6168, COBBLE = 0xa8a39b, PATH = 0xcfc6b4, BEIGE = 0xdccbab, BRICK = 0xb07f68;
   const BLUE = 0xbcd0ec, ORANGE = 0xe0502f;
+  const park = HD.pbr && new URLSearchParams(location.search).get('park') !== '0' ? makePark(L) : null;   // realistický vzhled: škola, zastávka, metro a mobiliář z hdpark.js (park=0 jen pro měření)
+  const hidden = (...b) => L.block(...b, 0, { hide: true });
+  const bare = (x, z, w, d = w) => deco(x - w / 2, 0, z - d / 2, x + w / 2, 0.03, z + d / 2, 0x9a9790, { cast: false });   // pod předměty neroste tráva
+  const seat = (x0, z0, x1, z1) => { if (!park) { slab(x0, z0, x1, z1); return; } bare((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0); park.bench(x0, z0, x1, z1); hidden(x0, 0, z0, x1, 1.5, z1); hidden(x0, 1.5, z0, x1, 1.75, z1); };
 
   L.sky(0xa9d4f2, 130, 290);
   L.clock(12 * 60 + 20);
@@ -31,6 +36,7 @@ export function buildWorld4(L) {
   house(-125, 196, -64, 240, 62, 0xb5503c, { far: true });
   deco(-125, 0, 118, -78, 62, 196, 0xb5503c);
   deco(-64.2, 0, -210, -63.9, 9, 118, 0x1f2a33, { cast: false });     // výlohy v přízemí
+  if (park) park.shops();
   {
     const DARK = 0x1f2a33;
     L.put(M.cyl(40, 66, DARK), -104, 33, 157);
@@ -50,45 +56,60 @@ export function buildWorld4(L) {
   pad(-22, 96, 4, 192, COBBLE, 0.04, 'tile');
   deco(-22.6, 0, 96, -22, 0.5, 192, 0xb9b4aa, { cast: false });       // obrubník
   // označník: červený rám, modrá cedulka a název
-  for (const z of [168, 170.6]) L.put(M.cyl(0.3, 14, 0xd9382c), -17, 7, z);
-  deco(-17.25, 2, 168, -16.75, 2.5, 170.6, 0xd9382c); deco(-17.25, 13.4, 168, -16.75, 13.9, 170.6, 0xd9382c);
-  deco(-17.2, 10.8, 168.2, -16.8, 13.3, 170.4, 0x2f6fb5);
-  deco(-16.78, 11.5, 168.7, -16.7, 12.6, 169.9, 0xf4f4f0);
-  label('Vysočanská', -16.6, 9.7, 169.3, 'w', { size: 0.8, color: '#1f2a44', bg: '#ffffff' });
-  deco(-17.2, 5, 168.3, -16.8, 8, 170.3, 0xe9d36a);                  // jízdní řád
+  if (!park) {
+    for (const z of [168, 170.6]) L.put(M.cyl(0.3, 14, 0xd9382c), -17, 7, z);
+    deco(-17.25, 2, 168, -16.75, 2.5, 170.6, 0xd9382c); deco(-17.25, 13.4, 168, -16.75, 13.9, 170.6, 0xd9382c);
+    deco(-17.2, 10.8, 168.2, -16.8, 13.3, 170.4, 0x2f6fb5);
+    deco(-16.78, 11.5, 168.7, -16.7, 12.6, 169.9, 0xf4f4f0);
+    label('Vysočanská', -16.6, 9.7, 169.3, 'w', { size: 0.8, color: '#1f2a44', bg: '#ffffff' });
+    deco(-17.2, 5, 168.3, -16.8, 8, 170.3, 0xe9d36a);                  // jízdní řád
+  }
   L.block(-17.4, 0, 167.6, -16.6, 14, 171, 0, { hide: true });
   // přístřešek s lavičkou, reklamou a modrou taškou
-  const SH = HD.pbr ? 13.4 : 10.4;
-  for (const z of [107, 129]) { L.put(M.cyl(0.3, SH, 0x8c97a1), -1, SH / 2, z); L.block(-1.4, 0, z - 0.4, -0.6, 10, z + 0.4, 0, { hide: true }); }
-  deco(-7, SH, 105, 1.5, SH + 0.5, 131, 0x8c97a1);
-  deco(0.6, 0.6, 107, 0.9, SH - 0.4, 129, 0, { mat: L.glass(0.25), cast: false });
-  L.block(0.5, 0, 107, 1, 10, 129, 0, { hide: true });
-  L.block(-5.5, 0.4, 105.6, 0.4, 9.6, 106.4, 0xe9e4d8);
-  deco(-4.8, 2, 106.42, -0.3, 8.8, 106.5, 0x2f4f8f);
-  slab(-4, 114, -1, 124);
-  L.block(-4.5, 0, 108.5, -1.5, 2.4, 111.5, 0x2f5fd0);
+  if (park) {
+    park.stop();
+    for (const z of [107, 129]) hidden(-1.4, 0, z - 0.4, -0.6, 10, z + 0.4);
+    hidden(0.5, 0, 107, 1, 10, 129); hidden(-5.5, 0.4, 105.6, 0.4, 9.6, 106.4);
+    hidden(-4, 0, 114, -1, 1.5, 124); hidden(-4, 1.5, 114, -1, 1.75, 124); hidden(-4.5, 0, 108.5, -1.5, 2.4, 111.5);
+  } else {
+    const SH = 10.4;
+    for (const z of [107, 129]) { L.put(M.cyl(0.3, SH, 0x8c97a1), -1, SH / 2, z); L.block(-1.4, 0, z - 0.4, -0.6, 10, z + 0.4, 0, { hide: true }); }
+    deco(-7, SH, 105, 1.5, SH + 0.5, 131, 0x8c97a1);
+    deco(0.6, 0.6, 107, 0.9, SH - 0.4, 129, 0, { mat: L.glass(0.25), cast: false });
+    L.block(0.5, 0, 107, 1, 10, 129, 0, { hide: true });
+    L.block(-5.5, 0.4, 105.6, 0.4, 9.6, 106.4, 0xe9e4d8);
+    deco(-4.8, 2, 106.42, -0.3, 8.8, 106.5, 0x2f4f8f);
+    slab(-4, 114, -1, 124);
+    L.block(-4.5, 0, 108.5, -1.5, 2.4, 111.5, 0x2f5fd0);
+  }
   bin(-12, 134, 0x6b5a4a);
   L.put(M.cyl(1.05, 0.25, 0x4a3e33), -12, 2.7, 134, false);
 
   // vstup do metra: skleněná pilová střecha na sloupech, pod ní stánky
   pad(-22, 54, 22, 96, COBBLE, 0.04, 'tile');
-  for (const x of [-18, 18]) for (const z of [58, 75, 92]) { L.put(M.cyl(0.45, 12, 0x8c97a1), x, 6, z); L.block(x - 0.5, 0, z - 0.5, x + 0.5, 12, z + 0.5, 0, { hide: true }); }
-  for (let z = 57; z < 93; z += 6) {
-    const a = L.put(new THREE.Mesh(new THREE.BoxGeometry(40, 0.25, 4.4), L.glass(0.4)), 0, 13.4, z + 1.6, false); a.rotation.x = 0.5;
-    const b = L.put(M.box(40, 0.25, 2.6, 0x9aa4ad), 0, 13.6, z + 4.6, false); b.rotation.x = -0.9;
+  if (park) {
+    park.metro();
+    for (const x of [-18, 18]) for (const z of [58, 75, 92]) hidden(x - 0.5, 0, z - 0.5, x + 0.5, 12, z + 0.5);
+    hidden(4, 0, 60, 16, 11.7, 70); hidden(4, 0, 78, 16, 11.7, 88); hidden(-14, 0, 62, -6, 3.2, 90);
+  } else {
+    for (const x of [-18, 18]) for (const z of [58, 75, 92]) { L.put(M.cyl(0.45, 12, 0x8c97a1), x, 6, z); L.block(x - 0.5, 0, z - 0.5, x + 0.5, 12, z + 0.5, 0, { hide: true }); }
+    for (let z = 57; z < 93; z += 6) {
+      const a = L.put(new THREE.Mesh(new THREE.BoxGeometry(40, 0.25, 4.4), L.glass(0.4)), 0, 13.4, z + 1.6, false); a.rotation.x = 0.5;
+      const b = L.put(M.box(40, 0.25, 2.6, 0x9aa4ad), 0, 13.6, z + 4.6, false); b.rotation.x = -0.9;
+    }
+    for (const [x0, z0, x1, z1, c, t] of [[4, 60, 16, 70, 0xf08c00, 'Pizza'], [4, 78, 16, 88, 0xd9480f, 'Gyros']]) {
+      const q = 1;
+      L.block(x0, 0, z0, x1, 9 * q, z1, 0xe9e4d8);
+      deco(x0 - 0.2, 6.6 * q + (q - 1) * 4, z0 - 0.2, x1 + 0.2, 9.2 * q, z1 + 0.2, c);
+      deco(x0 - 0.15, 2.6, z0 + 1.5, x0, 6, z1 - 1.5, 0x26323d, { cast: false });
+      label(t, x0 - 0.3, 7.9, (z0 + z1) / 2, 'e', { size: 1.5, color: '#ffffff' });
+    }
+    L.block(-14, 0, 62, -6, 3.2, 90, 0x8c97a1);                          // zábradlí schodů do metra
+    deco(-13, 0.05, 63, -7, 0.1, 89, 0x1d1f22, { cast: false });
+    L.put(M.cyl(0.3, 16, 0x59626b), -19, 8, 98);
+    label('M', -19, 17.5, 98, 'w', { size: 3.4, color: '#ffffff', bg: '#d6336c' });
+    label('Vysočanská', -19, 13.6, 98, 'w', { size: 1.3, color: '#ffffff', bg: '#d6336c' });
   }
-  for (const [x0, z0, x1, z1, c, t] of [[4, 60, 16, 70, 0xf08c00, 'Pizza'], [4, 78, 16, 88, 0xd9480f, 'Gyros']]) {
-    const q = HD.pbr ? 1.3 : 1;
-    L.block(x0, 0, z0, x1, 9 * q, z1, 0xe9e4d8);
-    deco(x0 - 0.2, 6.6 * q + (q - 1) * 4, z0 - 0.2, x1 + 0.2, 9.2 * q, z1 + 0.2, c);
-    deco(x0 - 0.15, HD.pbr ? 5 : 2.6, z0 + 1.5, x0, HD.pbr ? 9.4 : 6, z1 - 1.5, 0x26323d, { cast: false });
-    label(t, x0 - 0.3, HD.pbr ? 10.9 : 7.9, (z0 + z1) / 2, 'e', { size: 1.5, color: '#ffffff' });
-  }
-  L.block(-14, 0, 62, -6, 3.2, 90, 0x8c97a1);                          // zábradlí schodů do metra
-  deco(-13, 0.05, 63, -7, 0.1, 89, 0x1d1f22, { cast: false });
-  L.put(M.cyl(0.3, 16, 0x59626b), -19, 8, 98);
-  label('M', -19, 17.5, 98, 'w', { size: 3.4, color: '#ffffff', bg: '#d6336c' });
-  label('Vysočanská', -19, 13.6, 98, 'w', { size: 1.3, color: '#ffffff', bg: '#d6336c' });
 
   // ================= park na náměstí OSN: cesty
   pad(4, 146, 120, 154, PATH, 0.04, 'tile');                         // od zastávky na východ
@@ -99,11 +120,11 @@ export function buildWorld4(L) {
   const onPath = (x, z, m = 5) => (z > 146 - m && z < 154 + m && x < 120 + m) || (x > 112 - m && x < 120 + m && z > 40 - m && z < 154 + m)
     || (z > 40 - m && z < 48 + m && x > 112 - m && x < 250 + m) || (x > 242 - m && x < 250 + m && z < 48 + m) || (x < 12 + m && z > 96 - m);
   // kulatý záhon s keřem jako na fotce ze zastávky
-  L.put(M.cyl(5.2, 1.6, 0x9a9790), 22, 0.8, 134);
+  if (park) park.bed(22, 134); else L.put(M.cyl(5.2, 1.6, 0x9a9790), 22, 0.8, 134);
   L.block(17.5, 0, 129.5, 26.5, 1.6, 138.5, 0, { hide: true });
   L.put(M.sph(4.6, 0x3f8f45, 1, 0.9, 1), 22, 4.6, 134);
   // historická zvonička a křížek
-  {
+  if (park) { park.belfry(44, 172); bare(44, 172, 4.6); bare(52, 175, 3); hidden(42, 0, 170, 46, 9, 174); hidden(51, 0, 174, 53, 2.4, 176); } else {
     for (const [dx, dz] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) L.put(M.cyl(0.3, 9, 0x7a5236), 44 + dx, 4.5, 172 + dz);
     const roof = L.put(M.cyl(0.2, 3.4, 0x8b3a2e, 3.6), 44, 10.7, 172); roof.rotation.y = Math.PI / 4;
     L.put(M.sph(1, 0xc9a23a, 1, 1.1, 1), 44, 7.6, 172);
@@ -112,7 +133,7 @@ export function buildWorld4(L) {
     deco(51.7, 2.4, 174.7, 52.3, 7.4, 175.3, 0x8f9194); deco(50.6, 5.4, 174.75, 53.4, 6, 175.25, 0x8f9194);
   }
   // modrá plastika u křižovatky cest
-  {
+  if (park) { park.statue(104, 32); bare(104, 32, 5.6); hidden(101.5, 0, 29.5, 106.5, 9, 34.5); } else {
     const g = new THREE.Group(), B = 0x2f6fd6;
     const part = (m, x, y, z, rz = 0) => { m.position.set(x, y, z); m.rotation.z = rz; g.add(m); };
     part(M.cyl(1.1, 9, B, 1.5), 0, 4.5, 0);
@@ -124,13 +145,15 @@ export function buildWorld4(L) {
     L.block(101.5, 0, 29.5, 106.5, 9, 34.5, 0, { hide: true });
   }
   // lavičky podél cest, na dvou leží mrkev
-  for (const [x0, z0, x1, z1] of [[60, 156, 68, 158.5], [96, 141.5, 104, 144], [108, 84, 110.5, 92], [160, 36, 168, 38.5], [210, 50, 218, 52.5], [252, 6, 254.5, 14]]) slab(x0, z0, x1, z1);
+  for (const [x0, z0, x1, z1] of [[60, 156, 68, 158.5], [96, 141.5, 104, 144], [108, 84, 110.5, 92], [160, 36, 168, 38.5], [210, 50, 218, 52.5], [252, 6, 254.5, 14]]) seat(x0, z0, x1, z1);
   for (const [x, z] of [[64, 139], [122, 100], [150, 51], [200, 37], [239, 20]]) bin(x, z, 0x4d5257);
   for (const [x, z] of [[30, 158], [90, 158], [122, 120], [122, 70], [180, 51], [230, 51], [253, 30], [253, -8]]) {
-    const H = HD.pbr ? 18 : 11;
+    if (park) { park.lamp(x, z, 18); bare(x, z, 1.3); continue; }
+    const H = 11;
     L.put(M.cyl(0.22, H, 0x3a3f45), x, H / 2, z, false);
-    L.put(M.sph(HD.pbr ? 0.95 : 0.7, 0xfff3c4), x, H + 0.2, z, false);
+    L.put(M.sph(0.7, 0xfff3c4), x, H + 0.2, z, false);
   }
+  if (park) park.B.done();
   // v realistickém vzhledu je v parku hřiště a louka, kde si děti kopou; tam stromy nerostou
   const meadow = (x, z, m) => HD.pbr && ((x > 60 - m && x < 108 + m && z > 92 - m && z < 128 + m) || (x > 142 - m && x < 200 + m && z > 70 - m && z < 98 + m) || (x > 126 - m && x < 158 + m && z > 58 - m && z < 70 + m));
   // stromy a keře po trávnících, mimo cesty
@@ -145,6 +168,7 @@ export function buildWorld4(L) {
     const x = -10 + rnd() * 280, z = -8 + rnd() * 194;
     if (!onPath(x, z, 3) && !(x < 26 && z > 50) && !meadow(x, z, 2)) bush(x, z, 0.8 + rnd() * 0.6, rnd() < 0.5 ? 0x2f7a3a : 0x4f9d4a);
   }
+  if (park) park.flowers((x, z) => !onPath(x, z, 1.2) && !(x < 30 && z > 48) && !(x > 144 && x < 192 && z > 72 && z < 96) && Math.hypot(x - 104, z - 32) > 5 && Math.hypot(x - 44, z - 172) > 4);
   // hranice parku
   L.block(-22, 0, 192, 276, 4, 194, 0x3f8f45); unseen(-22, 192, 276, 194);
   L.block(-22, 0, -14, 60, 4, -12, 0x3f8f45); unseen(-22, -14, 60, -12);
@@ -160,6 +184,7 @@ export function buildWorld4(L) {
   house(24, -64, 60, -14, 48, 0xd9cfc0);
   house(330, -64, 372, -14, 48, 0xd9cfc0);
   for (const x of [60, 328.6]) deco(x, 0, -44, x + 1.4, HD.pbr ? 12.5 : 9, -24, 0x26292d, { cast: false });   // tmavý průjezd, ze kterého auta vyjíždějí
+  if (park) park.street();
   unseen(276, -24.5, 330, -24); unseen(60, -64, 60.5, -44); unseen(329.5, -64, 330, -24);
   if (HD.pbr) [138, 162.5, 187, 211.5].forEach((x, i) => parked(x, -18.2, i % 2 ? Math.PI / 2 : -Math.PI / 2)); else for (const x of [132, 142, 152, 172, 182, 204, 214]) parked(x, -17.5, 0);
   pad(126, -23.9, 222, -11, 0x9a9da1, 0.035);
@@ -178,19 +203,25 @@ export function buildWorld4(L) {
   house(200, -180, 262, -100, 40, BLUE);
   house(262, -160, 288, -96, 50, ORANGE);
   house(288, -180, 318, -110, 40, BLUE);
-  L.block(262, 0, -96, 284, 14, -84, ORANGE);
-  deco(261.8, 0, -96.2, 284.2, 1.4, -83.8, 0xe9e4d8, { cast: false });
-  deco(266, 0, -83.99, 278, 10.4, -83.96, 0x3a3f45);
-  const doorMat = new THREE.MeshStandardMaterial({ color: 0xa9cbe0, roughness: 0.3, transparent: true, opacity: 0.75 });
-  const leaves = [0, 1].map((i) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(5.6, 9.6, 0.3), doorMat);
-    return L.put(m, 269.1 + i * 5.8, 4.9, -83.8, false);
-  });
-  { const badge = L.put(M.cyl(1.5, 0.2, 0xf4f4f0), 272, 12, -83.9, false); badge.rotation.x = Math.PI / 2; }
-  L.put(M.sph(0.7, 0x2f6fb5, 1, 1, 0.3), 272, 12, -83.75, false);
-  label('Základní škola', 275, 18.5, -95.9, 'n', { size: 1.9, color: '#ffffff' });
-  deco(266, 0, -84, 278, 0.12, -78, 0x2f3338, { cast: false });
-  fence(284, -84, 310, -84, 6);
+  let leaves;
+  if (park) {
+    leaves = park.school();
+    hidden(262, 0, -96, 284, 14, -84); hidden(284, 0, -84.2, 310, 6, -83.8);
+  } else {
+    L.block(262, 0, -96, 284, 14, -84, ORANGE);
+    deco(261.8, 0, -96.2, 284.2, 1.4, -83.8, 0xe9e4d8, { cast: false });
+    deco(266, 0, -83.99, 278, 10.4, -83.96, 0x3a3f45);
+    const doorMat = new THREE.MeshStandardMaterial({ color: 0xa9cbe0, roughness: 0.3, transparent: true, opacity: 0.75 });
+    leaves = [0, 1].map((i) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(5.6, 9.6, 0.3), doorMat);
+      return L.put(m, 269.1 + i * 5.8, 4.9, -83.8, false);
+    });
+    { const badge = L.put(M.cyl(1.5, 0.2, 0xf4f4f0), 272, 12, -83.9, false); badge.rotation.x = Math.PI / 2; }
+    L.put(M.sph(0.7, 0x2f6fb5, 1, 1, 0.3), 272, 12, -83.75, false);
+    label('Základní škola', 275, 18.5, -95.9, 'n', { size: 1.9, color: '#ffffff' });
+    deco(266, 0, -84, 278, 0.12, -78, 0x2f3338, { cast: false });
+    fence(284, -84, 310, -84, 6);
+  }
   bin(287, -80, 0x26292d);
   for (const x of [206, 222, 238]) bush(x, -97, 1.2, 0x7a8f3a);
   tree(203, -62, 0.9); tree(302, -64, 1);

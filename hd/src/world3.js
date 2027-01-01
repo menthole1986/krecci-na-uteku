@@ -4,6 +4,7 @@
 import { HD } from './hdset.js';
 import { seated, stepHurts, actor } from './hdpeople.js';
 import { passengers } from './hdplay.js';
+import { tram, street } from './hdtram.js';
 export function buildWorld3(L) {
   const { THREE, M, hard } = L;
   const W = 22, H = 46;                   // půlka šířky vozu a výška stropu
@@ -12,10 +13,13 @@ export function buildWorld3(L) {
   const LAST = DOORS.length - 1;
   const CREAM = 0xf1ead8, RED = 0xc92a2a, FLOOR = 0x50555c, YELLOW = 0xf2c230, SEAT = 0xb83232, SHELL = 0x8c97a1;
 
-  const deco = (x0, y0, z0, x1, y1, z1, color, o = {}) => L.block(x0, y0, z0, x1, y1, z1, color, { ghost: true, cast: false, ...o });
-  const solid = (x0, y0, z0, x1, y1, z1, color, o = {}) => L.block(x0, y0, z0, x1, y1, z1, color, { cast: false, ...o });
+  // Realismus má vlastní vzhled vozu (hdtram.js): kvádry tu pak zůstávají jen jako překážky, nic nekreslí
+  const POLES = [34, 62, 90, 118, 146, 172, 202, 230, 258, 286, 314, 340, 370, 398, 426, 454];
+  const T = HD.pbr ? tram(L, { ARTS, X1, DOORS, DW, poles: POLES, handle: [126] }) : null;
+  const deco = (x0, y0, z0, x1, y1, z1, color, o = {}) => T ? null : L.block(x0, y0, z0, x1, y1, z1, color, { ghost: true, cast: false, ...o });
+  const solid = (x0, y0, z0, x1, y1, z1, color, o = {}) => L.block(x0, y0, z0, x1, y1, z1, color, { cast: false, ...o, hide: !!T });
   const unseen = (x0, y0, z0, x1, y1, z1) => L.block(x0, y0, z0, x1, y1, z1, 0, { hide: true });
-  const glassMat = L.glass(0.16);
+  const glassMat = T ? T.glass : L.glass(0.16);
   const lamp = new THREE.MeshBasicMaterial({ color: 0xfff6d8 });
   let ts = 7;
   const rnd = () => (ts = (ts * 16807) % 2147483647) / 2147483647;
@@ -59,7 +63,7 @@ export function buildWorld3(L) {
   if (!HD.pbr) L.put(M.sph(3.4, 0xf0c8a0), X1 + 8, 29, 0, false);
   if (!HD.pbr) deco(X1 + 6.4, 30.6, -3.8, X1 + 10.4, 32.6, 3.8, 0x1f2a44);            // čepice
   deco(X1 + 12, 12, -14, X1 + 16, 18, 14, 0x2b2f36);                     // palubní deska
-  L.label('Nemluvte za jízdy s řidičem', X1 - 0.1, 41.5, 0, { size: 1.5, color: '#ffffff', bg: '#59626b' }).rotation.y = -Math.PI / 2;
+  if (!T) L.label('Nemluvte za jízdy s řidičem', X1 - 0.1, 41.5, 0, { size: 1.5, color: '#ffffff', bg: '#59626b' }).rotation.y = -Math.PI / 2;
 
   // kloub mezi vozy: úzký průchod s měchem
   for (const [a, b] of ARTS) {
@@ -67,15 +71,16 @@ export function buildWorld3(L) {
       solid(a, 0, s < 0 ? -W : 10, b, H, s < 0 ? -10 : W, 0x3a3f45);
       for (let x = a + 1.5; x < b; x += 3) deco(x - 0.4, 0, s * 10 - 0.15, x + 0.4, H, s * 10 + 0.15, 0x565c63);
     }
-    L.put(M.cyl(9.6, 0.1, 0x3f444a), (a + b) / 2, 0.06, 0, false);
+    if (!T) L.put(M.cyl(9.6, 0.1, 0x3f444a), (a + b) / 2, 0.06, 0, false);
   }
 
   // ================= dveře: na zastávce se otevřou, přední jen na Vysočanské
-  const doors = DOORS.map((d) => {
+  const doors = DOORS.map((d, n) => {
     deco(d, 38, W, d + DW, H, W + 1, CREAM);
     deco(d, 0.02, W - 3, d + DW, 0.08, W, YELLOW);
     const s = unseen(d, 0, W, d + DW, H, W + 1);
     const leaves = [0, 1].map((i) => {
+      if (T) return T.leaf(n * 2 + i);
       const g = new THREE.Group();
       const low = M.box(DW / 2, 16, 0.4, RED); low.position.y = 8; g.add(low);
       const gl = new THREE.Mesh(new THREE.BoxGeometry(DW / 2 - 0.6, 20, 0.3), glassMat); gl.position.y = 26; g.add(gl);
@@ -95,17 +100,18 @@ export function buildWorld3(L) {
 
   // ================= sedačky, cestující a tyče
   const COATS = [0x2f6fb5, 0x7a4fa3, 0x2b8a3e, 0xd9822b, 0x4d5257, 0xc2255c, 0x1f6f78];
-  const seats = [];
+  const seats = [], sitters = [];   // sitters: postavy, které sedí celou cestu
   function seat(x, side, sitter) {
     const za = side < 0 ? -W : 12, zb = side < 0 ? -12 : W;
     solid(x, 8, za, x + 8, 9.6, zb, SEAT);
     solid(x, 9.6, za, x + 1.2, 22, zb, SEAT);
     deco(x - 0.2, 21.6, za, x + 1.4, 22.6, zb, SHELL);
     solid(x + 3, 0, side * 21, x + 5, 8, side * 19, SHELL);
+    if (T) T.seat(x, side);
     seats.push({ x, side, sitter });
     if (!sitter) return;
     if (HD.pbr) {   // skutečný cestující; nohy zůstávají překážkou na stejném místě
-      seated(L, { x: x + 5.6, z: side * 17, yaw: Math.PI / 2, h: 36, seat: 9.6, hue: rnd() * 6 });
+      sitters.push(seated(L, { x: x + 5.6, z: side * 17, yaw: Math.PI / 2, h: 36, seat: 9.6, hue: rnd() * 6 }));
       for (const z of [side * 14.8, side * 19]) unseen(x + 8, 0, z - 1.1, x + 12.6, 1.6, z + 1.1);
       return;
     }
@@ -126,7 +132,7 @@ export function buildWorld3(L) {
     }
   }
   const straps = [];
-  for (const [a, b] of [[4, 146], [172, 314], [340, X1 - 4]]) {
+  for (const [a, b] of T ? [] : [[4, 146], [172, 314], [340, X1 - 4]]) {
     for (const z of [-12, 12]) {
       deco(a, 40, z - 0.2, b, 40.5, z + 0.2, YELLOW);
       for (let x = a + 6; x < b; x += 9) {
@@ -139,23 +145,23 @@ export function buildWorld3(L) {
       }
     }
   }
-  for (const x of [34, 62, 90, 118, 146, 172, 202, 230, 258, 286, 314, 340, 370, 398, 426, 454]) for (const z of [-12, 12]) {
-    L.put(M.cyl(0.45, H, YELLOW), x, H / 2, z, false);
+  for (const x of POLES) for (const z of [-12, 12]) {
+    if (!T) L.put(M.cyl(0.45, H, YELLOW), x, H / 2, z, false);
     unseen(x - 0.5, 0, z - 0.5, x + 0.5, H, z + 0.5);
   }
 
   // ================= věci na podlaze, které se musí oběhnout
   const junk = [];
-  const thing = (x0, z0, x1, z1, h, color) => { solid(x0, 0, z0, x1, h, z1, color, { cast: true }); junk.push([(x0 + x1) / 2, (z0 + z1) / 2]); };
-  thing(54, 0, 59, 4.5, 6.5, 0x2f6fb5);                                   // batoh
+  const thing = (x0, z0, x1, z1, h, color, kind = 'batoh') => { if (T) T.luggage(kind, x0, z0, x1, z1, h, color); solid(x0, 0, z0, x1, h, z1, color, { cast: true }); junk.push([(x0 + x1) / 2, (z0 + z1) / 2]); };
+  thing(54, 0, 59, 4.5, 6.5, T ? 0x24528c : 0x2f6fb5);                                   // batoh
   deco(55, 6.5, 1, 58, 7.6, 3.5, 0x1f4f82);
-  thing(126, 2, 132, 6, 10, 0x7d5230);                                    // kufr
+  thing(126, 2, 132, 6, 10, T ? 0x24566b : 0x7d5230, 'kufr');                                    // kufr
   deco(128, 10, 3.6, 130, 13, 4.4, 0x3a3f45);
-  thing(206, -5, 210, -1, 5.5, 0xe9d8a6);                                 // nákupní taška
-  for (const [x, z] of [[207, -4], [208.6, -2.2]]) L.put(M.sph(0.9, 0xe8590c), x, 6, z);
-  thing(268, -3, 273, 2, 7, 0xc2255c);                                    // sportovní taška
-  thing(372, 0, 377, 4.5, 7, 0x2f6fb5);                                   // další batoh
-  thing(430, -6, 435, -1.5, 9, 0x7d5230);                                 // další kufr
+  thing(206, -5, 210, -1, 5.5, 0xe9d8a6, 'nakup');                                 // nákupní taška
+  if (!T) for (const [x, z] of [[207, -4], [208.6, -2.2]]) L.put(M.sph(0.9, 0xe8590c), x, 6, z);
+  thing(268, -3, 273, 2, 7, T ? 0x8e2148 : 0xc2255c, 'sport');                                    // sportovní taška
+  thing(372, 0, 377, 4.5, 7, T ? 0x2c6b52 : 0x2f6fb5);                                   // další batoh
+  thing(430, -6, 435, -1.5, 9, T ? 0x8a3b24 : 0x7d5230, 'kufr');                                 // další kufr
   if (hard) { thing(96, 3, 100, 7, 6, 0x4d5257); thing(238, -9, 243, -4.5, 6.5, 0x2b8a3e); thing(404, -8, 408, -4, 6, 0xd9822b); }
 
   // ================= nohy stojících cestujících
@@ -178,7 +184,7 @@ export function buildWorld3(L) {
   const crumbGeo = new THREE.DodecahedronGeometry(0.3);
   const crumb = (x, z) => {
     if (junk.some(([jx, jz]) => Math.abs(jx - x) < 5 && Math.abs(jz - z) < 5)) return;
-    L.pickup('seed', new THREE.Mesh(crumbGeo, crumbMat), x, 0.5, z);
+    L.pickup('seed', T ? T.crumb() : new THREE.Mesh(crumbGeo, crumbMat), x, 0.5, z);
   };
   for (let x = 12; x < X1 - 26; x += 6) crumb(x, Math.sin(x * 0.09) * 7);
   for (const s of seats) if (s.side < 0 && Math.round((s.x - 6) / 14) % 2 === 0) { crumb(s.x + 4, -15.5); crumb(s.x + 6.5, -17.5); }
@@ -196,48 +202,57 @@ export function buildWorld3(L) {
 
   // ================= kutálející se láhve a kabelky, které padají ze sedaček
   const bottles = (hard ? [[70, -7.5, 8, 146], [230, 7.5, 172, 314], [400, 7.5, 340, 456]] : [[70, -7.5, 8, 146], [400, 7.5, 340, 456]]).map(([x, z, min, max], i) => {
-    const g = new THREE.Group();
-    const body = M.cyl(1, 4.2, 0x3fa66a); body.rotation.x = Math.PI / 2; g.add(body);
-    const neck = M.cyl(0.42, 1.6, 0x3fa66a); neck.rotation.x = Math.PI / 2; neck.position.z = 2.8; g.add(neck);
-    const lbl = M.cyl(1.03, 1.6, 0xf4f4f0); lbl.rotation.x = Math.PI / 2; g.add(lbl);
-    const dot = M.box(0.5, 0.2, 1.2, RED); dot.position.y = 1; g.add(dot);
+    const g = T ? T.bottle() : new THREE.Group();
+    if (!T) {
+      const body = M.cyl(1, 4.2, 0x3fa66a); body.rotation.x = Math.PI / 2; g.add(body);
+      const neck = M.cyl(0.42, 1.6, 0x3fa66a); neck.rotation.x = Math.PI / 2; neck.position.z = 2.8; g.add(neck);
+      const lbl = M.cyl(1.03, 1.6, 0xf4f4f0); lbl.rotation.x = Math.PI / 2; g.add(lbl);
+      const dot = M.box(0.5, 0.2, 1.2, RED); dot.position.y = 1; g.add(dot);
+    }
     L.put(g, x, 1, z);
     return { g, x, z, min, max, v: 0, i };
   });
   const bags = (hard ? [[76, -1], [244, -1], [412, -1], [132, 1]] : [[76, -1], [244, -1], [412, -1]]).map(([sx, side]) => {
-    const g = new THREE.Group();
-    g.add(M.box(3.4, 3, 2.2, 0x8e3b8c));
-    const clasp = M.box(0.8, 0.5, 2.3, YELLOW); clasp.position.y = 1.1; g.add(clasp);
-    const handle = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.16, 6, 14, Math.PI), new THREE.MeshStandardMaterial({ color: 0x5c255a }));
-    handle.position.y = 1.5; g.add(handle);
+    const g = T ? T.handbag() : new THREE.Group();
+    if (!T) {
+      g.add(M.box(3.4, 3, 2.2, 0x8e3b8c));
+      const clasp = M.box(0.8, 0.5, 2.3, YELLOW); clasp.position.y = 1.1; g.add(clasp);
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.16, 6, 14, Math.PI), new THREE.MeshStandardMaterial({ color: 0x5c255a }));
+      handle.position.y = 1.5; g.add(handle);
+    }
     const b = { g, x: sx + 5, side, y: 11.1, z: side * 13.4, t: -1, done: false };
     L.put(g, b.x, b.y, b.z);
     return b;
   });
 
   // ================= svět za okny: ubíhá dozadu podle rychlosti tramvaje
-  deco(-300, -9, -300, 700, -8, 300, 0x7b8086);
+  if (T) T.finish(sitters);
+  L.block(-300, -9, -300, 700, -8, 300, T ? 0x6d7278 : 0x7b8086, { ghost: true, cast: false });
   const scen = [], SPAN = 700, BACK = -160;
   const out = (mesh, x, y, z) => { L.put(mesh, x, y, z, false); scen.push(mesh); return mesh; };
+  const S = T ? street(L, { rnd, pick, SPAN, BACK, keep: T.keep }) : null;
   const HOUSES = [0xe8d9c4, 0xd9cfc0, 0xe4cfd0, 0xcfd8e0, 0xe58a2b, 0xb5392f, 0xd8e0c8];
   for (const side of [-1, 1]) {
     for (let x = BACK; x < BACK + SPAN; x += 62 + rnd() * 30) {
       const w = 40 + rnd() * 26, h = 50 + rnd() * 90, g = new THREE.Group();
+      if (S) { out(S.house(w, h, side), x, -8, side * (88 + rnd() * 24)); continue; }
       const b = M.box(w, h, 46, pick(HOUSES)); b.position.y = h / 2; g.add(b);
       for (let y = 10; y < h - 8; y += 12) { const row = M.box(w - 6, 5, 0.6, 0x5c7894); row.position.set(0, y, -side * 23.2); g.add(row); }
       out(g, x, -8, side * (88 + rnd() * 24));
     }
     for (let x = BACK + 20; x < BACK + SPAN; x += 44 + rnd() * 30) {
       const g = new THREE.Group();
+      if (S) { out(S.tree(9 + rnd() * 3, pick([0x3f8f45, 0x57a04b, 0x2f7a3c])), x, -8, side * (46 + rnd() * 8)); continue; }
       const trunk = M.cyl(1.4, 16, 0x7d5230); trunk.position.y = 8; g.add(trunk);
       const crown = M.sph(9 + rnd() * 3, pick([0x3f8f45, 0x57a04b, 0x2f7a3c])); crown.position.y = 23; g.add(crown);
       out(g, x, -8, side * (46 + rnd() * 8));
     }
-    for (let x = BACK; x < BACK + SPAN; x += 35) out(M.box(14, 0.2, 1.2, 0xf4f4f0), x, -7.9, side * 34);
+    if (!S) for (let x = BACK; x < BACK + SPAN; x += 35) out(M.box(14, 0.2, 1.2, 0xf4f4f0), x, -7.9, side * 34);
   }
   // nástupiště: přijede s brzděním, na Vysočanské má ceduli a značku metra
-  const plat = new THREE.Group();
-  {
+  const wires = S ? S.strip() : null;
+  const plat = S ? S.platform() : new THREE.Group();
+  if (!S) {
     const slab = M.box(540, 7, 40, 0xcfd3d6); slab.position.set(250, -4.5, W + 21.2); plat.add(slab);
     const line = M.box(540, 0.1, 1.4, YELLOW); line.position.set(250, -0.95, W + 3); plat.add(line);
     for (const x of [60, 220, 390]) {
@@ -256,11 +271,12 @@ export function buildWorld3(L) {
     const metro = turn(M.makeLabel('M', { size: 4.5, color: '#ffffff', bg: '#d6336c' })); metro.position.set(X1 + 16, 30, W + 16); finalSign.add(metro);
   }
   plat.add(finalSign);
+  if (T) T.suitcase(finalSign, X1 - 0.5, -0.92, W + 5.6, -0.3);
   const platFloor = unseen(X1 - 40, -1, W, X1 + 14, 0, W + 40);
   platFloor.y0 = -80; platFloor.y1 = -79;
 
   // ================= jízda: jede, brzdí, stojí s otevřenými dveřmi, rozjíždí se
-  const VMAX = 46, T = { cruise: hard ? 5.5 : 7.5, brake: 2.5, stop: 4.5, go: 2.5 }, PUSH = hard ? 88 : 68;
+  const VMAX = 46, TT = { cruise: hard ? 5.5 : 7.5, brake: 2.5, stop: 4.5, go: 2.5 }, PUSH = hard ? 88 : 68;
   // začíná se na zastávce: tramvaj stojí, křeček nastoupil a rozjíždí se
   let phase = 'go', t = 0, v = 0, final = false, lean = 0, warned = 0;
   plat.visible = true;
@@ -335,28 +351,28 @@ export function buildWorld3(L) {
     let a = 0;
     if (phase === 'cruise') {
       v = VMAX;
-      if (t > T.cruise || want) {
+      if (t > TT.cruise || want) {
         phase = 'brake'; t = 0;
-        plat.visible = true; plat.position.x = VMAX * T.brake / 2;
+        plat.visible = true; plat.position.x = VMAX * TT.brake / 2;
         finalSign.visible = want;
         toast(want ? 'Příští zastávka: Vysočanská' : 'Brzdíme! Drž se!', 1300);
       }
     } else if (phase === 'brake') {
       a = 1;
-      v = VMAX * Math.max(0, 1 - t / T.brake);
+      v = VMAX * Math.max(0, 1 - t / TT.brake);
       if (want) finalSign.visible = true;
-      if (t >= T.brake) {
+      if (t >= TT.brake) {
         phase = 'stop'; t = 0; v = 0; plat.position.x = 0;
         sfx.ding();
         if (want) openFinal(p); else doors.forEach((d, i) => setDoor(d, i < LAST, p));
       }
     } else if (phase === 'stop') {
       if (!final && want) openFinal(p);
-      if (!final && t > T.stop) { phase = 'go'; t = 0; doors.forEach((d) => setDoor(d, false, p)); toast('Rozjíždíme se!', 1000); }
+      if (!final && t > TT.stop) { phase = 'go'; t = 0; doors.forEach((d) => setDoor(d, false, p)); toast('Rozjíždíme se!', 1000); }
     } else {
       a = -1;
-      v = VMAX * Math.min(1, t / T.go);
-      if (t >= T.go) { phase = 'cruise'; t = 0; plat.visible = false; }
+      v = VMAX * Math.min(1, t / TT.go);
+      if (t >= TT.go) { phase = 'cruise'; t = 0; plat.visible = false; }
     }
     if (phase !== 'stop') plat.position.x -= v * dt;
     for (const m of scen) { m.position.x -= v * dt; if (m.position.x < BACK) m.position.x += SPAN; }
@@ -365,6 +381,7 @@ export function buildWorld3(L) {
     if (a && p.onGround) p.vx += a * PUSH * dt;
     lean += (a * 0.5 - lean) * Math.min(1, dt * 4);
     for (const s of straps) s.rotation.z = -lean;
+    if (T) { T.lean = -lean; wires.position.x = (wires.position.x - v * dt) % 87.5; }
 
     // dveře se rozjíždějí do stran; ven se smí jen předními na Vysočanské
     animDoors(dt);

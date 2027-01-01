@@ -19,7 +19,7 @@ export class Post {
       void main() { vec3 p = pos(vUv); float l = -p.z; if (l > 90.0) { gl_FragColor = vec4(1.0, l, 0.0, 1.0); return; }
         vec3 a = pos(vUv + vec2(px.x, 0.0)) - p, b = p - pos(vUv - vec2(px.x, 0.0)), c = pos(vUv + vec2(0.0, px.y)) - p, d = p - pos(vUv - vec2(0.0, px.y)); vec3 n = normalize(cross(abs(a.z) < abs(b.z) ? a : b, abs(c.z) < abs(d.z) ? c : d));
         float rs = min(0.13, uR / (l * uP.y) * 0.5), rot = jit() * 6.2831853, o = 0.0;
-        for (int i = 0; i < TAPS; i++) { float k = (float(i) + 0.5) / float(TAPS), an = float(i) * 2.39996 + rot; vec3 v = pos(vUv + vec2(cos(an) * uP.y / uP.x, sin(an)) * k * rs) - p; float vv = dot(v, v); o += max(0.0, dot(v, n) - 0.01 - 0.004 * l) / (vv + 0.02 * uR) * smoothstep(uR * uR * 1.6, 0.0, vv); }
+        for (int i = 0; i < TAPS; i++) { float k = (float(i) + 0.5) / float(TAPS), an = float(i) * 2.39996 + rot; vec3 v = pos(vUv + vec2(cos(an) * uP.y / uP.x, sin(an)) * k * rs) - p; float vv = dot(v, v); o += max(0.0, dot(v, n) - 0.014 - 0.007 * l) / (vv + 0.02 * uR) * smoothstep(uR * uR * 1.6, 0.0, vv); }
         gl_FragColor = vec4(mix(clamp(1.0 - o * uR * 1.35 / float(TAPS), 0.22, 1.0), 1.0, smoothstep(45.0, 90.0, l)), l, 0.0, 1.0); }`, { TAPS: 9 });
     this.aoB = Q({ t: { value: null }, d: { value: new THREE.Vector2() } }, `uniform sampler2D t; uniform vec2 d; void main() { vec2 c = texture2D(t, vUv).rg; float s = c.r, n = 1.0; for (int i = -3; i < 4; i++) { if (i == 0) continue; vec2 q = texture2D(t, vUv + d * float(i)).rg; float w = exp(-float(i * i) * 0.12) * max(0.0, 1.0 - abs(q.g - c.g) * 6.0 / (1.0 + c.g * 0.25)); s += q.r * w; n += w; } gl_FragColor = vec4(s / n, c.g, 0.0, 1.0); }`);
     // paprsky: vzduchem se jde po krocích a ve stínové mapě se hledá, kam slunce svítí; k tomu záře kolem slunce, když je v obraze
@@ -76,7 +76,7 @@ export class Post {
   drop(names) { for (const k of names) if (this[k]) { this[k].dispose(); this[k] = null; } }
   free() { for (const k of ['rt', 'b1', 'b2', 'a1', 'a2', 'r1', 'r2', 'f1', 'f2']) if (this[k]) { if (this[k].depthTexture) this[k].depthTexture.dispose(); this[k].dispose(); this[k] = null; } }
   render(scene, camera, dt, keepDist, still, more = {}) {
-    const r = this.r, v = r.getDrawingBufferSize(new THREE.Vector2()); this.size(v.x, v.y);
+    const r = this.r, v = more.size || r.getDrawingBufferSize(new THREE.Vector2()); this.size(v.x, v.y);
     const tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping;
     r.setRenderTarget(this.rt); r.render(scene, camera); r.setRenderTarget(null);
     const B = this.bright.uniforms, X = this.blurM.uniforms, F = this.fin.uniforms, a = this.b1.width, b = this.b1.height;

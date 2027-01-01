@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { HD, quality } from './hdset.js';
 import { macroTexture } from './hdnoise.js';
+import * as SCAN from './hdscan.js';
 import { shared, SKY_FN, CLOUD_FN, SKY_UNI, MIR_FN } from './hdsky.js';
 
 // Lambert nezná světlo z oblohy, takže se tu přidává ručně: shora modré nebe, zdola odraz od země
@@ -48,10 +49,10 @@ function lawnMask(root, ground) {
 export const trail = { value: Array.from({ length: 14 }, () => new THREE.Vector3(0, 0, -99)) };   // kudy křeček běžel: [x, z, kdy]
 export function makeGrass(renderer, root, ground) {
   const mask = lawnMask(root, ground); if (!mask) return null;
-  const n = quality().grass, S = n > 8000 ? 50 : n > 4000 ? 40 : 30, blades = 5;
+  const n = quality().grass, S = n > 30000 ? 84 : n > 8000 ? 50 : n > 4000 ? 40 : 30, U = !!quality().ultra, blades = U ? 9 : 5;   // v Ultra je víc tenčích stébel
   const pos = [], side = [], idx = []; let sd = 9; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   for (let b = 0; b < blades; b++) {
-    const a = rnd() * 6.283, r = 0.05 + rnd() * 0.2, cx = Math.cos(a * 3) * r, cz = Math.sin(a * 3) * r, dx = Math.cos(a), dz = Math.sin(a), h = 0.65 + rnd() * 0.5, lean = 0.12 + rnd() * 0.3, w = 0.022 + rnd() * 0.014, o = pos.length / 3;
+    const a = rnd() * 6.283, r = 0.05 + rnd() * (U ? 0.42 : 0.2), cx = Math.cos(a * 3) * r, cz = Math.sin(a * 3) * r, dx = Math.cos(a), dz = Math.sin(a), h = 0.65 + rnd() * 0.5, lean = 0.12 + rnd() * 0.3, w = (0.022 + rnd() * 0.014) * (U ? 0.55 : 1), o = pos.length / 3;
     for (const [v, k] of [[0, 1], [0.5, 0.8], [1, 0]]) { for (const s of k ? [-1, 1] : [0]) { pos.push(cx + dx * w * s * k - dz * lean * v * v, h * v, cz + dz * w * s * k + dx * lean * v * v); side.push(v, rnd()); } }
     idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3, o + 2, o + 3, o + 4);
   }
@@ -83,6 +84,7 @@ export function makeGrass(renderer, root, ground) {
   const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; m.userData.hdSkip = true;
   m.userData.follow = (x, z, py, r) => { u.uC.value.x = x; u.uC.value.y = z; u.uPl.value.set(0, 0, py, r); };
   m.userData.player = (x, z, py, r) => { u.uPl.value.set(x, z, py, r); };
+  m.userData.mask = mask;
   m.userData.free = () => { mask.t.dispose(); g.dispose(); mat.dispose(); };
   return m;
 }
@@ -112,14 +114,18 @@ function cardGeo() {
   return card;
 }
 function leafMaterial() {
-  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: leafTexture(), alphaTest: 0.42, side: THREE.DoubleSide }); mat.defines = { HD_HARD: 1 };
+  const sc = SCAN.now(), mat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: sc ? sc.leaf : leafTexture(), alphaTest: 0.42, side: THREE.DoubleSide }); mat.defines = { HD_HARD: 1 };
+  if (sc) { mat.color.setScalar(3.1); mat.defines.HD_ATLAS = 1; }   // trsy ze skutečného stromu: čtyři v jednom obrázku, střední barva 0,3
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, shared, wind, amb);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 aN; varying vec3 vWn; varying float vIn; ${WIND}`)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 aN;\n#ifdef HD_ATLAS\nattribute float aQ;\n#endif\nvarying vec3 vWn; varying float vIn; ${WIND}`)
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef HD_ATLAS\n vMapUv = (vMapUv * 0.98 + 0.01 + vec2(mod(aQ, 2.0), floor(aQ * 0.5))) * 0.5;\n#endif')
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = aN;')
       .replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal = normalMatrix * aN; vIn = clamp(length(aN), 0.0, 1.0);')
       .replace('#include <project_vertex>', `vec4 mvPosition = vec4(transformed, 1.0); mvPosition = instanceMatrix * mvPosition; vec4 hwp = modelMatrix * mvPosition; vec2 lw = hdWind(hwp.xz * 0.35) * (0.16 + 0.1 * position.y); mvPosition.xz += lw; mvPosition.y += lw.x * 0.25; mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uHdSun; varying float vIn;' + AMB)
+      // v dálce se listy slévají, průhlednost se dorovná, aby koruna neřídla
+      .replace('#include <alphatest_fragment>', `\n#ifdef HD_ATLAS\n { vec2 tx = vMapUv * vec2(textureSize(map, 0)); float lod = max(0.0, 0.5 * log2(max(dot(dFdx(tx), dFdx(tx)), dot(dFdy(tx), dFdy(tx))))); diffuseColor.a *= 1.0 + lod * 0.2; float lg = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(vec3(lg), diffuseColor.rgb, 0.74) * vec3(1.12, 1.04, 1.0); }\n#endif\n#include <alphatest_fragment>`)
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
       // slunce prosvítá listy z druhé strany
       .replace('#include <opaque_fragment>', `vec3 sv = (viewMatrix * vec4(uHdSun, 0.0)).xyz; float tr = pow(max(0.0, dot(normalize(vViewPosition), -sv)), 3.0) * 0.9 + 0.12; outgoingLight += diffuseColor.rgb * vec3(1.15, 1.2, 0.45) * tr * directionalShade * uHdAmb; ${AMB_ADD} outgoingLight *= mix(0.45, 1.0, vIn);\n#include <opaque_fragment>`)
@@ -131,19 +137,21 @@ const BLOSSOM = new Set([0xf7a8c8, 0xffc4dc, 0xf48fb8]);
 const hsl = {};
 export function makeLeaves(root) {
   root.updateMatrixWorld(true);
-  const jobs = [];
+  const jobs = [], real = !!SCAN.now();
   root.traverse((o) => {
+    if (real && o.userData.ofTree) return;
     if (!o.isMesh || o.geometry.type !== 'SphereGeometry' || !o.material.color) return;
     const s = o.scale, r = Math.max(s.x, s.y, s.z); if (r < 0.85 || s.y / r < 0.45) return;
     o.material.color.getHSL(hsl, THREE.SRGBColorSpace); const pink = BLOSSOM.has(o.material.color.getHex());
     if (!pink && !(hsl.h > 0.16 && hsl.h < 0.42 && hsl.s > 0.2 && hsl.l < 0.62)) return;
     jobs.push({ o, r, pink });
   });
-  if (!jobs.length) return null;
-  const mat = leafMaterial(), k = quality().leaves, made = [], cores = [], M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), V = new THREE.Vector3(), col = new THREE.Color(); let sd = 31; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const mat = leafMaterial(), trees = SCAN.buildTrees(root, mat, cardGeo), rocks = SCAN.buildRocks(root);
+  const k = quality().leaves, made = [], cores = [], M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), V = new THREE.Vector3(), col = new THREE.Color(); let sd = 31; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const fillJob = (list, parent) => {
     let n = 0; for (const j of list) { j.n = Math.round(Math.min(230, 26 + j.r * j.r * 9 + j.r * 12) * k); n += j.n; }
     const g = cardGeo().clone(), im = new THREE.InstancedMesh(g, mat, n), an = new Float32Array(n * 3); let i = 0;
+    if (real) { const aq = new Float32Array(n); for (let q = 0; q < n; q++) aq[q] = Math.floor(rnd() * 4); g.setAttribute('aQ', new THREE.InstancedBufferAttribute(aq, 1)); }
     for (const j of list) {
       const s = j.o.scale, inGroup = parent !== root;
       const base = j.pink ? col.set(j.o.material.color).clone().multiplyScalar(0.8) : (j.o.material.color.getHSL(hsl, THREE.SRGBColorSpace), new THREE.Color().setHSL(hsl.h * 0.45 + 0.125, 0.5, Math.min(0.36, hsl.l * 0.72), THREE.SRGBColorSpace));
@@ -156,7 +164,7 @@ export function makeLeaves(root) {
         im.setColorAt(i, col.copy(base).multiplyScalar(0.72 + rnd() * 0.6).offsetHSL((rnd() - 0.5) * 0.035, 0, 0));
       }
     }
-    g.setAttribute('aN', new THREE.InstancedBufferAttribute(an, 3)); im.receiveShadow = true; im.castShadow = quality().leaves === 1; im.userData.hdSkip = true;
+    g.setAttribute('aN', new THREE.InstancedBufferAttribute(an, 3)); im.receiveShadow = true; im.castShadow = quality().leaves >= 1; im.userData.hdSkip = true;
     if (parent === root) im.frustumCulled = false; else im.computeBoundingSphere();
     parent.add(im); made.push(im);
   };
@@ -165,7 +173,7 @@ export function makeLeaves(root) {
   for (const j of jobs) { if (j.o.parent === root) { const key = Math.floor(j.o.position.x / 90) + ':' + Math.floor(j.o.position.z / 90); if (!cells.has(key)) cells.set(key, []); cells.get(key).push(j); } else fillJob([j], j.o.parent); }
   for (const l of cells.values()) { fillJob(l, root); const im = made[made.length - 1]; im.computeBoundingSphere(); im.frustumCulled = true; }
   for (const j of jobs) { j.o.userData.hdScale = j.o.scale.clone(); cores.push(j.o); j.o.scale.multiplyScalar(0.8); }
-  return { free() { for (const m of made) { m.parent && m.parent.remove(m); m.geometry.dispose(); m.dispose(); } for (const o of cores) o.scale.copy(o.userData.hdScale); mat.dispose(); } };
+  return { free() { for (const m of made) { m.parent && m.parent.remove(m); m.geometry.dispose(); m.dispose(); } for (const o of cores) o.scale.copy(o.userData.hdScale); if (trees) trees.free(); if (rocks) rocks.free(); mat.dispose(); } };
 }
 
 // ---------- voda: součet osmi vln, odraz nebe a mraků, světlejší mělčina u břehu

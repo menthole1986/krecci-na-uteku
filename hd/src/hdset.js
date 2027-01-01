@@ -23,9 +23,12 @@ export const QUALITY = {
   low: { pr: 1.2, shadow: 1024, msaa: 2, grass: 2200, leaves: 0.4, tex: 256, cloud: [256, 96, 22], stripes: 32, blur: 5, fur: 12, ao: 6, mirror: 0.28, rays: 8, rain: 500, parts: 0.4, soft: 1 },
   med: { pr: 1.7, shadow: 2048, msaa: 4, grass: 5500, leaves: 0.7, tex: 512, cloud: [448, 144, 32], stripes: 28, blur: 7, fur: 15, ao: 9, mirror: 0.38, rays: 12, rain: 1000, parts: 0.7, soft: 3 },
   high: { pr: 2.2, shadow: 2048, msaa: 4, grass: 11000, leaves: 1, tex: 512, cloud: [768, 224, 44], stripes: 32, blur: 10, fur: 18, ao: 12, mirror: 0.5, rays: 16, rain: 1800, parts: 1, soft: 3 },
+  // Ultra je jen pro počítač: povrchy z fotek ve velkém rozlišení a hustá příroda. Telefon ho nenabízí a nic z něj nestahuje.
+  ultra: { ultra: true, pr: 2.5, shadow: 4096, msaa: 4, grass: 46000, leaves: 1.6, tex: 1024, cloud: [1024, 288, 56], stripes: 32, blur: 14, fur: 26, ao: 20, mirror: 0.8, rays: 28, rain: 2600, parts: 1.4, soft: 4 },
 };
 let autoQ = TOUCH ? 'med' : 'high';
-export const qualityName = () => (QUALITY[HD.quality] ? HD.quality : autoQ);
+export const canUltra = !TOUCH || new URLSearchParams(location.search).get('q') === 'ultra';
+export const qualityName = () => (QUALITY[HD.quality] && (HD.quality !== 'ultra' || canUltra) ? HD.quality : autoQ);
 export const quality = () => QUALITY[qualityName()];
 // automatická kvalita o stupeň níž, když nestačí ani menší rozlišení
 export const stepDown = () => { const next = { high: 'med', med: 'low' }[autoQ]; if (!next) return false; autoQ = next; return true; };

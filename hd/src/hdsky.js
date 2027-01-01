@@ -215,7 +215,8 @@ export class Sky {
   // světlo z nebe pro materiály venku
   environment() {
     if (this.env) return this.env;
-    const s = new THREE.Scene(), m = this.dome.material.clone(); m.uniforms = { ...this.dome.material.uniforms, uDisc: { value: 0 }, uHdDim: { value: 1 }, uHdNight: { value: new THREE.Vector3(1, 1, 1) } };
+    const s = new THREE.Scene(), dm = this.dome.material, du = dm.uniforms; dm.uniforms = {}; const m = dm.clone(); dm.uniforms = du;   // obrázky mraků se kopírovat nedají, použijí se stejné
+    m.uniforms = { ...this.dome.material.uniforms, uDisc: { value: 0 }, uHdDim: { value: 1 }, uHdNight: { value: new THREE.Vector3(1, 1, 1) } };
     s.add(new THREE.Mesh(this.dome.geometry, m));
     const ground = new THREE.Mesh(new THREE.CircleGeometry(150, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 0.21, 0.13) })); ground.position.y = -6; s.add(ground);
     const p = new THREE.PMREMGenerator(this.r); this.envRt = p.fromScene(s, 0.02, 0.1, 400); this.env = this.envRt.texture; p.dispose(); ground.geometry.dispose(); ground.material.dispose(); m.dispose();

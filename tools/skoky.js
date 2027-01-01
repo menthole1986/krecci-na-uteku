@@ -1,0 +1,10 @@
+// Hledá náhlé změny obrazu: kamera se pomalu otáčí a mezi dvěma sousedními snímky se nesmí změnit velká část obrazovky.
+window.__skoky = async (lv, spots, slow = 60, step = 1.5) => {
+  const g = __game, gl = g.renderer.getContext(), out = []; g.start('lili', '3d', lv); for (let i = 0; i < 900 && g.state.state === 'scene'; i++) g.tick(1 / 60); for (let i = 0; i < 60; i++) { g.tick(1 / 60); g.vis(1 / 60); }
+  const s = g.state, p = s.player, N = 16, sizes = new Set();
+  const snap = () => { const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, b = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, b); const a = new Float32Array(N * N * 3), c = new Float32Array(N * N); for (let y = 1; y < H; y += 5) for (let x = 1; x < W; x += 5) { const k = Math.floor(y / H * N) * N + Math.floor(x / W * N), i = (y * W + x) * 4; a[k * 3] += b[i]; a[k * 3 + 1] += b[i + 1]; a[k * 3 + 2] += b[i + 2]; c[k]++; } for (let k = 0; k < N * N; k++) for (let j = 0; j < 3; j++) a[k * 3 + j] /= c[k]; sizes.add(W + 'x' + H); return a; };
+  const diff = (a, b) => { let n = 0, big = 0; for (let k = 0; k < N * N; k++) { const d = Math.abs(a[k * 3] - b[k * 3]) + Math.abs(a[k * 3 + 1] - b[k * 3 + 1]) + Math.abs(a[k * 3 + 2] - b[k * 3 + 2]); if (d > 40) n++; big += d; } return [n / (N * N), big / (N * N)]; };
+  let worst = []; for (const [x, z] of spots) for (const pitch of [0.12, 0.36, 0.8]) { p.x = x; p.z = z; s.cam.x = x; s.cam.z = z; s.cam.pitch = pitch; s.cam.yaw = 0; for (let i = 0; i < 4; i++) { g.vis(1 / 60); g.hd.render(1 / slow, s); } let last = snap(), prev = 0;
+    for (let a = step; a < 360; a += step) { s.cam.yaw = a * Math.PI / 180; g.vis(1 / 60); g.hd.render(1 / slow, s); const n = snap(), [f, m] = diff(n, last); worst.push([+(f * 100).toFixed(0), +m.toFixed(1), x, z, pitch, a]); last = n; } await new Promise((r) => setTimeout(r, 0)); }
+  const med = worst.map((w) => w[1]).sort((a, b) => a - b)[worst.length >> 1]; worst.sort((a, b) => b[1] - a[1]); return { lv, views: worst.length, med, top: worst.slice(0, 6), sizes: [...sizes], y: p.y };
+};

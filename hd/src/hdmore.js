@@ -65,7 +65,7 @@ function makeRain() {
 }
 
 // ---------- odrazy: scéna se vykreslí ještě jednou z pohledu pod hladinou
-let mir = null, water = [], things = [], furs = [], big = null;
+let mir = null, water = [], things = [], furs = [], furN = 0, big = null;
 const mcam = new THREE.PerspectiveCamera(), V = () => new THREE.Vector3(), a1 = V(), a2 = V(), a3 = V(), fr = new THREE.Frustum(), M4 = new THREE.Matrix4(), pl = new THREE.Plane(), q4 = new THREE.Vector4(), c4 = new THREE.Vector4();
 function mirror(R, scene, camera, hide) {
   shared.uHdMirP.value.x = 0; shared.uHdMir.value = null; if (!HD.mirror || !big) return;   // do obrazu, který se právě kreslí, se nesmí zároveň koukat
@@ -79,6 +79,8 @@ function mirror(R, scene, camera, hide) {
   // co je pod hladinou, do odrazu nepatří: přední rovina kamery se položí do hladiny
   pl.setComponents(0, 1, 0, -y + 0.02).applyMatrix4(mcam.matrixWorldInverse); c4.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant); const P = mcam.projectionMatrix.elements;
   q4.set((Math.sign(c4.x) + P[8]) / P[0], (Math.sign(c4.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]); c4.multiplyScalar(2 / c4.dot(q4)); P[2] = c4.x; P[6] = c4.y; P[10] = c4.z + 1; P[14] = c4.w; mcam.projectionMatrixInverse.copy(mcam.projectionMatrix).invert();
+  // zvířata (Sheldon) se načítají až po startu, proto se seznam srsti každou chvíli obnoví
+  if (++furN % 30 === 0) { furs = []; scene.traverse((o) => { if (o.isMesh && o.material.name === 'FurShell') furs.push(o); }); }
   const off = []; for (const o of [...hide, ...water, ...furs]) if (o && o.visible) { off.push(o); o.visible = false; }
   // v odrazu stačí blízké a dost velké věci, zbytek dokreslí nebe; šetří to skoro polovinu práce
   for (const [o, r, top] of things) if (o.visible && (top < y + 0.4 || r < 0.3 || Math.hypot(o.position.x - eye.x, o.position.z - eye.z) - r > 55)) { off.push(o); o.visible = false; }
@@ -155,7 +157,7 @@ function drip(m) {
 
 // ---------- připojení k levelu
 let mine = [];
-export function clear() { PART.drop(); for (const o of mine) { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); if (o.dispose) o.dispose(); } mine = []; prints = rain = big = null; parts = []; water = []; things = []; furs = []; boxes = []; roofKey = null; shared.uHdMirP.value.x = 0; for (const v of shared.uHdRip.value) v.z = -99; for (const v of trail.value) v.z = -99; }
+export function clear() { PART.drop(); for (const o of mine) { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); if (o.dispose) o.dispose(); } mine = []; prints = rain = big = null; parts = []; water = []; things = []; furs = []; furN = 0; boxes = []; roofKey = null; shared.uHdMirP.value.x = 0; for (const v of shared.uHdRip.value) v.z = -99; for (const v of trail.value) v.z = -99; }
 export function forget() { roofCam = roofRt = roofMat = roofKey = mir = null; shared.uHdMir.value = shared.uHdRoof.value = null; }
 export function look(G, root, R) {
   clear(); const add = (o) => { mine.push(o); root.add(o); return o; }; root.updateMatrixWorld(true); const bb = new THREE.Box3();
@@ -171,7 +173,7 @@ export function look(G, root, R) {
   if (HD.tracks) { prints = add(makePrints()); pi = 0; lastP = [G.player.x, G.player.z]; }
   if (air.rain) { rain = add(makeRain()); rain.material.uniforms.uBox.value = air.box || 30; }
   for (const o of PART.make(G, G.level === 3 && G.is3d ? -8 : G.hdGround)) parts.push(add(o));
-  if (HD.rays && G.is3d) for (const b of BEAMS[G.level] || []) add(beam(b));
+  if (HD.rays && G.is3d) for (const b of (G.duo ? null : BEAMS[G.level]) || []) add(beam(b));
 }
 export function frame(R, scene, camera, G, root, hide) {
   shared.uHdT0.value = shared.uHdTime.value; if (!G || !root) return;

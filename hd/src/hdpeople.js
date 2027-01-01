@@ -1,5 +1,6 @@
 // Lidé verze HD: skutečné postavy (Microsoft Rocketbox, licence MIT) s vlastní kostrou a pohybem.
 // Model se dívá k +z, chodidla má na y = 0, výška postavy je 1 a na velikost světa se jen zvětší.
+import * as SND from './hdsound.js';
 import * as THREE from 'three';
 import { HD, qualityName } from './hdset.js';
 
@@ -34,7 +35,7 @@ async function model(alias) {
   const rp = d.bones.map((b) => new V3(...b[2])), rq = d.bones.map((b) => new Q4(...b[3]).normalize()), par = d.bones.map((b) => b[1]);
   const off = d.bones.map((b, i) => (par[i] < 0 ? rp[i].clone() : rp[i].clone().sub(rp[par[i]]).applyQuaternion(rq[par[i]].clone().invert())));
   const inv = d.bones.map((b, i) => new THREE.Matrix4().compose(rp[i], rq[i], new V3(1, 1, 1)).invert());
-  const img = await new THREE.ImageLoader().loadAsync(`${DIR}${name}.webp${TAG}`), k = qualityName() === 'high' || look ? 1 : 0.5;
+  const img = await new THREE.ImageLoader().loadAsync(`${DIR}${name}.webp${TAG}`), k = /high|ultra/.test(qualityName()) || look ? 1 : 0.5;
   const c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; const c2 = c.getContext('2d', { willReadFrequently: !!look }); c2.drawImage(img, 0, 0, c.width, c.height); if (look) look.paint(c2, c.width, c.height);
   const map = new THREE.CanvasTexture(c); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; map.userData.kind = 'steel';
   const leg = rp[B.LThigh].distanceTo(rp[B.LCalf]) + rp[B.LCalf].distanceTo(rp[B.LFoot]);
@@ -217,7 +218,7 @@ export function schoolKid(L, i) { const p = runner(L, { name: ['Male_Child_01', 
 export function ballMesh(R, ballColor = 0xf2f2ee) { const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(R, 3), (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#' + ballColor.toString(16).padStart(6, '0'); g.fillRect(0, 0, 128, 64); g.fillStyle = '#1b1c1f'; for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(i * 22 + (j % 2) * 11 + 6, j * 18 + 5, 4.6, 0, 7); g.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 }); })()); ball.userData.hdSkip = true; ball.castShadow = true; return ball; }
 // Děti s míčem na hřišti: jedno vede míč, ostatní ho honí, pak si ho předají.
 export function ballGame(L, { x0, x1, z0, z1, y = 0, h = 7.4, kids = 4, ballColor = 0xf2f2ee }) {
-  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, ax = (x1 - x0) / 2 - 3, az = (z1 - z0) / 2 - 3, ks = []; const R = h * 0.062;
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, ax = (x1 - x0) / 2 - 3, az = (z1 - z0) / 2 - 3, ks = []; SND.place('deti', { x: cx, z: cz }, 0.55, 80); const R = h * 0.062;
   const ball = ballMesh(R, ballColor); L.raw(ball);
   for (let i = 0; i < kids; i++) { const p = runner(L, { name: KIDS[i % 3], h: h * (0.92 + (i % 3) * 0.07), hue: i > 2 ? 2.2 : 0 }); p.o.position.set(cx + Math.cos(i * 1.7) * ax * 0.6, y, cz + Math.sin(i * 1.7) * az * 0.6); p.v = 0; ks.push(p); }
   const b = { x: cx, z: cz, vx: 6, vz: 3, y: 0, vy: 0 }; let last = 0, lock = 0;

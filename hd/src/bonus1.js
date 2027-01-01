@@ -5,6 +5,7 @@
 import { makeKit } from './kit.js';
 import { HD } from './hdset.js';
 import { bowl } from './hdbonus.js';
+import { cesta, odjezd } from './hdb1.js';
 import { relative, hdCage, carryCage, hdDog, heart, sawdust, toyFace } from './hdfamily.js';
 
 export const TRIP_KM = 610;
@@ -169,22 +170,25 @@ export function buildBonus1Intro(L) {
   L.outdoor();
   L.bounds(-60);
   L.spawn(0, 0, 8, 0);
-  deco(-220, -1, -170, 220, 0, 130, 0x86c97a, { cast: false });
+  const V = odjezd(L);                                     // vzhled pro Realismus; co je ve V.stary, vidí jen Hračka
+  V.stary(() => deco(-220, -1, -170, 220, 0, 130, 0x86c97a, { cast: false }));
   pad(-220, -8, 220, 6, 0xb07f68, 0.045, 'tile');
   pad(-220, 6, 220, 34, 0x5d6168);
   for (let x = -200; x < 200; x += 14) pad(x, 19.8, x + 7, 20.2, 0xf4f4f0, 0.05);
 
   // dům holek: bílý, nahoře červený, prosklené dveře
+  V.stary(() => {
   house(-28, -46, 22, -8, 50, 0xf4f1ea, { far: true });
   deco(-28.25, 37, -46.25, 22.25, 50.3, -7.75, 0xb4513e);
   deco(-12.4, 0, -8, -3.6, 9.6, -7.65, 0x4a4f55);
   deco(-11.8, 0.3, -7.66, -4.2, 9, -7.58, 0x15181c, { cast: false });
   deco(-13.4, 9.9, -8, -2.6, 10.3, -4.4, 0x6c7680);
+  house(-110, -60, -44, -14, 62, 0xd5e3ee, { far: true });
+  house(40, -70, 110, -16, 120, 0xe58a2b, { far: true });
+  });
   label('Náš dům', -8, 11.8, -7.5, 'n', { size: 1.6, color: '#d6336c' });
   const doorMat = new THREE.MeshStandardMaterial({ color: 0xa9cbe0, roughness: 0.3, transparent: true, opacity: 0.7 });
   const leaves = [0, 1].map((i) => L.put(new THREE.Mesh(new THREE.BoxGeometry(3.8, 8.6, 0.2), doorMat), -9.9 + i * 3.8, 4.6, -7.45, false));
-  house(-110, -60, -44, -14, 62, 0xd5e3ee, { far: true });
-  house(40, -70, 110, -16, 120, 0xe58a2b, { far: true });
   for (const [x, z] of [[-36, -4], [30, -3], [-70, 46], [-20, 50], [36, 48], [84, 44]]) tree(x, z, 0.9);
   for (const [x, z] of [[-20, -5], [-16, -5.5], [12, -5], [16, -5.4]]) bush(x, z, 0.8);
 
@@ -203,6 +207,7 @@ export function buildBonus1Intro(L) {
     actor(deny, 2.7, HD.pbr ? [[-8, -9], [-8, 1], [-4, 7], [-3.4, 20], [14.4, 20.2]] : [[-8, -9], [-8, 2], [-3.8, 6], [-3.8, 14.2], [4.6, 13.7]], HD.pbr ? 8 : 6),
     actor(terezka, 3.8, HD.pbr ? [[-8, -9], [-8, 1], [-4.6, 7], [-4, 20.4], [8, 20.2]] : [[-8, -9], [-7, 2], [-4.6, 6], [-4.6, 14.6], [1.4, 13.8]], HD.pbr ? 7.4 : 5.2),
   ];
+  V.hotovo({ leaves });
   const says = [[0.7, '„Všichni do auta, jedeme za babičkou!“'], [3.4, '„Faflík jede se mnou.“'], [6.6, '„A Lili se mnou!“']];
   let inCar = 0, leave = null, sayI = 0;
 
@@ -257,6 +262,8 @@ export function buildBonus1(L) {
   const rnd = () => (seedN = (seedN * 16807) % 2147483647) / 2147483647;
   const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...o });
 
+  const V = cesta(L);                                      // vzhled pro Realismus; co je ve V.stary, vidí jen Hračka
+
   // ---------- kolečko
   const wheel = new THREE.Group();
   wheel.position.set(0, R, 0);
@@ -291,15 +298,17 @@ export function buildBonus1(L) {
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 1.2, 16).rotateX(Math.PI / 2), std(0xffd0e1));
     hub.position.z = -HALFW - 0.4; wheel.add(hub);
   }
+  V.stare(...wheel.children);
   // stojan kolečka
-  for (const sx of [1, 2.4]) {
+  V.stary(() => { for (const sx of [1, 2.4]) {
     const leg = L.put(new THREE.Mesh(new THREE.BoxGeometry(0.6, R + 2.2, 0.5), std(0xb8c0c8)), sx * 3.2, R / 2 - 0.4, -HALFW - 1.1, false);
     leg.rotation.z = sx * 0.26;
     leg.scale.y = 1 + (sx - 1) * 0.16;
-  }
+  } });
 
   // ---------- klec kolem: piliny, mříže, domeček, miska, napáječka, druhý křeček
   const FLOOR = -0.6;
+  V.stary(() => {
   L.block(-24, FLOOR - 1, -17, 46, FLOOR, 17, 0xe8cf9a, { tex: 'plaster', cast: false });   // po pilinách se v Olomouci běhá
   {
     const barGeo = new THREE.CylinderGeometry(0.15, 0.15, 36, 6), barMat = std(0xd0d7de, { metalness: 0.5, roughness: 0.35 });
@@ -348,9 +357,10 @@ export function buildBonus1(L) {
   // domeček
   deco(21, FLOOR, -14.5, 31, FLOOR + 6, -6, 0xc98b52);
   deco(20.9, FLOOR, -11.6, 21.05, FLOOR + 3.6, -8.6, 0x4a2c20, { cast: false });
+  });
   {
     const roof = new THREE.Mesh(new THREE.ConeGeometry(8.2, 4.4, 4), std(0xd6303a));
-    roof.rotation.y = Math.PI / 4; L.put(roof, 26, FLOOR + 8.2, -10.25);
+    roof.rotation.y = Math.PI / 4; V.stare(L.put(roof, 26, FLOOR + 8.2, -10.25));
     const tag = L.label(NAMES[other], 20.85, FLOOR + 5, -10.1, { size: 1.3, color: '#ffffff', bg: '#d6336c' });
     tag.rotation.y = -Math.PI / 2;
   }
@@ -361,8 +371,8 @@ export function buildBonus1(L) {
   buddy.rotation.y = -Math.PI / 2 + 0.45;
   L.put(buddy, 16.5, FLOOR, -9.4);
   // miska s jídlem
-  L.put(M.cyl(2.6, 1.3, 0x74c0fc, 2.9), 23, FLOOR + 0.65, 10.5);
-  L.put(M.sph(2.3, 0xe9c46a, 1, 0.35, 1), 23, FLOOR + 1.3, 10.5, false);
+  V.stare(L.put(M.cyl(2.6, 1.3, 0x74c0fc, 2.9), 23, FLOOR + 0.65, 10.5),
+    L.put(M.sph(2.3, 0xe9c46a, 1, 0.35, 1), 23, FLOOR + 1.3, 10.5, false));
   const bowlSeeds = [];
   for (let i = 0; i < 7; i++) { const m = L.put(M.makeSeed(), 21.8 + rnd() * 2.4, FLOOR + 2.1, 9.4 + rnd() * 2.2, false); m.scale.setScalar(2.4); bowlSeeds.push(m); }
   {
@@ -370,14 +380,15 @@ export function buildBonus1(L) {
     if (src) { const c = A.fitTo(src, -1.2, 0, -0.8, 1.2, 3.4, 0.8, 0, true); c.rotation.z = 0.9; c.position.set(24.4, FLOOR + 1.4, 11.2); L.raw(c); }
   }
   // napáječka na pravé stěně
-  {
+  V.stary(() => {
     const b = L.put(new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 8, 14), new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.6, roughness: 0.1 })), 9, 12, 15.6, false);
     b.rotation.x = -0.25;
     L.put(M.cyl(1.55, 1.2, 0x2f6fb5), 9, 7.6, 14.5, false).rotation.x = -0.25;
     const sp = L.put(M.cyl(0.22, 3.4, 0xc9d1d8), 9, 6.2, 13.4, false); sp.rotation.x = -0.9;
-  }
+  });
 
   // ---------- auto kolem klece: opěradla předních sedadel, dveře, za okny ubíhá krajina
+  V.stary(() => {
   for (const z of [-12, 12]) {
     deco(64, -14, z - 9, 69, 30, z + 9, 0x3a3f45, { cast: false });
     deco(64.5, 31, z - 4, 68.5, 39, z + 4, 0x30343a, { cast: false });
@@ -391,6 +402,7 @@ export function buildBonus1(L) {
     for (const x of [-46, 58]) deco(x, 7, z - 1, x + 4, 50, z + 1, 0x33373d, { cast: false });
     deco(-60, 48, z - 1, 110, 51, z + 1, 0x33373d, { cast: false });
   }
+  });
   // benzínka za oknem, je vidět jen při zastávce v Olomouci
   const station = new THREE.Group();
   {
@@ -399,6 +411,7 @@ export function buildBonus1(L) {
     for (const x of [-26, 26]) add(M.box(2.4, 52, 2.4, 0xdfe3e8), x, 10, 4);
     for (const x of [-12, 12]) { add(M.box(5, 22, 3.4, 0xf1f3f5), x, -3, 0); add(M.box(4, 5, 0.4, 0x1d1f22), x, 4, -1.8); add(M.box(5.4, 2.4, 3.8, 0xe03131), x, 9, 0); }
     add(M.box(120, 30, 3, 0xd9dde2), 0, 1, 16); add(M.box(120, 5, 3.4, 0xe03131), 0, 18.5, 16);
+    V.stare(...station.children);
     const t = add(M.makeLabel('BENZÍNKA', { size: 5, color: '#ffffff', bg: '#e03131' }), 0, 38, -11.3); t.rotation.y = Math.PI;
     station.position.set(12, 0, 46); station.visible = false; L.raw(station);
   }
@@ -414,6 +427,7 @@ export function buildBonus1(L) {
     g.position.set(-80 + (i / 14) * 300, -14, z);
     L.raw(g); trees.push(g); outside.push(g);
   }
+  V.stare(...outside);
   // cedule s názvem města, která projede kolem
   const signs = STOPS.slice(1).map((st) => {
     const g = new THREE.Group();
@@ -526,10 +540,10 @@ export function buildBonus1(L) {
   const SIDE_CAM = [-15, 9, 29, 3, 2.4, 2], LAND = [3, 10.5];
   const spin = (dt) => { wOff -= (wVel * dt) / R; wheel.rotation.z = -d / R + wOff; };
   // animace: kolečko dojede, křeček vyskočí otevřenou stranou ven na piliny
-  let from = null, step1 = 0, speed0 = 0, smashed = 0;
+  let from = null, step1 = 0, cfg0 = 0, smashed = 0;
   const outScene = {
     cam: SIDE_CAM,
-    begin({ p, G }) { from = [p.x, p.y, p.z]; G.camRoll = 0; G.hints = []; wVel = lastV; step1 = 0; station.visible = true; for (const g of trees) g.visible = g.position.z < 0; },
+    begin({ p, G }) { from = [p.x, p.y, p.z]; G.camRoll = 0; G.hints = []; wVel = lastV; step1 = 0; station.visible = true; for (const g of trees) g.visible = g.position.z < 0; ven(0, 0); },
     step(dt, { p, G, t, toast, sfx }) {
       wVel = Math.max(0, wVel - dt * 9); spin(dt);
       if (step1 === 0) { step1 = 1; toast('Olomouc! Pauza na benzínce.', 2200); sfx.ding(); }
@@ -546,7 +560,7 @@ export function buildBonus1(L) {
       for (const sd of cageSolids) G.solids.push(sd);
       for (const sd of cageSeeds) sd.m.visible = !sd.got;
       for (const m of bowlSeeds) m.visible = false;           // v misce zůstanou jen ta, která se dají sebrat
-      speed0 = G.cfg.speed; G.cfg.speed = speed0 * 1.45;      // klec je velká, ať se po ní běhá svižně
+      cfg0 = G.cfg; G.cfg = { ...cfg0, speed: cfg0.speed * 1.45 };      // klec je velká, ať se po ní běhá svižně; kopie, aby zrychlení nezůstalo v dalších levelech
       p.vx = p.vy = p.vz = 0; p.y = FLOOR; p.hx = 1; p.hz = 0; G.cam.yaw = 0; G.cam.pitch = 0.34;
       G.cp = { x: LAND[0], y: FLOOR, z: LAND[1], yaw: 0 };
       return true;
@@ -559,7 +573,7 @@ export function buildBonus1(L) {
     begin({ p, G }) {
       for (const sd of cageSolids) { const i = G.solids.indexOf(sd); if (i >= 0) G.solids.splice(i, 1); }
       for (const sd of cageSeeds) sd.tip.visible = false;
-      G.hints = []; p.y = FLOOR; step2 = 0; wVel = 0; G.cfg.speed = speed0;
+      G.hints = []; p.y = FLOOR; step2 = 0; wVel = 0; G.cfg = cfg0;
     },
     step(dt, { p, G, t, walkTo, toast, sfx }) {
       if (step2 === 0) {
@@ -573,13 +587,15 @@ export function buildBonus1(L) {
       else { p.hx = 1; p.hz = 0; p.walking = true; wVel = Math.min(lastV, wVel + dt * 9); spin(dt); }
       if (step2 === 1 && u >= 1) { step2 = 2; toast('Jedeme dál! Další zastávka Žilina.', 2300); sfx.ding(); }
       if (t - t2 < 2.4) return false;
-      station.visible = false; for (const g of trees) g.visible = true;
+      station.visible = false; for (const g of trees) g.visible = true; ven(0, 0);
       mode = 'run'; G.tow = true; G.autoRun = true; G.camLookUp = 2.3; z = 0; vz = 0; slow = 1.6;
       G.cam.yaw = 0; G.cam.pitch = PITCH; G.cp = { x: 0, y: 0, z: 0, yaw: 0 };
       return true;
     },
   };
   const dbg = { items, events, total: TOTAL };
+  // krajina za okny: kolik auto ujelo, tunel, benzínka a město u cedule
+  const ven = (dt, ujede) => { V.stav.s += ujede * 3; V.stav.tk = tk; V.stav.lampX = -lampX; V.stav.stanice = station.visible; const q = stopS.slice(1).find((s) => s.s - d > -140 && s.s - d < 140); V.stav.mestoX = q ? (q.s - d) * 3 + 60 : 1e9; V.kam(); V.kazdy(dt); };
 
   L.tick((dt, { p, G, hurt, toast, sfx, hud, scene, burst }) => {
     if (G.state !== 'play') return;
@@ -658,6 +674,7 @@ export function buildBonus1(L) {
     });
     tunnelLight.intensity = tk * (120 + 260 * Math.max(0, 1 - nearest / 18));
     for (const g of trees) { g.position.x -= v * 3 * dt; if (g.position.x < -110) g.position.x += 300; }
+    ven(dt, v * dt);
 
     // zatáčka nebo brzdění
     for (const e of events) if (!e.done && d >= e.s) {
@@ -724,10 +741,11 @@ export function buildBonus1(L) {
   // =====================================================================
   const X0 = 700, ax = (x) => X0 + x;
   const BEIGE = 0xe6c08f, BROWN = 0x6b4a3a, WHITE = 0xf7f3ea;
-  deco(ax(-140), -1, -100, ax(140), 0, 80, 0x86c97a, { cast: false });
+  V.stary(() => deco(ax(-140), -1, -100, ax(140), 0, 80, 0x86c97a, { cast: false }));
   pad(ax(-140), 30, ax(140), 80, 0x5d6168);
   pad(ax(1.5), 2, ax(12.5), 30, 0xb9b3ad, 0.045, 'tile');                // chodníček od branky ke schodům
   pad(ax(-13), -6, ax(-4.5), 30, 0xa9a59c, 0.04, 'tile');               // vjezd do garáže
+  const nove = V.znacka();
   // dům: béžový, hnědá sedlová střecha štítem do ulice
   deco(ax(-14), 0, -30, ax(12), 22, -6, BEIGE);
   {
@@ -758,10 +776,14 @@ export function buildBonus1(L) {
   for (let i = 0; i < 6; i++) deco(ax(8), 0, -6, ax(12), (i + 1) * STEP_H, 2 - i * STEP_D, 0xb9b3ad);
   const stairY = (x, z) => (x < X0 + 7.6 || x > X0 + 12.4 || z > 2 ? 0 : Math.min(6, Math.floor((2 - z) / STEP_D) + 1) * STEP_H);
   deco(ax(8.5), 5.1, -6.04, ax(11.5), 12.4, -5.9, 0x2a2420, { cast: false });
+  V.stareOd(nove);
   const door = L.put(M.box(3, 7.3, 0.14, WHITE), ax(10), 8.75, -5.8);
+  const nove2 = V.znacka();
   deco(ax(9.4), 9.6, -5.74, ax(10.6), 11.2, -5.7, 0x9fc4dd, { cast: false });
   deco(ax(7.9), 13, -6, ax(12.6), 13.3, -3.4, BROWN);
+  V.stareOd(nove2);
   label('218', ax(6.9), 9.6, -5.78, 'n', { size: 1.1, color: '#3a2a35' });
+  const nove3 = V.znacka();
   // plot: kamenné sloupky, mezi nimi růžovohnědé laťky prohnuté do oblouku, branka je otevřená
   {
     const POSTS = [-43, -34, -25, -16, -7, 2, 8, 17, 26, 35, 44];
@@ -791,10 +813,11 @@ export function buildBonus1(L) {
   for (let x = 26; x <= 60; x += 1) deco(ax(x) - 0.1, 13.8, -5.8, ax(x) + 0.1, 16.4, -5.6, 0xffffff, { cast: false });
   deco(ax(26), 16.4, -5.85, ax(60), 16.65, -5.55, 0xffffff, { cast: false });
   for (const x of [30, 40, 50]) { deco(ax(x), 3, -9, ax(x + 5), 9, -8.8, 0x9fc4dd, { cast: false }); deco(ax(x), 16, -9, ax(x + 5), 22, -8.8, 0x9fc4dd, { cast: false }); }
+  V.stareOd(nove3);
   // zahrádka
   for (const [x, z, s] of [[-2.5, -2, 0.9], [2, -3, 1.1], [5.5, -2.5, 0.8], [-20, 6, 1], [18, 8, 0.9]]) bush(ax(x), z, s);
-  for (const [x, z, h] of [[-0.5, 1, 7], [3.6, 0.5, 5.5], [15, -1, 6.5]]) L.put(new THREE.Mesh(new THREE.ConeGeometry(1.5, h, 8), std(0x2f6f3a)), ax(x), h / 2, z);
-  deco(ax(13), 0, 21.6, ax(15), 3.2, 23.6, 0x26262a);                    // popelnice
+  for (const [x, z, h] of [[-0.5, 1, 7], [3.6, 0.5, 5.5], [15, -1, 6.5]]) V.stare(L.put(new THREE.Mesh(new THREE.ConeGeometry(1.5, h, 8), std(0x2f6f3a)), ax(x), h / 2, z));
+  V.stary(() => deco(ax(13), 0, 21.6, ax(15), 3.2, 23.6, 0x26262a));                    // popelnice
   label('218', ax(14), 2, 23.65, 'n', { size: 0.9, color: '#e03131' });
 
   const car2 = L.put(hatchback(0x2f9e44), ax(-90), 0, HD.pbr ? 41 : 38); if (HD.pbr) car2.scale.setScalar(BIG);
@@ -830,6 +853,7 @@ export function buildBonus1(L) {
       L.bg(DAY); L.dim(1);
       tunnelLight.intensity = 0;
       for (const g of lamps) g.visible = false;
+      V.stav.konec = true; V.kam();
       L.tripAt(1, 'Lemešany', `${TRIP_KM} km`);
     },
     step(dt, { t, sfx, toast, cam, fade }) {
@@ -874,5 +898,6 @@ export function buildBonus1(L) {
       return t > 13.8;
     },
   };
+  V.hotovo({ wheel, signs, door });
   L.winText(`Po ${TRIP_KM} kilometrech jsou všichni v Lemešanech u babičky Mariky a dědečka Mariana. Sheldon štěká radostí a ${name} má za sebou pořádný běh v kolečku!`);
 }
